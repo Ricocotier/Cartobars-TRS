@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bonne table, bon accueil</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;font:15px/1.4 "Bricolage Grotesque",sans-serif;color:#2b1b33}
+aside{width:320px;display:flex;flex-direction:column;border-right:2px solid #2b1b33;background:#fff}
+h1{font-size:22px;margin:0;padding:12px}
+#menu{overflow:auto;flex:1;padding:0 12px 12px}
+#q{width:100%;padding:8px;font:inherit}
+summary{font-weight:700;padding:10px 0;cursor:pointer}
+.l{display:block;width:100%;text-align:left;border:0;border-top:1px solid #e6dfea;background:none;padding:9px 2px;font:inherit;color:inherit;cursor:pointer}
+#map{flex:1}
+#toggle{display:none}
+#demo{background:#ffe9a8;padding:6px 12px;font-size:13px}
+button,select,input,textarea{font:inherit}
+textarea,.p input{width:100%;margin:3px 0}
+.p button.t{margin:2px;border:1px solid #2b1b33;border-radius:12px;background:#fff;padding:3px 9px}
+.p button.on{background:#2b1b33;color:#fff}
+.alerte{color:#b01e1e}
+.p{max-height:55dvh;overflow:auto;padding-right:4px}
+@media(max-width:700px){
+ body{flex-direction:column}
+ aside{width:auto;border:0;border-bottom:2px solid #2b1b33;padding-top:env(safe-area-inset-top)}
+ h1{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+ #toggle{display:block;font-size:14px}
+ #menu{display:none;max-height:60dvh}
+ aside.open #menu{display:block}
+}
+</style>
+</head>
+<body>
+<aside>
+ <h1>Bonne table, bon accueil <button id="toggle">Liste ▾</button></h1>
+ <div id="demo" hidden>Base non configurée : rien n’est enregistré.</div>
+ <div id="menu">
+  <p><button id="login">Espace modérateurs</button></p>
+  <div id="modo"></div>
+  <input id="q" type="search" placeholder="Chercher un lieu">
+  <details open><summary>Bars</summary><div id="bar"></div></details>
+  <details open><summary>Restaurants</summary><div id="restaurant"></div></details>
+ </div>
+</aside>
+<main id="map"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// À remplir (voir supabase.sql)
+const URL_BASE = "";   // ex. https://xxxx.supabase.co
+const CLE = "";        // clé publique "publishable" ou "anon", jamais la clé secrète
+const VILLE = "Bourges";
+
+const PB=["Racisme","Misogynie","Homophobie","Transphobie","Validisme","Agression verbale","Agression physique","Agression sexuelle","Soumission chimique"];
+let fiches={}, lieux=[], jeton=null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const $=id=>document.getElementById(id);
+
+async function api(chemin,methode="GET",corps,prefer){
+ if(!URL_BASE||!CLE)throw 0;
+ const h={apikey:CLE,"Content-Type":"application/json"};
+ if(jeton||CLE.startsWith("eyJ"))h.Authorization="Bearer "+(jeton||CLE);
+ if(prefer)h.Prefer=prefer;
+ const r=await fetch(URL_BASE+chemin,{method:methode,headers:h,body:corps&&JSON.stringify(corps)});
+ if(!r.ok)throw r.status;
+ const t=await r.text();return t?JSON.parse(t):null;
+}
+
+const map=L.map("map").setView([47.081,2.399],14);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
+
+const LOGO={"Racisme":"✊","Misogynie":"♀️","Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Agression sexuelle":"🚫","Soumission chimique":"💊","Autre":"⚠️"};
+const options=()=>Object.keys(LOGO).map(t=>`<option>${t}</option>`).join("");
+const jour=d=>d?d.split("-").reverse().join("/"):"date inconnue";
+const logos=faits=>[...new Set(faits.map(x=>x.type))].map(t=>{
+ const sur=faits.some(x=>x.type===t&&x.avere);
+ return `<span title="${esc(t)}${sur?"":" (rumeur)"}" style="opacity:${sur?1:.4}">${LOGO[t]||"⚠️"}</span>`;
+}).join(" ");
+
+function fiche(l){
+ const f=fiches[l.id]||{}, faits=[...(f.faits||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")), d=document.createElement("div");d.className="p";
+ const bloc=(titre,liste)=>liste.length?`<p><b>${titre}</b></p>${liste.map(x=>`<p>${LOGO[x.type]||"⚠️"} <b>${esc(x.type)}</b>, ${esc(jour(x.date))}<br>${esc(x.texte)}${x.source?`<br><i>Source : ${esc(x.source)}</i>`:""}${jeton?`<br><button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</p>`).join("")}`:"";
+ d.innerHTML=`<b>${esc(l.nom)}</b> ${logos(faits)}
+ <p><b>Sûreté :</b> ${f.surete?`${f.surete}/5`:"non évaluée"}<br><b>Google :</b> ${f.note_google?`★ ${f.note_google}/5 (${f.nb_avis??"?"} avis), relevé le ${jour(f.maj_google)}`:"non relevé"}</p>
+ <div class="alerte">${bloc("Faits avérés",faits.filter(x=>x.avere))}</div>
+ ${bloc("Rumeurs, non vérifiées",faits.filter(x=>!x.avere))}
+ ${faits.length?"":"<p>Aucun fait publié. Cela ne garantit rien.</p>"}
+ <details><summary class="alerte">Signaler un problème</summary>
+  <select class="s">${options()}</select>
+  <textarea class="r" rows="4" maxlength="1500" placeholder="Que s’est-il passé, et quand ? Ne nommez personne."></textarea>
+  <input class="c" maxlength="120" placeholder="Contact (facultatif)">
+  <button class="e">Envoyer aux modérateurs</button>
+  <p>En danger : 17 ou 112 (SMS au 114). Violences faites aux femmes : 3919.</p></details>
+ ${jeton?`<details><summary>Modifier la fiche</summary>
+  <label>Sûreté (1 = très préoccupant, 5 = sûr)<input class="fs" type="number" min="1" max="5" value="${f.surete||""}"></label>
+  <label>Note Google<input class="fn" type="number" min="1" max="5" step="0.1" value="${f.note_google||""}"></label>
+  <label>Nombre d’avis<input class="fa" type="number" min="0" value="${f.nb_avis??""}"></label>
+  <label>Relevé le<input class="fd" type="date" value="${f.maj_google||""}"></label>
+  <p><b>Ajouter un fait</b></p>
+  <select class="ty">${options()}</select> <select class="st"><option value="">Rumeur</option><option value="1">Fait avéré</option></select>
+  <input class="dt" type="date" title="Vide : date inconnue">
+  <textarea class="tx" maxlength="500" placeholder="Description, sans nom de personne"></textarea>
+  <input class="so" placeholder="Source (obligatoire si avéré)">
+  <button class="f">Enregistrer la fiche</button></details>`:""}
+ <p class="m" role="status"></p>`;
+ const q=c=>d.querySelector(c), dire=t=>q(".m").textContent=t;
+ q(".e").onclick=async()=>{
+  const recit=q(".r").value.trim();if(!recit)return dire("Décrivez ce qui s’est passé.");
+  try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type:q(".s").value,recit,contact:q(".c").value});q(".r").value="";dire("Envoyé aux modérateurs.");if(jeton)attente()}
+  catch(e){dire("Envoi impossible : votre signalement n’a pas été enregistré.")}
+ };
+ if(!jeton)return d;
+ async function enregistrer(liste){
+  const note=+q(".fn").value||null, nb=q(".fa").value===""?null:+q(".fa").value;
+  let date=q(".fd").value||null;
+  if((note!==(f.note_google??null)||nb!==(f.nb_avis??null))&&date===(f.maj_google||null))date=new Date().toLocaleDateString("sv");
+  const n={lieu:l.id,surete:+q(".fs").value||null,note_google:note,nb_avis:nb,maj_google:date,faits:liste};
+  try{await api("/rest/v1/fiches","POST",n,"resolution=merge-duplicates");fiches[l.id]=n;lister();l.m.getPopup().update()}
+  catch(e){dire("Échec. Vérifiez les valeurs ou reconnectez-vous.")}
+ }
+ q(".f").onclick=()=>{
+  const texte=q(".tx").value.trim(), avere=!!q(".st").value, source=q(".so").value.trim();
+  if(texte&&avere&&!source)return dire("Indiquez la source d’un fait avéré.");
+  enregistrer(texte?[...faits,{type:q(".ty").value,avere,date:q(".dt").value||null,texte,source}]:faits);
+ };
+ d.querySelectorAll(".x").forEach(x=>x.onclick=()=>{if(confirm("Retirer ce fait ?"))enregistrer(faits.filter((_,i)=>i!==+x.dataset.i))});
+ return d;
+}
+
+function aller(l){
+ document.querySelector("aside").classList.remove("open");
+ setTimeout(()=>{map.invalidateSize();map.setView(l.pos,18);l.m.openPopup()},50);
+}
+
+function lister(){
+ const t=$("q").value.toLowerCase();
+ $("bar").innerHTML="";$("restaurant").innerHTML="";
+ lieux.filter(l=>l.nom.toLowerCase().includes(t)).forEach(l=>{
+  const f=fiches[l.id]||{}, b=document.createElement("button");b.className="l";
+  b.innerHTML=esc(l.nom)+(f.surete?` · sûreté ${f.surete}/5`:"")+" "+logos(f.faits||[]);
+  b.onclick=()=>aller(l);
+  $(l.cat).append(b);
+ });
+}
+
+async function attente(){
+ const s=await api("/rest/v1/signalements?select=*&order=cree.desc");
+ $("modo").innerHTML=`<b>Signalements à traiter (${s.length})</b>`;
+ s.forEach(x=>{
+  const d=document.createElement("details");
+  d.innerHTML=`<summary>${esc(x.nom)} : ${esc(x.type)}</summary><p>${esc(x.recit)}<br><i>${esc(x.contact)}</i></p><button>Voir le lieu</button> <button>Supprimer</button>`;
+  const [voir,suppr]=d.querySelectorAll("button");
+  voir.onclick=()=>{const l=lieux.find(l=>l.id===x.lieu);if(l)aller(l)};
+  suppr.onclick=async()=>{
+   if(!confirm("Supprimer définitivement ce signalement ?"))return;
+   await api("/rest/v1/signalements?id=eq."+x.id,"DELETE");attente();
+  };
+  $("modo").append(d);
+ });
+}
+
+$("login").onclick=async()=>{
+ const email=prompt("E-mail modérateur");if(!email)return;
+ const password=prompt("Mot de passe");if(!password)return;
+ try{jeton=(await api("/auth/v1/token?grant_type=password","POST",{email,password})).access_token;map.closePopup();await attente()}
+ catch(e){alert("Connexion impossible.")}
+};
+
+(async()=>{
+ $("demo").hidden=!!(URL_BASE&&CLE);
+ $("bar").textContent="Chargement…";
+ try{
+  const req=`[out:json];area["name"="${VILLE}"]["admin_level"="8"]->.a;nwr["amenity"~"^(bar|pub|restaurant)$"]["name"](area.a);out center;`;
+  const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
+  const j=await r.json();
+  lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:e.tags.amenity==="restaurant"?"restaurant":"bar",pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
+  lieux.forEach(l=>l.m=L.circleMarker(l.pos,{radius:8,color:"#fff",weight:2,fillOpacity:1,fillColor:l.cat==="bar"?"#7b2d8e":"#0f7c6b"}).bindPopup(()=>fiche(l),{maxWidth:280}).addTo(map));
+  try{(await api("/rest/v1/fiches?select=*")).forEach(f=>fiches[f.lieu]=f)}
+  catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
+  lister();
+ }catch(e){$("bar").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
+})();
+$("q").oninput=lister;
+$("toggle").onclick=()=>document.querySelector("aside").classList.toggle("open");
+</script>
+</body>
+</html>
