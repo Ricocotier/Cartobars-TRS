@@ -108,6 +108,7 @@ const logos=faits=>[...new Set(faits.map(x=>x.type))].map(t=>{
  return `<span title="${esc(t)}${sur?"":" (rumeur)"}" style="opacity:${sur?1:.4}">${LOGO[t]||"⚠️"}</span>`;
 }).join(" ");
 
+let ouvert=null;
 function fiche(l){
  const f=fiches[l.id]||{}, faits=[...(f.faits||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")), d=document.createElement("div");d.className="p";
  const bloc=(titre,liste)=>liste.length?`<p><b>${titre}</b></p>${liste.map(x=>`<p>${LOGO[x.type]||"⚠️"} <b>${esc(x.type)}</b>, ${esc(jour(x.date))}<br>${esc(x.texte)}${x.source?`<br><i>Source : ${esc(x.source)}</i>`:""}${jeton?`<br><button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</p>`).join("")}`:"";
@@ -115,14 +116,14 @@ function fiche(l){
  <p><b>Sûreté :</b> ${f.surete?`${f.surete}/5`:"non évaluée"}<br><b>Google :</b> ${f.note_google?`★ ${f.note_google}/5 (${f.nb_avis??"?"} avis), relevé le ${jour(f.maj_google)}`:"non relevé"}</p>
  <div class="alerte">${bloc("Faits avérés",faits.filter(x=>x.avere))}</div>
  ${bloc("Rumeurs, non vérifiées",faits.filter(x=>!x.avere))}
- ${faits.length?"":"<p>Aucun fait publié. Cela ne garantit rien.</p>"}
+ ${faits.length?`<p><i>Faits listés : ${faits.length}</i></p>`:"<p>Aucun fait publié. Cela ne garantit rien.</p>"}
  <details><summary class="alerte">Signaler un problème</summary>
   <select class="s">${options()}</select>
   <textarea class="r" rows="4" maxlength="1500" placeholder="Que s’est-il passé, et quand ? Ne nommez personne."></textarea>
   <input class="c" maxlength="120" placeholder="Contact (facultatif)">
   <button class="e">Envoyer aux modérateurs</button>
   <p>En danger : 17 ou 112 (SMS au 114). Violences faites aux femmes : 3919.</p></details>
- ${jeton?`<details><summary>Modifier la fiche</summary>
+ ${jeton?`<details class="ed" ${ouvert===l.id?"open":""}><summary>Modifier la fiche, ajouter des faits</summary>
   <label>Sûreté (1 = très préoccupant, 5 = sûr)<input class="fs" type="number" min="1" max="5" value="${f.surete||""}"></label>
   <label>Note Google<input class="fn" type="number" min="1" max="5" step="0.1" value="${f.note_google||""}"></label>
   <label>Nombre d’avis<input class="fa" type="number" min="0" value="${f.nb_avis??""}"></label>
@@ -132,7 +133,7 @@ function fiche(l){
   <input class="dt" type="date" title="Vide : date inconnue">
   <textarea class="tx" maxlength="500" placeholder="Description, sans nom de personne"></textarea>
   <input class="so" placeholder="Source (obligatoire si avéré)">
-  <button class="f">Enregistrer la fiche</button></details>`:""}
+  <button class="f">Enregistrer et ajouter ce fait</button></details>`:""}
  <p class="m" role="status"></p>`;
  const q=c=>d.querySelector(c), dire=t=>q(".m").textContent=t;
  q(".e").onclick=async()=>{
@@ -146,7 +147,7 @@ function fiche(l){
   let date=q(".fd").value||null;
   if((note!==(f.note_google??null)||nb!==(f.nb_avis??null))&&date===(f.maj_google||null))date=new Date().toLocaleDateString("sv");
   const n={lieu:l.id,surete:+q(".fs").value||null,note_google:note,nb_avis:nb,maj_google:date,faits:liste};
-  try{await api("/rest/v1/fiches","POST",n,"resolution=merge-duplicates");fiches[l.id]=n;lister();l.m.getPopup().update()}
+  try{await api("/rest/v1/fiches","POST",n,"resolution=merge-duplicates");fiches[l.id]=n;ouvert=l.id;lister();l.m.getPopup().update()}
   catch(e){dire("Échec. Vérifiez les valeurs ou reconnectez-vous.")}
  }
  q(".f").onclick=()=>{
