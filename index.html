@@ -54,6 +54,28 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
  aside{display:none;position:absolute;z-index:1000;inset:0 0 auto;width:auto;max-height:80%;border-bottom:3px solid var(--j)}
  aside.open{display:block}
 }
+.leaflet-popup-content-wrapper{border-radius:18px;box-shadow:0 12px 36px #0003}
+.leaflet-popup-content{margin:18px;font:14px/1.45 Archivo,sans-serif}
+.p{max-height:60dvh}
+.p h3{font-size:20px;font-weight:900;line-height:1.15;margin:2px 0 12px}
+.p h4{margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--g)}
+.genre{background:#f1f2f5;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scores div{background:#f5f6f8;border-radius:12px;padding:10px;font-size:11px;color:var(--g)}
+.scores b{display:block;font-size:22px;color:var(--n)}
+.scores .ok{background:#e3f4ea}.scores .ko{background:#fbe4e8}
+.fait{border-left:4px solid #e8820c;background:#fff6ea;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.fait.avere{border-color:#b3122f;background:#fdeef0}
+.fait small{display:block;color:var(--g)}.fait p{margin:4px 0}
+.vide{color:var(--g);text-align:center}
+.p details{margin-top:10px}
+.p summary{list-style:none;text-align:center;border-radius:12px;background:#f1f2f5;padding:10px}
+.p summary::-webkit-details-marker{display:none}
+.p .sig summary{background:var(--j)}
+.p label{display:block;margin-top:8px;font-size:12px;font-weight:600}
+.p input,.p select,.p textarea{display:block;font-weight:400;font-size:14px;background:#fafbfc}
+.p .go{width:100%;margin:12px 0 6px;padding:10px;background:var(--n);border-color:var(--n);color:#fff;font-weight:600}
+.date{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 </style>
 </head>
 <body>
@@ -105,7 +127,7 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© co
 const CAT={
  "VSS (violences sexistes et sexuelles)":{"Sexisme, misogynie":"♀️","Agression sexuelle":"🚫","Viol":"⛔","Soumission chimique":"💊"},
  "Racisme":{"Propos racistes":"✊","Islamophobie":"🚷","Antisémitisme":"⛓️"},
- "Extrême-droite":{"Extrême-droite friendly":"🟤","Nazisme":"☠️","Fascisme":"🪖"},
+ "Extrême-droite":{"Extrême-droite friendly":"🟤","Nazisme":"☠️","Fascisme":"🪖","Présence de militant.es d'extrême-droite":"👥"},
  "LGBTQIA+phobies":{"Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️"},
  "Autres violences et discriminations":{"Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Autre":"⚠️"}
 };
@@ -120,32 +142,33 @@ const logos=faits=>[...new Set(faits.map(x=>x.type))].map(t=>{
 let ouvert=null;
 function fiche(l){
  const f=fiches[l.id]||{}, faits=[...(f.faits||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")), d=document.createElement("div");d.className="p";
- const bloc=(titre,liste)=>liste.length?`<p><b>${titre}</b></p>${liste.map(x=>`<p>${LOGO[x.type]||"⚠️"} <b>${esc(x.type)}</b>, ${"Date : "+esc(jour(x.date))}<br>${esc(x.texte)}${x.source?`<br><i>Source : ${esc(x.source)}</i>`:""}${jeton?`<br><button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</p>`).join("")}`:"";
- d.innerHTML=`<b>${esc(l.nom)}</b> ${logos(faits)}
- <p><b>Sûreté :</b> ${f.surete?`${f.surete}/5`:"non évaluée"}<br><b>Google :</b> ${f.note_google?`★ ${f.note_google}/5 (${f.nb_avis??"?"} avis), relevé le ${jour(f.maj_google)}`:"non relevé"}</p>
- <div class="alerte">${bloc("Faits avérés",faits.filter(x=>x.avere))}</div>
- ${bloc("Rumeurs, non vérifiées",faits.filter(x=>!x.avere))}
- ${faits.length?`<p><i>Faits listés : ${faits.length}</i></p>`:"<p>Aucun fait publié. Cela ne garantit rien.</p>"}
- <details><summary class="alerte">Signaler un problème</summary>
-  <select class="s">${options()}</select>
-  <textarea class="r" rows="4" maxlength="1500" placeholder="Que s’est-il passé, et quand ? Ne nommez personne."></textarea>
-  <input class="c" maxlength="120" placeholder="Contact (facultatif)">
-  <button class="e">Envoyer aux modérateurs</button>
-  <p>En danger : 17 ou 112 (SMS au 114). Violences faites aux femmes : 3919.</p></details>
- ${jeton?`<details class="ed" ${ouvert===l.id?"open":""}><summary>Modifier la fiche, ajouter des faits</summary>
+ const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${LOGO[x.type]||"⚠️"} ${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small><p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
+ d.innerHTML=`<span class="genre">${l.cat==="bar"?"Bar":"Restaurant"}</span><h3>${esc(l.nom)}</h3>
+ <div class="scores">
+  <div class="${f.surete>=4?"ok":f.surete<=2&&f.surete?"ko":""}"><b>${f.surete?f.surete+"/5":"–"}</b>Sûreté</div>
+  <div><b>${f.note_google?"★ "+f.note_google:"–"}</b>${f.note_google?`Google, ${f.nb_avis??"?"} avis<br>relevé : ${jour(f.maj_google)}`:"Google non relevé"}</div>
+ </div>
+ ${bloc("Faits avérés","avere",faits.filter(x=>x.avere))}
+ ${bloc("Rumeurs, non vérifiées","rumeur",faits.filter(x=>!x.avere))}
+ ${faits.length?"":'<p class="vide">Aucun fait publié. Cela ne garantit rien.</p>'}
+ <details class="sig"><summary>Signaler un problème</summary>
+  <label>Type de problème<select class="s">${options()}</select></label>
+  <label>Que s’est-il passé, et quand ?<textarea class="r" rows="4" maxlength="1500" placeholder="Ne nommez personne."></textarea></label>
+  <label>Contact (facultatif)<input class="c" maxlength="120"></label>
+  <button class="e go">Envoyer aux modérateurs</button>
+  <small>En danger : 17 ou 112 (SMS au 114). Violences faites aux femmes : 3919.</small></details>
+ ${jeton?`<details class="ed" ${ouvert===l.id?"open":""}><summary>Modifier la fiche</summary>
   <label>Sûreté (1 = très préoccupant, 5 = sûr)<input class="fs" type="number" min="1" max="5" value="${f.surete||""}"></label>
   <label>Note Google<input class="fn" type="number" min="1" max="5" step="0.1" value="${f.note_google||""}"></label>
   <label>Nombre d’avis<input class="fa" type="number" min="0" value="${f.nb_avis??""}"></label>
   <label>Relevé le<input class="fd" type="date" value="${f.maj_google||""}"></label>
-  <p><b>Ajouter un fait</b></p>
-  <select class="ty">${options()}</select> <select class="st"><option value="">Rumeur</option><option value="1">Fait avéré</option></select>
-  <p>Date (laisser vide ce que vous ignorez)</p>
-  <input class="dj" type="number" min="1" max="31" placeholder="Jour">
-  <input class="dm" type="number" min="1" max="12" placeholder="Mois (1 à 12)">
-  <input class="da" type="number" min="1990" max="2100" placeholder="Année">
-  <textarea class="tx" maxlength="500" placeholder="Description, sans nom de personne"></textarea>
-  <input class="so" placeholder="Source (obligatoire si avéré)">
-  <button class="f">Enregistrer et ajouter ce fait</button></details>`:""}
+  <h4>Ajouter un fait</h4>
+  <label>Type<select class="ty">${options()}</select></label>
+  <label>Statut<select class="st"><option value="">Rumeur</option><option value="1">Fait avéré</option></select></label>
+  <div class="date"><label>Jour<input class="dj" type="number" min="1" max="31"></label><label>Mois<input class="dm" type="number" min="1" max="12"></label><label>Année<input class="da" type="number" min="1990" max="2100"></label></div>
+  <label>Description, sans nom de personne<textarea class="tx" maxlength="500"></textarea></label>
+  <label>Source (obligatoire si avéré)<input class="so"></label>
+  <button class="f go">Enregistrer et ajouter ce fait</button></details>`:""}
  <p class="m" role="status"></p>`;
  const q=c=>d.querySelector(c), dire=t=>q(".m").textContent=t;
  q(".e").onclick=async()=>{
@@ -245,7 +268,7 @@ $("login").onclick=async()=>{
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
   const j=await r.json();
   lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:e.tags.amenity==="restaurant"?"restaurant":"bar",pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
-  lieux.forEach(l=>l.m=L.circleMarker(l.pos,{radius:8,color:"#fff",weight:2,fillOpacity:1,fillColor:l.cat==="bar"?"#7b2d8e":"#0f7c6b"}).bindPopup(()=>fiche(l),{maxWidth:280}).addTo(map));
+  lieux.forEach(l=>l.m=L.circleMarker(l.pos,{radius:8,color:"#fff",weight:2,fillOpacity:1,fillColor:l.cat==="bar"?"#7b2d8e":"#0f7c6b"}).bindPopup(()=>fiche(l),{maxWidth:340,minWidth:270}).addTo(map));
   try{(await api("/rest/v1/fiches?select=*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie"})[x.type]||x.type);fiches[f.lieu]=f})}
   catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
   lister();
