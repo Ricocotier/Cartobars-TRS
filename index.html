@@ -21,8 +21,8 @@ header #signaler{background:var(--j);border-color:var(--j);color:var(--n);font-w
 aside{width:340px;overflow:auto;background:#fff;border-right:1px solid var(--l);padding:20px}
 h1{font-size:28px;font-weight:900;line-height:1.1;margin:0 0 6px}
 aside>p{color:var(--g);margin:0 0 14px}
-#chiffres{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0;border-left:3px solid var(--j);padding-left:12px}
-#chiffres b{display:block;font-size:30px;font-weight:900;line-height:1}
+#chiffres{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0;border-left:3px solid var(--j);padding-left:12px}
+#chiffres b{display:block;font-size:22px;font-weight:900;line-height:1}
 #chiffres span{color:var(--g);font-size:12px}
 #q,textarea,.p input,select{width:100%;margin:3px 0;padding:8px 10px;border:1px solid #cfd2da;border-radius:8px}
 summary{font-weight:600;padding:10px 0;cursor:pointer}
@@ -37,6 +37,10 @@ summary{font-weight:600;padding:10px 0;cursor:pointer}
 #legende{top:12px;right:12px;padding:0 14px;font-size:13px}
 #legende p{margin:0 0 8px}
 i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.safe{float:right;background:#1d8a4b;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:900}
+.notes{display:block;color:var(--g);font-size:12px}
+.ic{display:block;letter-spacing:2px}
+#legende{max-height:70%;overflow:auto}
 #demo{background:#fff4c7;padding:8px;border-radius:8px}
 .alerte{color:#b3122f}
 .p{max-height:55dvh;overflow:auto;padding-right:4px}
@@ -60,8 +64,9 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
  <div id="chiffres"></div>
  <input id="q" type="search" placeholder="Chercher un lieu">
  <div id="modo"></div>
- <details open><summary>Bars</summary><div id="bar"></div></details>
- <details open><summary>Restaurants</summary><div id="restaurant"></div></details>
+ <select id="tri"><option value="fiches">Lieux renseignés : signalés d’abord</option><option value="safe">Lieux renseignés : plus sûrs d’abord</option><option value="google">Lieux renseignés : meilleure note Google</option><option value="tous">Tous les lieux (A à Z)</option></select>
+ <div id="liste"></div>
+ <button id="plus" hidden>Voir plus</button>
 </aside>
 <div id="zone">
  <main id="map"></main>
@@ -95,7 +100,7 @@ async function api(chemin,methode="GET",corps,prefer){
 const map=L.map("map").setView([47.385,0.69],13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
 
-const LOGO={"Racisme":"✊","Misogynie":"♀️","Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Agression sexuelle":"🚫","Soumission chimique":"💊","Autre":"⚠️"};
+const LOGO={"Sexisme, misogynie":"♀️","Racisme":"✊","Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Agression sexuelle":"🚫","Viol":"⛔","Soumission chimique":"💊","Nazisme":"☠️","Fascisme":"🪖","Autre":"⚠️"};
 const options=()=>Object.keys(LOGO).map(t=>`<option>${t}</option>`).join("");
 const jour=d=>d?d.split("-").reverse().join("/"):"date inconnue";
 const logos=faits=>[...new Set(faits.map(x=>x.type))].map(t=>{
@@ -159,20 +164,29 @@ function aller(l){
 }
 
 let filtre="";
+let combien=20;
 function lister(){
- const t=$("q").value.toLowerCase();
- $("bar").innerHTML="";$("restaurant").innerHTML="";
- lieux.forEach(l=>{
-  const f=fiches[l.id]||{}, faits=f.faits||[], sur=faits.some(x=>x.avere);
-  l.m.setStyle({fillColor:sur?"#b3122f":faits.length?"#e8820c":"#9a9fab"}).setRadius(faits.length?10:6);
+ const t=$("q").value.toLowerCase(), tri=$("tri").value, F=l=>fiches[l.id]||{};
+ const poids=l=>(F(l).faits||[]).reduce((s,x)=>s+(x.avere?100:1),0);
+ const visibles=lieux.filter(l=>{
+  const faits=F(l).faits||[];
+  l.m.setStyle({fillColor:faits.some(x=>x.avere)?"#b3122f":faits.length?"#e8820c":"#9a9fab"}).setRadius(faits.length?10:6);
   const vu=!filtre||filtre===l.cat||(filtre==="faits"&&faits.length);
   if(vu)l.m.addTo(map);else l.m.remove();
-  if(!vu||!l.nom.toLowerCase().includes(t))return;
-  const b=document.createElement("button");b.className="l";
-  b.innerHTML=esc(l.nom)+(f.surete?` · sûreté ${f.surete}/5`:"")+" "+logos(faits);
-  b.onclick=()=>aller(l);
-  $(l.cat).append(b);
+  return vu&&l.nom.toLowerCase().includes(t)&&(t||tri==="tous"||filtre==="faits"||fiches[l.id]);
  });
+ if(tri==="fiches")visibles.sort((a,b)=>poids(b)-poids(a));
+ if(tri==="safe")visibles.sort((a,b)=>(F(b).surete||0)-(F(a).surete||0)||poids(a)-poids(b));
+ if(tri==="google")visibles.sort((a,b)=>(F(b).note_google||0)-(F(a).note_google||0));
+ $("liste").innerHTML=visibles.length?"":"<p>Aucun lieu renseigné ici. Utilisez la recherche ou « Tous les lieux ».</p>";
+ visibles.slice(0,combien).forEach(l=>{
+  const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
+  b.innerHTML=`<b>${esc(l.nom)}</b>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
+   <span class="notes">${l.cat==="bar"?"Bar":"Resto"} · Google ${f.note_google?"★ "+f.note_google:"–"} · Modération ${f.surete?f.surete+"/5":"–"}</span>${faits.length?`<span class="ic">${logos(faits)}</span>`:""}`;
+  b.onclick=()=>aller(l);
+  $("liste").append(b);
+ });
+ $("plus").hidden=visibles.length<=combien;
  const tous=Object.values(fiches).flatMap(f=>f.faits||[]);
  $("chiffres").innerHTML=[[lieux.length,"lieux sur la carte"],[Object.values(fiches).filter(f=>f.faits?.length).length,"lieux signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"rumeurs"]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join("");
 }
@@ -202,7 +216,7 @@ $("login").onclick=async()=>{
 
 (async()=>{
  $("demo").hidden=!!(URL_BASE&&CLE);
- $("bar").textContent="Chargement…";
+ $("liste").textContent="Chargement…";
  try{
   const req=`[out:json];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;nwr["amenity"~"^(bar|pub|restaurant)$"]["name"](area.a);out center;`;
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
@@ -212,9 +226,11 @@ $("login").onclick=async()=>{
   try{(await api("/rest/v1/fiches?select=*")).forEach(f=>fiches[f.lieu]=f)}
   catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
   lister();
- }catch(e){$("bar").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
+ }catch(e){$("liste").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
 })();
-$("q").oninput=lister;
+$("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
+$("plus").onclick=()=>{combien+=20;lister()};
+$("legende").insertAdjacentHTML("beforeend","<p>"+Object.entries(LOGO).map(([t,i])=>`${i} ${t}`).join("<br>")+"<br><i>Pâle : rumeur seulement</i></p>");
 document.querySelectorAll("#filtres button").forEach(b=>b.onclick=()=>{
  filtre=b.dataset.f;
  document.querySelectorAll("#filtres button").forEach(x=>x.classList.toggle("on",x===b));
