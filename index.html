@@ -102,8 +102,15 @@ async function api(chemin,methode="GET",corps,prefer){
 const map=L.map("map").setView([47.385,0.69],13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
 
-const LOGO={"Sexisme, misogynie":"♀️","Racisme":"✊","Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Agression sexuelle":"🚫","Viol":"⛔","Soumission chimique":"💊","Nazisme":"☠️","Fascisme":"🪖","Autre":"⚠️"};
-const options=()=>Object.keys(LOGO).map(t=>`<option>${t}</option>`).join("");
+const CAT={
+ "VSS (violences sexistes et sexuelles)":{"Sexisme, misogynie":"♀️","Agression sexuelle":"🚫","Viol":"⛔","Soumission chimique":"💊"},
+ "Racisme":{"Propos racistes":"✊","Islamophobie":"🚷","Antisémitisme":"⛓️"},
+ "Extrême-droite":{"Extrême-droite friendly":"🟤","Nazisme":"☠️","Fascisme":"🪖"},
+ "LGBTQIA+phobies":{"Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️"},
+ "Autres violences et discriminations":{"Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Autre":"⚠️"}
+};
+const LOGO=Object.assign({},...Object.values(CAT));
+const options=()=>Object.entries(CAT).map(([c,types])=>`<optgroup label="${c}">${Object.keys(types).map(t=>`<option>${t}</option>`).join("")}</optgroup>`).join("");
 const jour=d=>d?d.split("-").reverse().join("/"):"date inconnue";
 const logos=faits=>[...new Set(faits.map(x=>x.type))].map(t=>{
  const sur=faits.some(x=>x.type===t&&x.avere);
@@ -239,19 +246,14 @@ $("login").onclick=async()=>{
   const j=await r.json();
   lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:e.tags.amenity==="restaurant"?"restaurant":"bar",pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
   lieux.forEach(l=>l.m=L.circleMarker(l.pos,{radius:8,color:"#fff",weight:2,fillOpacity:1,fillColor:l.cat==="bar"?"#7b2d8e":"#0f7c6b"}).bindPopup(()=>fiche(l),{maxWidth:280}).addTo(map));
-  try{(await api("/rest/v1/fiches?select=*")).forEach(f=>fiches[f.lieu]=f)}
+  try{(await api("/rest/v1/fiches?select=*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie"})[x.type]||x.type);fiches[f.lieu]=f})}
   catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
   lister();
  }catch(e){$("liste").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
 })();
 $("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
 $("plus").onclick=()=>{combien+=20;lister()};
-$("legende").insertAdjacentHTML("beforeend","<p>"+Object.entries(LOGO).map(([t,i])=>`${i} ${t}`).join("<br>")+"<br><i>Pâle : rumeur seulement</i></p>");
-document.querySelectorAll("#filtres button").forEach(b=>b.onclick=()=>{
- filtre=b.dataset.f;
- document.querySelectorAll("#filtres button").forEach(x=>x.classList.toggle("on",x===b));
- lister();
-});
+$("legende").insertAdjacentHTML("beforeend",Object.entries(CAT).map(([c,types])=>`<p><b>${c}</b><br>${Object.entries(types).map(([t,i])=>`${i} ${t}`).join("<br>")}</p>`).join("")+"<p><i>Pâle : rumeur seulement</i></p>");
 $("signaler").onclick=()=>{document.querySelector("aside").classList.add("open");$("q").placeholder="Quel lieu voulez-vous signaler ?";$("q").focus()};
 $("toggle").onclick=()=>document.querySelector("aside").classList.toggle("open");
 </script>
