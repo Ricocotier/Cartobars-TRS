@@ -339,6 +339,11 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
 $("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
 $("plus").onclick=()=>{combien+=20;lister()};
 $("legende").insertAdjacentHTML("beforeend",'<p><span class="tag avere">Catégorie</span> fait avéré<br><span class="tag rumeur">Catégorie · rumeur</span></p>');
+document.querySelectorAll("#filtres button").forEach(b=>b.onclick=()=>{
+ filtre=b.dataset.f;combien=20;
+ document.querySelectorAll("#filtres button").forEach(x=>x.classList.toggle("on",x===b));
+ lister();
+});
 $("signaler").onclick=()=>{document.querySelector("aside").classList.add("open");$("q").placeholder="Quel lieu voulez-vous signaler ?";$("q").focus()};
 $("toggle").onclick=()=>document.querySelector("aside").classList.toggle("open");
 </script>
