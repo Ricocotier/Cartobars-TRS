@@ -6,54 +6,76 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bonne table, bon accueil</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;900&display=swap">
 <style>
+:root{--n:#14161c;--j:#f4c20d;--g:#6b7080;--l:#e7e8ec}
 *{box-sizing:border-box}
-body{margin:0;height:100dvh;display:flex;font:15px/1.4 "Bricolage Grotesque",sans-serif;color:#2b1b33}
-aside{width:320px;display:flex;flex-direction:column;border-right:2px solid #2b1b33;background:#fff}
-h1{font-size:22px;margin:0;padding:12px}
-#menu{overflow:auto;flex:1;padding:0 12px 12px}
-#q{width:100%;padding:8px;font:inherit}
-summary{font-weight:700;padding:10px 0;cursor:pointer}
-.l{display:block;width:100%;text-align:left;border:0;border-top:1px solid #e6dfea;background:none;padding:9px 2px;font:inherit;color:inherit;cursor:pointer}
-#map{flex:1}
-#toggle{display:none}
-#demo{background:#ffe9a8;padding:6px 12px;font-size:13px}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;font:14px/1.45 Archivo,sans-serif;color:var(--n)}
+header{display:flex;align-items:center;gap:8px;background:var(--n);color:#fff;border-bottom:3px solid var(--j);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header b{font-weight:900;font-size:17px;margin-right:auto}
 button,select,input,textarea{font:inherit}
-textarea,.p input{width:100%;margin:3px 0}
-.p button.t{margin:2px;border:1px solid #2b1b33;border-radius:12px;background:#fff;padding:3px 9px}
-.p button.on{background:#2b1b33;color:#fff}
-.alerte{color:#b01e1e}
+button{border:1px solid var(--l);border-radius:20px;background:#fff;color:var(--n);padding:5px 12px;cursor:pointer}
+header button{background:none;color:#fff;border-color:#444a58}
+header #signaler{background:var(--j);border-color:var(--j);color:var(--n);font-weight:600}
+#corps{flex:1;display:flex;min-height:0;position:relative}
+aside{width:340px;overflow:auto;background:#fff;border-right:1px solid var(--l);padding:20px}
+h1{font-size:28px;font-weight:900;line-height:1.1;margin:0 0 6px}
+aside>p{color:var(--g);margin:0 0 14px}
+#chiffres{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0;border-left:3px solid var(--j);padding-left:12px}
+#chiffres b{display:block;font-size:30px;font-weight:900;line-height:1}
+#chiffres span{color:var(--g);font-size:12px}
+#q,textarea,.p input,select{width:100%;margin:3px 0;padding:8px 10px;border:1px solid #cfd2da;border-radius:8px}
+summary{font-weight:600;padding:10px 0;cursor:pointer}
+.l{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--l);border-radius:0;padding:10px 2px}
+#zone{flex:1;position:relative}
+#map{position:absolute;inset:0}
+.leaflet-tile-pane{filter:grayscale(1) brightness(1.06) contrast(.9)}
+.boite{position:absolute;z-index:500;background:#fff;border-radius:12px;box-shadow:0 2px 12px #0002}
+#filtres{left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;white-space:nowrap;max-width:95%;overflow:auto}
+#filtres button{border:0}
+#filtres .on{background:var(--n);color:#fff}
+#legende{top:12px;right:12px;padding:0 14px;font-size:13px}
+#legende p{margin:0 0 8px}
+i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+#demo{background:#fff4c7;padding:8px;border-radius:8px}
+.alerte{color:#b3122f}
 .p{max-height:55dvh;overflow:auto;padding-right:4px}
+#toggle{display:none}
 @media(max-width:700px){
- body{flex-direction:column}
- aside{width:auto;border:0;border-bottom:2px solid #2b1b33;padding-top:env(safe-area-inset-top)}
- h1{display:flex;justify-content:space-between;align-items:center;font-size:18px}
- #toggle{display:block;font-size:14px}
- #menu{display:none;max-height:60dvh}
- aside.open #menu{display:block}
+ header b{font-size:14px}
+ #toggle{display:block}
+ header button{padding:4px 9px;font-size:12px}
+ aside{display:none;position:absolute;z-index:1000;inset:0 0 auto;width:auto;max-height:80%;border-bottom:3px solid var(--j)}
+ aside.open{display:block}
 }
 </style>
 </head>
 <body>
+<header><b>Bonne table, bon accueil</b><button id="toggle">Liste</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
+<div id="corps">
 <aside>
- <h1>Bonne table, bon accueil <button id="toggle">Liste ▾</button></h1>
+ <h1>Bars et restaurants de Tours et alentours</h1>
+ <p>Registre militant des faits et signalements recueillis par nos modérateurs.</p>
  <div id="demo" hidden>Base non configurée : rien n’est enregistré.</div>
- <div id="menu">
-  <p><button id="login">Espace modérateurs</button></p>
-  <div id="modo"></div>
-  <input id="q" type="search" placeholder="Chercher un lieu">
-  <details open><summary>Bars</summary><div id="bar"></div></details>
-  <details open><summary>Restaurants</summary><div id="restaurant"></div></details>
- </div>
+ <div id="chiffres"></div>
+ <input id="q" type="search" placeholder="Chercher un lieu">
+ <div id="modo"></div>
+ <details open><summary>Bars</summary><div id="bar"></div></details>
+ <details open><summary>Restaurants</summary><div id="restaurant"></div></details>
 </aside>
-<main id="map"></main>
+<div id="zone">
+ <main id="map"></main>
+ <details class="boite" id="legende"><summary>Légende</summary>
+  <p><i class="pt" style="background:#b3122f"></i>Au moins un fait avéré<br><i class="pt" style="background:#e8820c"></i>Rumeurs seulement<br><i class="pt" style="background:#9a9fab"></i>Rien de publié (sans garantie)</p></details>
+ <nav class="boite" id="filtres"><button data-f="" class="on">Tous</button><button data-f="bar">Bars</button><button data-f="restaurant">Restaurants</button><button data-f="faits">Signalés</button></nav>
+</div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 // À remplir (voir supabase.sql)
 const URL_BASE = "";   // ex. https://xxxx.supabase.co
 const CLE = "";        // clé publique "publishable" ou "anon", jamais la clé secrète
-const VILLE = "Bourges";
+const COMMUNES = ["Tours","Saint-Cyr-sur-Loire","Saint-Pierre-des-Corps","La Riche","Saint-Avertin","Chambray-lès-Tours","Joué-lès-Tours"];
 
 const PB=["Racisme","Misogynie","Homophobie","Transphobie","Validisme","Agression verbale","Agression physique","Agression sexuelle","Soumission chimique"];
 let fiches={}, lieux=[], jeton=null;
@@ -70,7 +92,7 @@ async function api(chemin,methode="GET",corps,prefer){
  const t=await r.text();return t?JSON.parse(t):null;
 }
 
-const map=L.map("map").setView([47.081,2.399],14);
+const map=L.map("map").setView([47.385,0.69],13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
 
 const LOGO={"Racisme":"✊","Misogynie":"♀️","Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Agression sexuelle":"🚫","Soumission chimique":"💊","Autre":"⚠️"};
@@ -136,15 +158,23 @@ function aller(l){
  setTimeout(()=>{map.invalidateSize();map.setView(l.pos,18);l.m.openPopup()},50);
 }
 
+let filtre="";
 function lister(){
  const t=$("q").value.toLowerCase();
  $("bar").innerHTML="";$("restaurant").innerHTML="";
- lieux.filter(l=>l.nom.toLowerCase().includes(t)).forEach(l=>{
-  const f=fiches[l.id]||{}, b=document.createElement("button");b.className="l";
-  b.innerHTML=esc(l.nom)+(f.surete?` · sûreté ${f.surete}/5`:"")+" "+logos(f.faits||[]);
+ lieux.forEach(l=>{
+  const f=fiches[l.id]||{}, faits=f.faits||[], sur=faits.some(x=>x.avere);
+  l.m.setStyle({fillColor:sur?"#b3122f":faits.length?"#e8820c":"#9a9fab"}).setRadius(faits.length?10:6);
+  const vu=!filtre||filtre===l.cat||(filtre==="faits"&&faits.length);
+  if(vu)l.m.addTo(map);else l.m.remove();
+  if(!vu||!l.nom.toLowerCase().includes(t))return;
+  const b=document.createElement("button");b.className="l";
+  b.innerHTML=esc(l.nom)+(f.surete?` · sûreté ${f.surete}/5`:"")+" "+logos(faits);
   b.onclick=()=>aller(l);
   $(l.cat).append(b);
  });
+ const tous=Object.values(fiches).flatMap(f=>f.faits||[]);
+ $("chiffres").innerHTML=[[lieux.length,"lieux sur la carte"],[Object.values(fiches).filter(f=>f.faits?.length).length,"lieux signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"rumeurs"]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join("");
 }
 
 async function attente(){
@@ -166,7 +196,7 @@ async function attente(){
 $("login").onclick=async()=>{
  const email=prompt("E-mail modérateur");if(!email)return;
  const password=prompt("Mot de passe");if(!password)return;
- try{jeton=(await api("/auth/v1/token?grant_type=password","POST",{email,password})).access_token;map.closePopup();await attente()}
+ try{document.querySelector("aside").classList.add("open");jeton=(await api("/auth/v1/token?grant_type=password","POST",{email,password})).access_token;map.closePopup();await attente()}
  catch(e){alert("Connexion impossible.")}
 };
 
@@ -174,7 +204,7 @@ $("login").onclick=async()=>{
  $("demo").hidden=!!(URL_BASE&&CLE);
  $("bar").textContent="Chargement…";
  try{
-  const req=`[out:json];area["name"="${VILLE}"]["admin_level"="8"]->.a;nwr["amenity"~"^(bar|pub|restaurant)$"]["name"](area.a);out center;`;
+  const req=`[out:json];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;nwr["amenity"~"^(bar|pub|restaurant)$"]["name"](area.a);out center;`;
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
   const j=await r.json();
   lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:e.tags.amenity==="restaurant"?"restaurant":"bar",pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
@@ -185,6 +215,12 @@ $("login").onclick=async()=>{
  }catch(e){$("bar").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
 })();
 $("q").oninput=lister;
+document.querySelectorAll("#filtres button").forEach(b=>b.onclick=()=>{
+ filtre=b.dataset.f;
+ document.querySelectorAll("#filtres button").forEach(x=>x.classList.toggle("on",x===b));
+ lister();
+});
+$("signaler").onclick=()=>{document.querySelector("aside").classList.add("open");$("q").placeholder="Quel lieu voulez-vous signaler ?";$("q").focus()};
 $("toggle").onclick=()=>document.querySelector("aside").classList.toggle("open");
 </script>
 </body>
