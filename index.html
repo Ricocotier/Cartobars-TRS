@@ -43,6 +43,8 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 #legende{max-height:70%;overflow:auto}
 #demo{background:#fff4c7;padding:8px;border-radius:8px}
 .alerte{color:#b3122f}
+.m{position:sticky;bottom:0;background:#fff4c7;padding:6px}
+.m:empty{display:none}
 .p{max-height:55dvh;overflow:auto;padding-right:4px}
 #toggle{display:none}
 @media(max-width:700px){
@@ -93,7 +95,7 @@ async function api(chemin,methode="GET",corps,prefer){
  if(jeton||CLE.startsWith("eyJ"))h.Authorization="Bearer "+(jeton||CLE);
  if(prefer)h.Prefer=prefer;
  const r=await fetch(URL_BASE+chemin,{method:methode,headers:h,body:corps&&JSON.stringify(corps)});
- if(!r.ok)throw r.status;
+ if(!r.ok)throw r.status+" "+(await r.text()).slice(0,160);
  const t=await r.text();return t?JSON.parse(t):null;
 }
 
@@ -111,7 +113,7 @@ const logos=faits=>[...new Set(faits.map(x=>x.type))].map(t=>{
 let ouvert=null;
 function fiche(l){
  const f=fiches[l.id]||{}, faits=[...(f.faits||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")), d=document.createElement("div");d.className="p";
- const bloc=(titre,liste)=>liste.length?`<p><b>${titre}</b></p>${liste.map(x=>`<p>${LOGO[x.type]||"⚠️"} <b>${esc(x.type)}</b>, ${esc(jour(x.date))}<br>${esc(x.texte)}${x.source?`<br><i>Source : ${esc(x.source)}</i>`:""}${jeton?`<br><button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</p>`).join("")}`:"";
+ const bloc=(titre,liste)=>liste.length?`<p><b>${titre}</b></p>${liste.map(x=>`<p>${LOGO[x.type]||"⚠️"} <b>${esc(x.type)}</b>, ${"Date : "+esc(jour(x.date))}<br>${esc(x.texte)}${x.source?`<br><i>Source : ${esc(x.source)}</i>`:""}${jeton?`<br><button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</p>`).join("")}`:"";
  d.innerHTML=`<b>${esc(l.nom)}</b> ${logos(faits)}
  <p><b>Sûreté :</b> ${f.surete?`${f.surete}/5`:"non évaluée"}<br><b>Google :</b> ${f.note_google?`★ ${f.note_google}/5 (${f.nb_avis??"?"} avis), relevé le ${jour(f.maj_google)}`:"non relevé"}</p>
  <div class="alerte">${bloc("Faits avérés",faits.filter(x=>x.avere))}</div>
@@ -130,7 +132,10 @@ function fiche(l){
   <label>Relevé le<input class="fd" type="date" value="${f.maj_google||""}"></label>
   <p><b>Ajouter un fait</b></p>
   <select class="ty">${options()}</select> <select class="st"><option value="">Rumeur</option><option value="1">Fait avéré</option></select>
-  <input class="dt" type="date" title="Vide : date inconnue">
+  <p>Date (laisser vide ce que vous ignorez)</p>
+  <input class="dj" type="number" min="1" max="31" placeholder="Jour">
+  <input class="dm" type="number" min="1" max="12" placeholder="Mois (1 à 12)">
+  <input class="da" type="number" min="1990" max="2100" placeholder="Année">
   <textarea class="tx" maxlength="500" placeholder="Description, sans nom de personne"></textarea>
   <input class="so" placeholder="Source (obligatoire si avéré)">
   <button class="f">Enregistrer et ajouter ce fait</button></details>`:""}
@@ -139,7 +144,7 @@ function fiche(l){
  q(".e").onclick=async()=>{
   const recit=q(".r").value.trim();if(!recit)return dire("Décrivez ce qui s’est passé.");
   try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type:q(".s").value,recit,contact:q(".c").value});q(".r").value="";dire("Envoyé aux modérateurs.");if(jeton)attente()}
-  catch(e){dire("Envoi impossible : votre signalement n’a pas été enregistré.")}
+  catch(e){dire("Envoi impossible, signalement non enregistré : "+e)}
  };
  if(!jeton)return d;
  async function enregistrer(liste){
@@ -147,13 +152,18 @@ function fiche(l){
   let date=q(".fd").value||null;
   if((note!==(f.note_google??null)||nb!==(f.nb_avis??null))&&date===(f.maj_google||null))date=new Date().toLocaleDateString("sv");
   const n={lieu:l.id,surete:+q(".fs").value||null,note_google:note,nb_avis:nb,maj_google:date,faits:liste};
-  try{await api("/rest/v1/fiches","POST",n,"resolution=merge-duplicates");fiches[l.id]=n;ouvert=l.id;lister();l.m.getPopup().update()}
-  catch(e){dire("Échec. Vérifiez les valeurs ou reconnectez-vous.")}
+  try{await api("/rest/v1/fiches","POST",n,"resolution=merge-duplicates");fiches[l.id]=n;ouvert=l.id;lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Enregistré."}
+  catch(e){dire("Échec de l’enregistrement : "+e)}
  }
  q(".f").onclick=()=>{
   const texte=q(".tx").value.trim(), avere=!!q(".st").value, source=q(".so").value.trim();
   if(texte&&avere&&!source)return dire("Indiquez la source d’un fait avéré.");
-  enregistrer(texte?[...faits,{type:q(".ty").value,avere,date:q(".dt").value||null,texte,source}]:faits);
+  const J=q(".dj").value, M=q(".dm").value, A=q(".da").value, deux=v=>v.padStart(2,"0");
+  if((J&&!M)||(M&&!A))return dire("Pour la date : un jour demande le mois, un mois demande l’année.");
+  if(A&&(A<1990||A>2100||(M&&(M<1||M>12))||(J&&(J<1||J>new Date(A,M,0).getDate()))))return dire("Cette date n’existe pas.");
+  if(!texte&&(source||A||avere))return dire("Écrivez une description pour ajouter ce fait.");
+  const date=A?[A,M&&deux(M),J&&deux(J)].filter(Boolean).join("-"):null;
+  enregistrer(texte?[...faits,{type:q(".ty").value,avere,date,texte,source}]:faits);
  };
  d.querySelectorAll(".x").forEach(x=>x.onclick=()=>{if(confirm("Retirer ce fait ?"))enregistrer(faits.filter((_,i)=>i!==+x.dataset.i))});
  return d;
@@ -193,8 +203,11 @@ function lister(){
 }
 
 async function attente(){
- const s=await api("/rest/v1/signalements?select=*&order=cree.desc");
- $("modo").innerHTML=`<b>Signalements à traiter (${s.length})</b>`;
+ let s;
+ try{s=await api("/rest/v1/signalements?select=*&order=cree.desc")}
+ catch(e){$("modo").textContent="Lecture des signalements impossible : "+e;return}
+ $("modo").innerHTML=`<b>Signalements à traiter (${s.length})</b> <button>Actualiser</button>`;
+ $("modo").querySelector("button").onclick=attente;
  s.forEach(x=>{
   const d=document.createElement("details");
   d.innerHTML=`<summary>${esc(x.nom)} : ${esc(x.type)}</summary><p>${esc(x.recit)}<br><i>${esc(x.contact)}</i></p><button>Voir le lieu</button> <button>Supprimer</button>`;
@@ -211,8 +224,10 @@ async function attente(){
 $("login").onclick=async()=>{
  const email=prompt("E-mail modérateur");if(!email)return;
  const password=prompt("Mot de passe");if(!password)return;
- try{document.querySelector("aside").classList.add("open");jeton=(await api("/auth/v1/token?grant_type=password","POST",{email,password})).access_token;map.closePopup();await attente()}
- catch(e){alert("Connexion impossible.")}
+ try{document.querySelector("aside").classList.add("open");jeton=(await api("/auth/v1/token?grant_type=password","POST",{email,password})).access_token;map.closePopup();
+  if(!await api("/rest/v1/rpc/est_modo","POST",{})){jeton=null;alert("Ce compte existe, mais il n’est pas déclaré modérateur (table moderateurs).");return}
+  await attente()}
+ catch(e){jeton=null;alert("Connexion impossible : "+e)}
 };
 
 (async()=>{
