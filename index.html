@@ -91,10 +91,30 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 .notes strong{font-size:18px;font-weight:900;color:var(--n)}
 .notes .ok{background:#e3f4ea}.notes .ko{background:#f2a7b3}
 .l .tag{font-size:12px;padding:3px 10px}
+dialog{width:min(360px,92vw);border:0;border-radius:18px;padding:24px;box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#14161c99}
+dialog h2{margin:0 0 8px;font-weight:900}
+dialog label{display:block;margin-top:10px;font-weight:600;font-size:12px}
+dialog input[type=email],dialog input[type=password]{display:block;width:100%;padding:10px;font-size:16px;border:1px solid #cfd2da;border-radius:10px}
+dialog .ligne{display:flex;gap:8px;align-items:center}
+dialog .go{width:100%;margin-top:14px;padding:11px;background:var(--n);border-color:var(--n);color:#fff;font-weight:600}
+#fermer{float:right;border:0}
 </style>
 </head>
 <body>
 <header><b>CARTOBARS TOURS</b><button id="toggle">Liste</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
+<dialog id="connexion">
+ <button id="fermer" type="button" aria-label="Fermer">✕</button>
+ <h2>Espace modérateurs</h2>
+ <form id="cform">
+  <label>Adresse e-mail<input id="email" name="email" type="email" autocomplete="username" required></label>
+  <label>Mot de passe<input id="mdp" name="password" type="password" autocomplete="current-password" required></label>
+  <label class="ligne"><input id="retenir" type="checkbox" checked> Rester connecté sur cet appareil</label>
+  <button class="go" type="submit">Se connecter</button>
+ </form>
+ <div id="cok" hidden><p>Vous êtes connecté.</p><button id="sortir" type="button" class="go">Se déconnecter</button></div>
+ <p id="cm" role="status"></p>
+</dialog>
 <div id="corps">
 <aside>
  <h1>Bars et restaurants de Tours et alentours</h1>
@@ -269,14 +289,38 @@ async function attente(){
  });
 }
 
-$("login").onclick=async()=>{
- const email=prompt("E-mail modérateur");if(!email)return;
- const password=prompt("Mot de passe");if(!password)return;
- try{document.querySelector("aside").classList.add("open");jeton=(await api("/auth/v1/token?grant_type=password","POST",{email,password})).access_token;map.closePopup();
-  if(!await api("/rest/v1/rpc/est_modo","POST",{})){jeton=null;alert("Ce compte existe, mais il n’est pas déclaré modérateur (table moderateurs).");return}
-  await attente()}
- catch(e){jeton=null;alert("Connexion impossible : "+e)}
+const dlg=$("connexion"), etat=t=>$("cm").textContent=t;
+let renouvellement;
+const lire=()=>{try{return localStorage.session}catch(e){}};
+const garder=v=>{try{v?localStorage.session=v:localStorage.removeItem("session")}catch(e){}};
+function interface_(){
+ $("login").textContent=jeton?"Modérateur ✓":"Modérateurs";
+ $("cform").hidden=!!jeton;$("cok").hidden=!jeton;
+}
+async function ouvrirSession(type,corps,retenir){
+ jeton=null;
+ const s=await api("/auth/v1/token?grant_type="+type,"POST",corps);
+ jeton=s.access_token;
+ if(!await api("/rest/v1/rpc/est_modo","POST",{})){jeton=null;throw "ce compte n’est pas déclaré modérateur."}
+ garder(retenir?s.refresh_token:null);
+ clearTimeout(renouvellement);
+ renouvellement=setTimeout(()=>ouvrirSession("refresh_token",{refresh_token:s.refresh_token},retenir).catch(()=>{interface_();$("modo").textContent="Session expirée, reconnectez-vous."}),50*60*1000);
+ interface_();map.closePopup();await attente();
+}
+$("login").onclick=()=>{etat("");interface_();dlg.showModal()};
+$("fermer").onclick=()=>dlg.close();
+$("cform").onsubmit=async ev=>{
+ ev.preventDefault();etat("Connexion…");
+ try{
+  await ouvrirSession("password",{email:$("email").value.trim(),password:$("mdp").value},$("retenir").checked);
+  $("mdp").value="";dlg.close();document.querySelector("aside").classList.add("open");
+ }catch(e){interface_();etat("Connexion impossible : "+e)}
 };
+$("sortir").onclick=async()=>{
+ try{await api("/auth/v1/logout?scope=local","POST")}catch(e){}
+ jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";map.closePopup();interface_();dlg.close();
+};
+if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{if(/^40[0-3]/.test(e))garder(null);interface_()});
 
 (async()=>{
  $("demo").hidden=!!(URL_BASE&&CLE);
