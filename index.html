@@ -76,6 +76,13 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 .p input,.p select,.p textarea{display:block;font-weight:400;font-size:14px;background:#fafbfc}
 .p .go{width:100%;margin:12px 0 6px;padding:10px;background:var(--n);border-color:var(--n);color:#fff;font-weight:600}
 .date{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.l{border:1px solid var(--l);border-radius:14px;margin:8px 0;padding:12px;box-shadow:0 1px 3px #0000000d;transition:box-shadow .2s,transform .2s}
+.l:hover{box-shadow:0 6px 18px #0000001f;transform:translateY(-1px)}
+.l>b{font-size:15px}
+.ic{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;letter-spacing:0}
+.tag{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;border:1.5px solid}
+.tag.avere{background:#b3122f;border-color:#b3122f;color:#fff}
+.tag.rumeur{background:#fff;border:1.5px dashed #c96f06;color:#9a5300}
 </style>
 </head>
 <body>
@@ -134,16 +141,18 @@ const CAT={
 const LOGO=Object.assign({},...Object.values(CAT));
 const options=()=>Object.entries(CAT).map(([c,types])=>`<optgroup label="${c}">${Object.keys(types).map(t=>`<option>${t}</option>`).join("")}</optgroup>`).join("");
 const jour=d=>d?d.split("-").reverse().join("/"):"date inconnue";
-const logos=faits=>[...new Set(faits.map(x=>x.type))].map(t=>{
- const sur=faits.some(x=>x.type===t&&x.avere);
- return `<span title="${esc(t)}${sur?"":" (rumeur)"}" style="opacity:${sur?1:.4}">${LOGO[t]||"⚠️"}</span>`;
-}).join(" ");
+const logos=faits=>Object.entries(CAT).map(([c,types])=>{
+ const ici=faits.filter(x=>x.type in types||(c.startsWith("Autres")&&!(x.type in LOGO)));
+ if(!ici.length)return "";
+ const sur=ici.some(x=>x.avere);
+ return `<span class="tag ${sur?"avere":"rumeur"}">${c.split(" (")[0].replace(" et discriminations","")}${sur?"":" · rumeur"}</span>`;
+}).join("");
 
 let ouvert=null;
 function fiche(l){
  const f=fiches[l.id]||{}, faits=[...(f.faits||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")), d=document.createElement("div");d.className="p";
- const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${LOGO[x.type]||"⚠️"} ${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small><p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
- d.innerHTML=`<span class="genre">${l.cat==="bar"?"Bar":"Restaurant"}</span><h3>${esc(l.nom)}</h3>
+ const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small><p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
+ d.innerHTML=`<span class="genre">${l.cat==="bar"?"Bar":"Restaurant"}</span><h3>${esc(l.nom)}</h3><div class="ic">${logos(faits)}</div>
  <div class="scores">
   <div class="${f.surete>=4?"ok":f.surete<=2&&f.surete?"ko":""}"><b>${f.surete?f.surete+"/5":"–"}</b>Sûreté</div>
   <div><b>${f.note_google?"★ "+f.note_google:"–"}</b>${f.note_google?`Google, ${f.nb_avis??"?"} avis<br>relevé : ${jour(f.maj_google)}`:"Google non relevé"}</div>
@@ -276,7 +285,7 @@ $("login").onclick=async()=>{
 })();
 $("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
 $("plus").onclick=()=>{combien+=20;lister()};
-$("legende").insertAdjacentHTML("beforeend",Object.entries(CAT).map(([c,types])=>`<p><b>${c}</b><br>${Object.entries(types).map(([t,i])=>`${i} ${t}`).join("<br>")}</p>`).join("")+"<p><i>Pâle : rumeur seulement</i></p>");
+$("legende").insertAdjacentHTML("beforeend",'<p><span class="tag avere">Catégorie</span> fait avéré<br><span class="tag rumeur">Catégorie · rumeur</span></p>');
 $("signaler").onclick=()=>{document.querySelector("aside").classList.add("open");$("q").placeholder="Quel lieu voulez-vous signaler ?";$("q").focus()};
 $("toggle").onclick=()=>document.querySelector("aside").classList.toggle("open");
 </script>
