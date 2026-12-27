@@ -83,6 +83,14 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 .tag{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;border:1.5px solid}
 .tag.avere{background:#b3122f;border-color:#b3122f;color:#fff}
 .tag.rumeur{background:#fff;border:1.5px dashed #c96f06;color:#9a5300}
+.l>b{display:block;margin-top:6px;font-size:16px}
+.type{display:inline-block;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#fff}
+.type.bar{background:#6b2c91}.type.restaurant{background:#0b6e5f}
+.l .notes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.notes>span{display:flex;justify-content:space-between;align-items:center;background:#f1f2f5;border-radius:10px;padding:6px 10px}
+.notes strong{font-size:18px;font-weight:900;color:var(--n)}
+.notes .ok{background:#e3f4ea}.notes .ko{background:#fbe4e8}
+.l .tag{font-size:12px;padding:3px 10px}
 </style>
 </head>
 <body>
@@ -231,8 +239,9 @@ function lister(){
  $("liste").innerHTML=visibles.length?"":"<p>Aucun lieu renseigné ici. Utilisez la recherche ou « Tous les lieux ».</p>";
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
-  b.innerHTML=`<b>${esc(l.nom)}</b>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
-   <span class="notes">${l.cat==="bar"?"Bar":"Resto"} · Google ${f.note_google?"★ "+f.note_google:"–"} · Modération ${f.surete?f.surete+"/5":"–"}</span>${faits.length?`<span class="ic">${logos(faits)}</span>`:""}`;
+  b.innerHTML=`<span class="type ${l.cat}">${l.cat==="bar"?"🍸 Bar":"🍽️ Restaurant"}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
+   <b>${esc(l.nom)}</b>${faits.length?`<span class="ic">${logos(faits)}</span>`:""}
+   <span class="notes"><span class="${f.surete>=4?"ok":f.surete&&f.surete<=2?"ko":""}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span></span>`;
   b.onclick=()=>aller(l);
   $("liste").append(b);
  });
