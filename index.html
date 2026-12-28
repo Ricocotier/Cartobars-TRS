@@ -181,6 +181,7 @@ header{flex-wrap:wrap}
  <div id="modo"></div>
  <select id="tri"><option value="fiches">Lieux renseignés : signalés d’abord</option><option value="safe">Lieux renseignés : plus sûrs d’abord</option><option value="google">Lieux renseignés : meilleure note Google</option><option value="tous">Tous les lieux (A à Z)</option></select>
  <button id="ajout">＋ Lieu manquant sur la carte</button>
+ <select id="sf" hidden></select>
  <div id="liste"></div>
  <button id="plus" hidden>Voir plus</button>
 </aside>
@@ -217,11 +218,19 @@ async function api(chemin,methode="GET",corps,prefer){
 const map=L.map("map").setView([47.385,0.69],13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
 
-const GENRES={bar:["Bar","Bars","🍸","#6b2c91"],restaurant:["Restaurant","Restaurants","🍽️","#0b6e5f"],guinguette:["Guinguette","Guinguettes","🏮","#a85b00"],boite:["Boîte de nuit","Boîtes de nuit","🪩","#2b2f7a"],tatouage:["Tatouage","Tatouage","🖋️","#333333"],commerce:["Commerce","Commerces","🛍️","#1565a8"],coiffure:["Coiffure","Coiffure","✂️","#8a4b2f"],esthetique:["Esthétique","Esthétique","💅","#a8326e"],culture:["Culture","Culture","🎭","#7a1f1f"],festival:["Festival","Festivals","🎪","#4d6b00"]};
+const GENRES={bar:["Bar","Bars","🍸","#6b2c91"],cafe:["Café","Cafés","☕","#6f4e37"],restaurant:["Restaurant","Restaurants","🍽️","#0b6e5f"],guinguette:["Guinguette","Guinguettes","🏮","#a85b00"],boite:["Boîte de nuit","Boîtes de nuit","🪩","#2b2f7a"],tatouage:["Tatouage","Tatouage","🖋️","#333333"],commerce:["Commerce","Commerces","🛍️","#1565a8"],coiffure:["Coiffure","Coiffure","✂️","#8a4b2f"],esthetique:["Esthétique","Esthétique","💅","#a8326e"],culture:["Culture","Culture","🎭","#7a1f1f"],festival:["Festival","Festivals","🎪","#4d6b00"]};
 const CRIT=["Inclusivité","Droits LGBTQIA+","Respect des femmes","Accès PMR","Toilettes mixtes","Toilettes femmes","Toilettes PMR"];
+const SOUS={restaurant:["Traditionnel","Pizzéria","Italien","Couscous","Kebab","Libanais","Indien","Japonais","Chinois","Thaï","Vietnamien","Burger","Crêperie","Africain","Mexicain"],bar:["Bar à vins","Bar à bières","Bar à cocktails","Bar associatif"],cafe:["Salon de thé","Coffee shop","Café associatif"],commerce:["Librairie","Vêtements","Friperie","Boulangerie","Alimentation","Fleuriste"],culture:["Théâtre","Cinéma","Musée","Galerie","Salle de concert"]};
+function sousOSM(t){
+ const c=(t.cuisine||"").split(";")[0];
+ return {pizza:"Pizzéria",italian:"Italien",french:"Traditionnel",regional:"Traditionnel",couscous:"Couscous",moroccan:"Couscous",kebab:"Kebab",lebanese:"Libanais",indian:"Indien",japanese:"Japonais",sushi:"Japonais",chinese:"Chinois",thai:"Thaï",vietnamese:"Vietnamien",burger:"Burger",crepe:"Crêperie",african:"Africain",mexican:"Mexicain"}[c]
+  ||{books:"Librairie",clothes:"Vêtements",second_hand:"Friperie",bakery:"Boulangerie",florist:"Fleuriste",convenience:"Alimentation",supermarket:"Alimentation"}[t.shop]
+  ||{theatre:"Théâtre",cinema:"Cinéma"}[t.amenity]||{museum:"Musée",gallery:"Galerie"}[t.tourism]||"";
+}
+const sousDe=l=>fiches[l.id]?.infos?.sous||l.sous||"";
 function genre(t){
  if(/guinguette/i.test(t.name)&&t.amenity)return "guinguette";
- const a={restaurant:"restaurant",bar:"bar",pub:"bar",nightclub:"boite"}[t.amenity];
+ const a={restaurant:"restaurant",bar:"bar",pub:"bar",cafe:"cafe",nightclub:"boite"}[t.amenity];
  if(a)return a;
  if(t.shop)return {tattoo:"tatouage",hairdresser:"coiffure",beauty:"esthetique",massage:"esthetique"}[t.shop]||"commerce";
  return "culture";
@@ -328,9 +337,10 @@ function fiche(l){
  const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
  const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
  const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
- d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}</span><h3>${esc(l.nom)}</h3>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
+ d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span><h3>${esc(l.nom)}</h3>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
  ${["culture","festival"].includes(l.cat)?'<button class="cu go">🎟️ Programme, accès et safe zones</button>':""}
  ${l.cat==="guinguette"?`<p><b>${ouverture(f)}</b></p>${jeton?`<label>Ouverte du<input class="o1" type="date" value="${f.infos?.ouverture?.du||""}"></label><label>au<input class="o2" type="date" value="${f.infos?.ouverture?.au||""}"></label><button class="ob go">Enregistrer les dates</button>`:""}`:""}
+ ${jeton?`<label>Sous-catégorie<input class="sc" list="sl" maxlength="40" value="${esc(sousDe(l))}"><datalist id="sl">${(SOUS[l.cat]||[]).map(s=>`<option value="${s}">`).join("")}</datalist></label><button class="scb">Enregistrer la sous-catégorie</button>`:""}
  <div class="scores">
   <div class="s${f.surete||0}"><b>${f.surete?f.surete+"/5":"–"}</b>Sûreté</div>
   <div><b>${f.note_google?"★ "+f.note_google:"–"}</b>${f.note_google?`Google, ${f.nb_avis??"?"} avis<br>relevé : ${jour(f.maj_google)}`:"Google non relevé"}</div>
@@ -386,6 +396,11 @@ function fiche(l){
   catch(e){dire("Envoi impossible, signalement non enregistré : "+e)}
  };
  q(".lieu").onclick=()=>ouvrirLieu(l);
+ if(q(".scb"))q(".scb").onclick=async()=>{
+  const infos={...f.infos,sous:q(".sc").value.trim()};
+  try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();l.m.getPopup().update()}
+  catch(e){dire("Échec : "+e)}
+ };
  if(q(".ob"))q(".ob").onclick=async()=>{
   const du=q(".o1").value, au=q(".o2").value;
   if(!du||!au||au<du)return dire("Indiquez un début et une fin, dans l’ordre.");
@@ -529,12 +544,17 @@ let combien=20;
 function lister(){
  const t=$("q").value.toLowerCase(), tri=$("tri").value, F=l=>fiches[l.id]||{};
  const poids=l=>(F(l).faits||[]).reduce((s,x)=>s+(x.avere?100:1),0);
+ const sous=$("sf").value, dispo=[...new Set(lieux.filter(l=>l.cat===filtre).map(sousDe).filter(Boolean))].sort();
+ $("sf").hidden=!dispo.length;
+ $("sf").innerHTML='<option value="">Toutes les sous-catégories</option>'+dispo.map(s=>`<option ${s===sous?"selected":""}>${esc(s)}</option>`).join("");
+ const choix=dispo.includes(sous)?sous:"";
  const visibles=lieux.filter(l=>{
   const faits=F(l).faits||[];
   l.m.setIcon(icone(F(l),l.cat));
   const vu=filtre===l.cat||(filtre==="faits"&&faits.length)||(!filtre&&(t||fiches[l.id]||!["commerce","coiffure","esthetique"].includes(l.cat)));
-  if(vu)l.m.addTo(map);else l.m.remove();
-  return vu&&l.nom.toLowerCase().includes(t)&&(t||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
+  const ok=vu&&(!choix||sousDe(l)===choix);
+  if(ok)l.m.addTo(map);else l.m.remove();
+  return ok&&l.nom.toLowerCase().includes(t)&&(t||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
  });
  if(tri==="fiches")visibles.sort((a,b)=>poids(b)-poids(a));
  if(tri==="safe")visibles.sort((a,b)=>(F(b).surete||0)-(F(a).surete||0)||poids(a)-poids(b));
@@ -542,14 +562,14 @@ function lister(){
  $("liste").innerHTML=visibles.length?"":"<p>Aucun lieu renseigné ici. Utilisez la recherche ou « Tous les lieux ».</p>";
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
-  b.innerHTML=`<span class="type" style="background:${GENRES[l.cat][3]}">${GENRES[l.cat][2]} ${GENRES[l.cat][0]}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
+  b.innerHTML=`<span class="type" style="background:${GENRES[l.cat][3]}">${GENRES[l.cat][2]} ${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
    <b>${esc(l.nom)}</b>${faits.length||f.atouts?.length?`<span class="ic">${verts(f)}${logos(faits)}</span>`:""}
    <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}${bilan(l.id)}`;
   b.onclick=()=>aller(l);
   $("liste").append(b);
  });
  $("plus").hidden=visibles.length<=combien;
- const base=lieux.filter(l=>!filtre||filtre===l.cat||(filtre==="faits"&&F(l).faits?.length));
+ const base=lieux.filter(l=>(!choix||sousDe(l)===choix)&&(!filtre||filtre===l.cat||(filtre==="faits"&&F(l).faits?.length)));
  const tous=base.flatMap(l=>F(l).faits||[]);
  const quoi=GENRES[filtre]?.[1]||(filtre==="faits"?"lieux signalés":"lieux recensés");
  zones();
@@ -676,10 +696,10 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
  $("demo").hidden=!!(URL_BASE&&CLE);
  $("liste").textContent="Chargement…";
  try{
-  const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|restaurant|nightclub|theatre|cinema|arts_centre)$"]["name"](area.a);nwr["shop"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
+  const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|cafe|restaurant|nightclub|theatre|cinema|arts_centre)$"]["name"](area.a);nwr["shop"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
   const j=await r.json();
-  lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:genre(e.tags),pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
+  lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:genre(e.tags),sous:sousOSM(e.tags),pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
   const bruts=lieux;lieux=[];bruts.forEach(creer);
   try{(await api("/rest/v1/lieux_modifs?select=*")).forEach(appliquer)}catch(e){}
   try{(await api("/rest/v1/fiches?select=*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie","Soutien affiché à la guerre à Gaza 🇵🇸":"Soutien moral et/ou économique au génocide en Palestine"})[x.type]||x.type);fiches[f.lieu]=f})}
@@ -689,12 +709,13 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
  }catch(e){$("liste").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
 })();
 $("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
+$("sf").onchange=()=>{combien=20;lister()};
 $("plus").onclick=()=>{combien+=20;lister()};
 $("legende").insertAdjacentHTML("beforeend",'<p><span class="tag avere">Catégorie</span> fait avéré<br><span class="tag rumeur">Catégorie · rumeur</span></p>');
 $("filtres").innerHTML=[["","Tous"],...Object.entries(GENRES).map(([k,v])=>[k,v[2]+" "+v[1]]),["faits","Signalés"]].map(([k,n])=>`<button data-f="${k}" class="${k?"":"on"}">${n}</button>`).join("");
 $("lcat").innerHTML=Object.entries(GENRES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
 document.querySelectorAll("#filtres button").forEach(b=>b.onclick=()=>{
- filtre=b.dataset.f;combien=20;
+ filtre=b.dataset.f;combien=20;$("sf").value="";
  document.querySelectorAll("#filtres button").forEach(x=>x.classList.toggle("on",x===b));
  lister();
 });
