@@ -121,10 +121,13 @@ header{flex-wrap:wrap}
 .evt{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;background:var(--j);border:2px solid var(--n);border-radius:50%;font-size:17px}
 .evt b{position:absolute;top:-8px;right:-8px;background:#b3122f;color:#fff;border-radius:10px;padding:0 6px;font-size:12px}
 @media(max-width:700px){#legende{top:66px}#rech{width:calc(100% - 68px)}}
+.evt.fete{background:#7b2d8e;border-color:#fff;border-radius:10px}
+.fest{display:flex;align-items:center;justify-content:center;width:40px;height:40px;font-size:23px;background:#ff5a1f;border:3px solid #fff;border-radius:50% 50% 50% 4px;box-shadow:0 0 0 4px #ff5a1f66,0 3px 10px #0007}
+.fait.passe{filter:grayscale(1);opacity:.7}
 </style>
 </head>
 <body>
-<header><b>CARTOBARS TOURS</b><button id="toggle">Liste</button><button id="bagenda">Manifs & événements</button><button id="binfos">Aide & secours</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
+<header><b>CARTOBARS TOURS</b><button id="toggle">Liste</button><button id="bagenda">Agenda</button><button id="binfos">Aide & secours</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
 <dialog id="connexion">
  <button id="fermer" type="button" aria-label="Fermer">✕</button>
  <h2>Espace modérateurs</h2>
@@ -151,7 +154,7 @@ header{flex-wrap:wrap}
  <button type="button" id="lsuppr" class="go">Supprimer ce lieu</button>
  <button type="button" id="lfermer" class="go">Annuler</button>
  <p id="lm" role="status"></p></form></dialog>
-<dialog id="agenda"><button class="x2">✕</button><h2>Manifs & événements</h2><div id="evs"></div>
+<dialog id="agenda"><button class="x2">✕</button><h2>Agenda</h2><div class="onglets" id="ag"><button data-g="" class="on">Tout</button><button data-g="Manifestation">Manifs</button><button data-g="Événement">Événements</button><button data-g="Programmation">Artistes</button></div><label><input type="checkbox" id="passes" style="width:auto"> Voir les passés</label><div id="evs"></div>
  <details><summary>Proposer un appel ou un événement</summary><form id="eform">
  <label>Type<select name="genre"><option>Manifestation</option><option>Événement</option></select></label>
  <label>Titre<input name="titre" required maxlength="120"></label><label>Date<input name="jour" type="date" required></label>
@@ -185,7 +188,7 @@ header{flex-wrap:wrap}
  <main id="map"></main>
  <div class="boite" id="rech"><input id="rq" type="search" placeholder="Adresse ou lieu…" autocomplete="off"><div id="rr"></div></div>
  <details class="boite" id="legende"><summary>Légende</summary>
-  <p><b style="color:#0b5d2a">★</b> SAFE (5/5, aucun fait)<br><i class="pt" style="background:#0b5d2a"></i>5/5 avec faits<br><i class="pt" style="background:#6cc070"></i>4/5<br><i class="pt" style="background:#f2c200"></i>3/5<br><i class="pt" style="background:#e02424"></i>2/5<br><i class="pt" style="background:#8b0a1a"></i>1/5<br><i class="pt" style="background:#7b2d8e"></i>Faits, pas encore noté<br><i class="pt" style="background:#9a9fab"></i>Ni note ni fait</p></details>
+  <p>🎪 Festival<br>📢 Manifestation<br>🎉 Événement</p><p><b style="color:#0b5d2a">★</b> SAFE (5/5, aucun fait)<br><i class="pt" style="background:#0b5d2a"></i>5/5 avec faits<br><i class="pt" style="background:#6cc070"></i>4/5<br><i class="pt" style="background:#f2c200"></i>3/5<br><i class="pt" style="background:#e02424"></i>2/5<br><i class="pt" style="background:#8b0a1a"></i>1/5<br><i class="pt" style="background:#7b2d8e"></i>Faits, pas encore noté<br><i class="pt" style="background:#9a9fab"></i>Ni note ni fait</p></details>
  <nav class="boite" id="filtres"></nav>
 </div>
 </div>
@@ -244,6 +247,7 @@ const logos=faits=>Object.entries(CAT).map(([c,types])=>{
  return (a?`<span class="tag avere">${nom} · ${a}</span>`:"")+(r?`<span class="tag rumeur">${nom} · ${r} rumeur${r>1?"s":""}</span>`:"");
 }).join("");
 
+const aujourdhui=()=>new Date().toLocaleDateString("sv");
 let ouvert=null, marques=[], reperes=[], posEv=null;
 function ouverture(f){
  const o=f.infos?.ouverture;if(!o)return "Dates d’ouverture non renseignées";
@@ -259,7 +263,7 @@ async function reperer(){
   const g=groupes.find(g=>Math.abs(g[0].lat-e.lat)<.0004&&Math.abs(g[0].lon-e.lon)<.0006);
   g?g.push(e):groupes.push([e]);
  });
- reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt">📢${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>`<p><small>${esc(e.genre)}</small><br><b>${esc(e.titre)}</b><br>${jour(e.jour)} ${esc(e.heure)}<br>${esc(e.adresse)}<br>${esc(e.details)}</p>`).join("")).addTo(map));
+ reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>`<p><small>${esc(e.genre)}</small><br><b>${esc(e.titre)}</b><br>${jour(e.jour)} ${esc(e.heure)}<br>${esc(e.adresse)}<br>${esc(e.details)}</p>`).join("")).addTo(map));
 }
 function placer(dialogue,suite){
  $(dialogue).close();document.querySelector("aside").classList.remove("open");
@@ -271,11 +275,11 @@ function zones(){
  Object.values(fiches).forEach(f=>(f.infos?.zones||[]).forEach(z=>marques.push(L.marker([z.lat,z.lon],{title:z.nom,icon:L.divIcon({html:'<span class="zone">SAFE ZONE</span>',className:"ico",iconSize:[76,22]})}).addTo(map))));
 }
 function culture(l){
- const f=fiches[l.id]||{}, i=f.infos||{}, crit=i.criteres||{}, prog=[...(i.prog||[])].sort((a,b)=>a.date.localeCompare(b.date)), zs=i.zones||[];
+ const f=fiches[l.id]||{}, i=f.infos||{}, crit=i.criteres||{}, tout=i.prog||[], prog=tout.filter(p=>p.date>=aujourdhui()).sort((a,b)=>(a.date+(a.heure||"")).localeCompare(b.date+(b.heure||""))), zs=i.zones||[];
  const c=$("cucontenu");
  c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p><h4>Programme</h4>
- ${prog.map((p,k)=>`<article class="fait"><b>${esc(p.titre)}</b><small>${jour(p.date)}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':`<button data-complet="${k}">Signaler complet</button> `}${jeton?`<button data-bascule="${k}">${p.complet?"Remettre en vente":"Marquer complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</article>`).join("")||"<p>Programme non renseigné.</p>"}
- ${jeton?'<label>Titre<input id="ut"></label><label>Date<input id="ud" type="date"></label><button id="uadd" class="go">Ajouter au programme</button>':""}
+ ${prog.map((p,k)=>`<article class="fait"><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':`<button data-complet="${k}">Signaler complet</button> `}${jeton?`<button data-bascule="${k}">${p.complet?"Remettre en vente":"Marquer complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</article>`).join("")||"<p>Programme non renseigné.</p>"}
+ ${jeton?'<label>Titre<input id="ut"></label><label>Date<input id="ud" type="date"></label><label>Heure (facultative)<input id="uh" type="time"></label><button id="uadd" class="go">Ajouter au programme</button>':""}
  <h4>Inclusivité et accès</h4>${CRIT.map((n,k)=>`<p class="crit"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","Non renseigné"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✅ Oui":crit[n]==="non"?"❌ Non":"Non renseigné"}</b>`}</p>`).join("")}
  <label>Signaler ce que vous avez constaté<select id="uc">${CRIT.map(n=>`<option>${n}</option>`).join("")}</select></label>
  <button data-avis="oui">Oui / respecté</button> <button data-avis="non">Non / pas respecté</button>
@@ -286,14 +290,14 @@ function culture(l){
  const sauver=async infos=>{try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();culture(l)}catch(e){dire("Échec : "+e)}};
  const envoyer=async(type,recit)=>{try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type,recit});dire("Envoyé aux modérateurs, merci.")}catch(e){dire("Envoi impossible : "+e)}$("um").scrollIntoView?.({block:"nearest"})};
  c.querySelectorAll("button[data-complet]").forEach(b=>b.onclick=()=>{const p=prog[b.dataset.complet];envoyer("Complet (sold-out)",`${p.titre}, ${jour(p.date)}`)});
- c.querySelectorAll("[data-bascule]").forEach(b=>b.onclick=()=>sauver({...i,prog:prog.map((p,k)=>k===+b.dataset.bascule?{...p,complet:!p.complet}:p)}));
- c.querySelectorAll("[data-ote]").forEach(b=>b.onclick=()=>sauver({...i,prog:prog.filter((p,k)=>k!==+b.dataset.ote)}));
+ c.querySelectorAll("[data-bascule]").forEach(b=>b.onclick=()=>sauver({...i,prog:tout.map(p=>p===prog[b.dataset.bascule]?{...p,complet:!p.complet}:p)}));
+ c.querySelectorAll("[data-ote]").forEach(b=>b.onclick=()=>sauver({...i,prog:tout.filter(p=>p!==prog[b.dataset.ote])}));
  c.querySelectorAll("[data-crit]").forEach(s=>s.onchange=()=>sauver({...i,criteres:{...crit,[CRIT[s.dataset.crit]]:s.value}}));
  c.querySelectorAll("[data-avis]").forEach(b=>b.onclick=()=>envoyer("Accès et inclusion",`${$("uc").value} : ${b.dataset.avis}`));
  c.querySelectorAll("[data-voir]").forEach(b=>b.onclick=()=>{const z=zs[b.dataset.voir];$("culture").close();document.querySelector("aside").classList.remove("open");map.setView([z.lat,z.lon],19)});
  c.querySelectorAll("[data-zote]").forEach(b=>b.onclick=()=>sauver({...i,zones:zs.filter((z,k)=>k!==+b.dataset.zote)}));
  if(jeton){
-  $("uadd").onclick=()=>{const titre=$("ut").value.trim(),date=$("ud").value;if(!titre||!date)return dire("Titre et date nécessaires.");sauver({...i,prog:[...prog,{titre,date}]})};
+  $("uadd").onclick=()=>{const titre=$("ut").value.trim(),date=$("ud").value;if(!titre||!date)return dire("Titre et date nécessaires.");sauver({...i,prog:[...tout,{titre,date,heure:$("uh").value}]})};
   $("uplace").onclick=()=>{const nom=$("uz").value.trim()||"Safe zone";$("culture").close();map.once("click",e=>{$("culture").showModal();sauver({...i,zones:[...zs,{nom,lat:e.latlng.lat,lon:e.latlng.lng}]})})};
  }
  $("uinfos").onclick=()=>$("infos").showModal();
@@ -443,13 +447,14 @@ function aller(l){
 
 let filtre="";
 const COUL=["#7b2d8e","#8b0a1a","#e02424","#f2c200","#6cc070","#0b5d2a"];
-function icone(f){
+function icone(f,cat){
+ if(cat==="festival")return L.divIcon({html:'<span class="fest">🎪</span>',className:"ico",iconSize:[44,44],iconAnchor:[22,22]});
  const n=(f.faits||[]).length, s=f.surete||0;
  const html=s===5&&!n?'<span class="etoile">★</span>':`<span class="mk" style="background:${s?COUL[s]:n?COUL[0]:"#9a9fab"};width:${s||n?18:12}px;height:${s||n?18:12}px"></span>`;
  return L.divIcon({html,className:"ico",iconSize:[28,28],iconAnchor:[14,14]});
 }
 function creer(l){
- l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{})}).bindPopup(()=>fiche(l),{maxWidth:340,minWidth:270}).addTo(map);
+ l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{},l.cat)}).bindPopup(()=>fiche(l),{maxWidth:340,minWidth:270}).addTo(map);
  lieux.push(l);
 }
 function appliquer(x){
@@ -526,7 +531,7 @@ function lister(){
  const poids=l=>(F(l).faits||[]).reduce((s,x)=>s+(x.avere?100:1),0);
  const visibles=lieux.filter(l=>{
   const faits=F(l).faits||[];
-  l.m.setIcon(icone(F(l)));
+  l.m.setIcon(icone(F(l),l.cat));
   const vu=filtre===l.cat||(filtre==="faits"&&faits.length)||(!filtre&&(t||fiches[l.id]||!["commerce","coiffure","esthetique"].includes(l.cat)));
   if(vu)l.m.addTo(map);else l.m.remove();
   return vu&&l.nom.toLowerCase().includes(t)&&(t||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
@@ -609,14 +614,37 @@ $("sortir").onclick=async()=>{
  jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";map.closePopup();interface_();dlg.close();
 };
 const dire2=t=>$("em").textContent=t;
+let genreAg="";
+function trier(){
+ const t=[...$("evs").querySelectorAll("article")];
+ const passes=$("passes").checked;
+ t.sort((a,b)=>(passes?-1:1)*a.dataset.quand.localeCompare(b.dataset.quand)).forEach(a=>{
+  const vieux=a.dataset.quand.slice(0,10)<aujourdhui();
+  a.classList.toggle("passe",vieux);
+  a.hidden=vieux!==passes||(!!genreAg&&a.dataset.g!==genreAg);$("evs").append(a)});
+ $("vide").hidden=t.some(a=>!a.hidden);$("vide").textContent=passes?"Aucun élément passé.":"Rien d’annoncé pour l’instant.";
+}
+function programmes(){
+ lieux.forEach(l=>(fiches[l.id]?.infos?.prog||[]).forEach(p=>{
+  const d=document.createElement("article");d.className="fait";d.dataset.g="Programmation";d.dataset.quand=p.date+(p.heure||"");
+  d.innerHTML=`<small>Programmation</small><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""} · ${esc(l.nom)}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
+  d.querySelector("button").onclick=()=>{$("agenda").close();culture(l)};
+  $("evs").append(d);
+ }));
+}
 async function agenda(){
  $("evs").textContent="Chargement…";
  try{
-  const ev=await api("/rest/v1/evenements?select=*&order=jour&jour=gte."+new Date().toLocaleDateString("sv"));
-  $("evs").innerHTML=ev.length?"":"<p>Rien d’annoncé pour l’instant.</p>";
+  const ev=await api("/rest/v1/evenements?select=*&order=jour.desc");
+  $("evs").innerHTML='<p id="vide">Rien d’annoncé pour l’instant.</p>';
   ev.forEach(e=>{
-   const d=document.createElement("article");d.className="fait";
+   const d=document.createElement("article");d.className="fait";d.dataset.g=e.genre;d.dataset.quand=e.jour+(e.heure||"");
    d.innerHTML=`<small>${esc(e.genre)}${e.valide?"":" · à valider"}</small><b>${esc(e.titre)}</b><small>${jour(e.jour)} ${esc(e.heure)} · ${esc(e.adresse)}</small><p>${esc(e.details)}</p>${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
+   if(e.participants){const n=document.createElement("small");n.textContent="Participation : "+e.participants;d.append(n)}
+   if(jeton&&e.valide&&e.jour<=aujourdhui()){
+    const s=document.createElement("label");s.innerHTML=`Participants (chiffre et source)<input maxlength="200" value="${esc(e.participants)}"><button type="button">Enregistrer</button>`;
+    s.querySelector("button").onclick=()=>agir("PATCH",{participants:s.querySelector("input").value.trim()});d.append(s);
+   }
    if(e.lat){const v=document.createElement("button");v.textContent="Voir sur la carte";v.onclick=()=>{$("agenda").close();document.querySelector("aside").classList.remove("open");map.setView([e.lat,e.lon],17)};d.append(v)}
    if(jeton){const b=document.createElement("button");b.textContent=e.lat?"Déplacer":"📍 Placer";b.onclick=()=>placer("agenda",p=>agir("PATCH",{lat:p[0],lon:p[1]}));d.append(b)}
    const agir=async(m,c)=>{try{await api("/rest/v1/evenements?id=eq."+e.id,m,c);agenda();reperer()}catch(x){dire2("Échec : "+x)}};
@@ -625,8 +653,13 @@ async function agenda(){
    if(non)non.onclick=()=>{if(confirm("Supprimer ?"))agir("DELETE")};
    $("evs").append(d);
   });
- }catch(e){$("evs").textContent="Agenda indisponible : "+e}
+ }catch(e){$("evs").innerHTML='<p id="vide" hidden></p><p>Manifs et événements indisponibles.</p>'}
+ programmes();trier();
 }
+document.querySelectorAll("#ag button").forEach(b=>b.onclick=()=>{
+ genreAg=b.dataset.g;document.querySelectorAll("#ag button").forEach(x=>x.classList.toggle("on",x===b));trier();
+});
+$("passes").onchange=trier;
 $("epos").onclick=()=>placer("agenda",p=>{posEv=p;$("ecoord").textContent="position choisie ✓"});
 $("bagenda").onclick=()=>{dire2("");$("agenda").showModal();agenda()};
 $("binfos").onclick=()=>$("infos").showModal();
