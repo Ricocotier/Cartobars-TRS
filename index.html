@@ -21,7 +21,7 @@ header #signaler{background:var(--j);border-color:var(--j);color:var(--n);font-w
 aside{width:340px;overflow:auto;background:#fff;border-right:1px solid var(--l);padding:20px}
 h1{font-size:28px;font-weight:900;line-height:1.1;margin:0 0 6px}
 aside>p{color:var(--g);margin:0 0 14px}
-#chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;border-left:3px solid var(--j);padding-left:12px}
+#chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0;border-left:3px solid var(--j);padding-left:12px}
 #chiffres b{display:block;font-size:22px;font-weight:900;line-height:1}
 #chiffres span{color:var(--g);font-size:12px}
 #q,textarea,.p input,select{width:100%;margin:3px 0;padding:8px 10px;border:1px solid #cfd2da;border-radius:8px}
@@ -110,10 +110,13 @@ dialog{max-height:90dvh;overflow:auto}
 dialog input,dialog select,dialog textarea{font-size:16px}
 [hidden]{display:none!important}
 .tag.atout{background:#e3f4ea;border-color:#1d8a4b;color:#125c32}
+.onglets{display:flex;gap:6px;margin-top:8px}.onglets button{flex:1}.onglets .on{background:var(--n);color:#fff}
+.bilan{display:block;margin-top:6px;font-size:12px}
+header{flex-wrap:wrap}
 </style>
 </head>
 <body>
-<header><b>CARTOBARS TOURS</b><button id="toggle">Liste</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
+<header><b>CARTOBARS TOURS</b><button id="toggle">Liste</button><button id="bagenda">Manifs & événements</button><button id="binfos">Aide & secours</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
 <dialog id="connexion">
  <button id="fermer" type="button" aria-label="Fermer">✕</button>
  <h2>Espace modérateurs</h2>
@@ -140,6 +143,21 @@ dialog input,dialog select,dialog textarea{font-size:16px}
  <button type="button" id="lsuppr" class="go">Supprimer ce lieu</button>
  <button type="button" id="lfermer" class="go">Annuler</button>
  <p id="lm" role="status"></p></form></dialog>
+<dialog id="agenda"><button class="x2">✕</button><h2>Manifs & événements</h2><div id="evs"></div>
+ <details><summary>Proposer un appel ou un événement</summary><form id="eform">
+ <label>Type<select name="genre"><option>Manifestation</option><option>Événement</option></select></label>
+ <label>Titre<input name="titre" required maxlength="120"></label><label>Date<input name="jour" type="date" required></label>
+ <label>Heure<input name="heure" type="time"></label><label>Lieu<input name="adresse" maxlength="200"></label>
+ <label>Détails<textarea name="details" maxlength="800"></textarea></label>
+ <button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p></dialog>
+<dialog id="infos"><button class="x2">✕</button><h2>Aide & secours</h2>
+ <h4>Urgences</h4><p>Police 17 · SAMU 15 · Pompiers 18 · Europe 112 · par SMS 114</p>
+ <h4>Écoute et droits</h4><p>Violences Femmes Info : 3919<br>Viols Femmes Informations : 0 800 05 95 95<br>France Victimes : 116 006<br>SOS homophobie : 01 48 06 42 41<br>Discriminations, Défenseur des droits : 39 28</p>
+ <h4>Prévenir</h4><p>Gardez votre verre avec vous, veillez les un·es sur les autres, convenez d’un retour à plusieurs. Une victime n’est jamais responsable.</p>
+ <h4>Gestes qui sauvent</h4><p><b>Appelez d’abord le 15 ou le 112</b> et suivez leurs consignes.<br><b>Ne respire pas normalement :</b> massage au centre de la poitrine, 100 à 120 par minute, 5 à 6 cm, et défibrillateur dès que possible.<br><b>Inconsciente mais respire :</b> position latérale de sécurité, surveillez la respiration.<br><b>Saignement abondant :</b> appuyez fort sur la plaie, sans relâcher.<br><b>Gaz lacrymogène :</b> air frais, rinçage abondant à l’eau, sans frotter.</p>
+ <h4>Soumission chimique</h4><p>Ne restez pas seul·e, appelez le 15. Les analyses sont urgentes (certaines substances disparaissent en quelques heures). Centre de référence (CRAFS) : 01 40 05 42 70.</p>
+ <h4>Après une agression</h4><p>Consultez vite. Si possible, gardez vêtements (dans un sac en papier), messages et photos, et notez les faits. Porter plainte reste votre choix ; une association peut vous accompagner.</p>
+ <p><small>Ces repères ne remplacent pas une formation aux premiers secours.</small></p></dialog>
 <div id="corps">
 <aside>
  <h1>Bars et restaurants de Tours et alentours</h1>
@@ -192,7 +210,7 @@ const CAT={
  "LGBTQIA+phobies":{"Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️"},
  "Positionnement et programmation":{"Opposition aux manifestations":"📢","Programmation d’artiste(s) problématique(s)":"🎤"},
  "Accueil et personnel":{"Tri discriminatoire à l’entrée":"🚪","Violences par la sécurité ou le personnel":"🛡️","Refus d’aide à une personne en danger":"🆘","Photos ou vidéos sans consentement":"📷","Exploitation ou maltraitance du personnel":"🧾"},
- "Actionnariat et soutiens":{"Appartient au groupe Bolloré":"🏢","Appartient au groupe Pinault":"🏢","Lié à un autre grand groupe ou une chaîne":"🏬","Financement ou partenariat d’extrême-droite":"💶","Soutien affiché à la guerre à Gaza 🇵🇸":"📌"},
+ "Actionnariat et soutiens":{"Appartient au groupe Bolloré":"🏢","Appartient au groupe Pinault":"🏢","Lié à un autre grand groupe ou une chaîne":"🏬","Financement ou partenariat d’extrême-droite":"💶","Soutien moral et/ou économique au génocide en Palestine":"📌"},
  "Autres violences et discriminations":{"Grossophobie":"⚖️","Mépris de classe":"💸","Âgisme":"⏳","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Autre":"⚠️"}
 };
 const ATOUTS=["LGBTQIA+ friendly","Engagé contre l’extrême-droite","Solidaire avec la Palestine 🇵🇸","Protocole contre les violences sexistes et sexuelles","Dispositif « Demandez Angela »","Accessible en fauteuil roulant","Indépendant et local","Coopérative","Options végétariennes ou véganes","Tarifs solidaires","Soutient les associations locales","Programmation inclusive"];
@@ -207,6 +225,12 @@ const logos=faits=>Object.entries(CAT).map(([c,types])=>{
 }).join("");
 
 let ouvert=null;
+function bilan(id){
+ const t=temoins.filter(x=>x.lieu===id);if(!t.length)return "";
+ const p=t.filter(x=>x.positif).length, pc=Math.round(100*p/t.length);
+ const c=pc>=75?"#0b5d2a;color:#fff":pc>=50?"#cdeccc":pc>=25?"#ffc266":"#e02424;color:#fff";
+ return `<span class="bilan"><span class="tag" style="background:${c};border-color:transparent">${pc} % positifs</span> ${p} positif(s) · ${t.length-p} négatif(s)</span>`;
+}
 async function chargerVotes(){
  try{
   (await api("/rest/v1/votes_publics?select=*")).forEach(v=>votes[v.lieu]=v);
@@ -236,9 +260,10 @@ function fiche(l){
  ${bloc("Rumeurs, non vérifiées","rumeur",faits.filter(x=>!x.avere))}
  ${faits.length?"":'<p class="vide">Aucun fait publié. Cela ne garantit rien.</p>'}
  ${hist.length?`<h4>Historique</h4>${hist.map(x=>`<p><b>${esc(x.date?jour(x.date):"date inconnue")}</b>${x.suppose?" (supposée)":""} : ${esc(x.type)}${x.ancien?`, anciennement ${esc(x.ancien)}`:""}</p>`).join("")}`:""}
- ${temoins.some(t=>t.lieu===l.id)?`<h4>Témoignages (avis personnels)</h4>${temoins.filter(t=>t.lieu===l.id).map(t=>`<p><b>★ ${t.note}/5</b>, ${jour(t.jour)}<br>${esc(t.temoignage)}</p>`).join("")}`:""}
+ ${bilan(l.id)?`<h4>Témoignages (avis personnels)</h4>${bilan(l.id)}<div class="onglets"><button data-p="1" class="on">Positifs</button><button data-p="">Négatifs</button></div>${[true,false].map(p=>`<div class="tm" ${p?"":"hidden"}>${temoins.filter(t=>t.lieu===l.id&&t.positif===p).map(t=>`<p><b>★ ${t.note}/5</b>, ${jour(t.jour)}<br>${esc(t.temoignage)}</p>`).join("")||"<p>Aucun.</p>"}</div>`).join("")}`:""}
  <details><summary>Voter et témoigner</summary>
   <label>Votre note<select class="vn"><option value="">Choisir</option>${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join("")}</select></label>
+  <label>Mon témoignage est<select class="vp"><option value="1">Positif</option><option value="">Négatif</option></select></label>
   <label>Témoignage (facultatif, publié après relecture)<textarea class="vt" maxlength="800" placeholder="Ne nommez personne."></textarea></label>
   <button class="vb go">Envoyer mon vote</button></details>
  <details><summary>Proposer une caractéristique</summary>
@@ -281,6 +306,10 @@ function fiche(l){
   catch(e){dire("Envoi impossible, signalement non enregistré : "+e)}
  };
  q(".lieu").onclick=()=>ouvrirLieu(l);
+ d.querySelectorAll(".onglets button").forEach((b,i,tous)=>b.onclick=()=>{
+  tous.forEach(x=>x.classList.toggle("on",x===b));
+  d.querySelectorAll(".tm").forEach((t,k)=>t.hidden=k!==i);
+ });
  q(".pb").onclick=async()=>{
   const c=q(".pc").value, recit=q(".pt2").value.trim();
   if(!c&&!recit)return dire("Décrivez la caractéristique.");
@@ -289,7 +318,7 @@ function fiche(l){
  };
  q(".vb").onclick=async()=>{
   const note=+q(".vn").value;if(!note)return dire("Choisissez une note.");
-  try{await api("/rest/v1/votes","POST",{lieu:l.id,note,temoignage:q(".vt").value.trim(),appareil:appareil()});await chargerVotes();lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Vote enregistré, merci.";if(jeton)attente()}
+  try{await api("/rest/v1/votes","POST",{lieu:l.id,note,temoignage:q(".vt").value.trim(),positif:!!q(".vp").value,appareil:appareil()});await chargerVotes();lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Vote enregistré, merci.";if(jeton)attente()}
   catch(e){dire(String(e).startsWith("409")?"Vous avez déjà voté pour ce lieu.":"Vote non enregistré : "+e)}
  };
  if(!jeton)return d;
@@ -405,13 +434,15 @@ function lister(){
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
   b.innerHTML=`<span class="type ${l.cat}">${l.cat==="bar"?"🍸 Bar":"🍽️ Restaurant"}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
    <b>${esc(l.nom)}</b>${faits.length||f.atouts?.length?`<span class="ic">${verts(f)}${logos(faits)}</span>`:""}
-   <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}`;
+   <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}${bilan(l.id)}`;
   b.onclick=()=>aller(l);
   $("liste").append(b);
  });
  $("plus").hidden=visibles.length<=combien;
- const tous=Object.values(fiches).flatMap(f=>f.faits||[]);
- $("chiffres").innerHTML=[[lieux.length,"lieux sur la carte"],[lieux.filter(l=>F(l).surete===5&&!(F(l).faits||[]).length).length,"lieux SAFE"],[Object.values(fiches).filter(f=>f.faits?.length).length,"lieux signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"rumeurs"]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join("");
+ const base=lieux.filter(l=>!filtre||filtre===l.cat||(filtre==="faits"&&F(l).faits?.length));
+ const tous=base.flatMap(l=>F(l).faits||[]);
+ const quoi={bar:"bars",restaurant:"restaurants",faits:"lieux signalés"}[filtre]||"lieux sur la carte";
+ $("chiffres").innerHTML=[[base.length,quoi],[base.filter(l=>F(l).surete===5&&!F(l).faits?.length).length,"SAFE"],[base.filter(l=>F(l).faits?.length).length,"signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"rumeurs"]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join("");
 }
 
 async function attente(){
@@ -471,6 +502,31 @@ $("sortir").onclick=async()=>{
  try{await api("/auth/v1/logout?scope=local","POST")}catch(e){}
  jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";map.closePopup();interface_();dlg.close();
 };
+const dire2=t=>$("em").textContent=t;
+async function agenda(){
+ $("evs").textContent="Chargement…";
+ try{
+  const ev=await api("/rest/v1/evenements?select=*&order=jour&jour=gte."+new Date().toLocaleDateString("sv"));
+  $("evs").innerHTML=ev.length?"":"<p>Rien d’annoncé pour l’instant.</p>";
+  ev.forEach(e=>{
+   const d=document.createElement("article");d.className="fait";
+   d.innerHTML=`<small>${esc(e.genre)}${e.valide?"":" · à valider"}</small><b>${esc(e.titre)}</b><small>${jour(e.jour)} ${esc(e.heure)} · ${esc(e.adresse)}</small><p>${esc(e.details)}</p>${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
+   const agir=async(m,c)=>{try{await api("/rest/v1/evenements?id=eq."+e.id,m,c);agenda()}catch(x){dire2("Échec : "+x)}};
+   const ok=d.querySelector(".ok"), non=d.querySelector(".non");
+   if(ok)ok.onclick=()=>agir("PATCH",{valide:true,jour:d.querySelector("[type=date]").value,heure:d.querySelector(".h").value,adresse:d.querySelector(".a").value});
+   if(non)non.onclick=()=>{if(confirm("Supprimer ?"))agir("DELETE")};
+   $("evs").append(d);
+  });
+ }catch(e){$("evs").textContent="Agenda indisponible : "+e}
+}
+$("bagenda").onclick=()=>{dire2("");$("agenda").showModal();agenda()};
+$("binfos").onclick=()=>$("infos").showModal();
+document.querySelectorAll(".x2").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+$("eform").onsubmit=async ev=>{
+ ev.preventDefault();
+ try{await api("/rest/v1/evenements","POST",Object.fromEntries(new FormData(ev.target)));ev.target.reset();dire2("Proposition envoyée, elle sera vérifiée avant publication.")}
+ catch(e){dire2("Envoi impossible : "+e)}
+};
 if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{if(/^40[0-3]/.test(e))garder(null);interface_()});
 
 (async()=>{
@@ -483,7 +539,7 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
   lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:e.tags.amenity==="restaurant"?"restaurant":"bar",pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
   const bruts=lieux;lieux=[];bruts.forEach(creer);
   try{(await api("/rest/v1/lieux_modifs?select=*")).forEach(appliquer)}catch(e){}
-  try{(await api("/rest/v1/fiches?select=*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie"})[x.type]||x.type);fiches[f.lieu]=f})}
+  try{(await api("/rest/v1/fiches?select=*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie","Soutien affiché à la guerre à Gaza 🇵🇸":"Soutien moral et/ou économique au génocide en Palestine"})[x.type]||x.type);fiches[f.lieu]=f})}
   catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
   await chargerVotes();
   lister();
