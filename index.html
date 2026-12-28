@@ -148,10 +148,17 @@ dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;paddi
 .sigcarte{border:1px solid var(--l);border-radius:14px;padding:12px;margin-top:10px;box-shadow:0 1px 4px #0001}.sigcarte h3{margin:2px 0 6px}.sigcarte p{white-space:pre-line}
 .choix{display:block;width:100%;text-align:left;padding:14px;margin:8px 0;border-radius:14px}.choix small{display:block;color:var(--g)}
 #sr button{display:block;width:100%;text-align:left;margin-top:4px}
+.etoile{display:flex;align-items:center;justify-content:center;width:26px;height:26px;background:#fff;border:2px solid #0b5d2a;border-radius:50%;font-size:18px;font-weight:900;text-shadow:none}
+#rech{width:auto;display:flex;flex-wrap:wrap;max-width:min(320px,70%);border-radius:22px}
+#lo{width:40px;height:40px;border:0;border-radius:50%;padding:0;font-size:18px}
+#rq,#rr{display:none}#rech.ouvert{width:min(320px,70%)}#rech.ouvert #rq{display:block;flex:1;width:0}#rech.ouvert #rr{display:block;width:100%}
+#info{left:50%;transform:translateX(-50%);top:64px;margin:0;padding:8px 14px;width:max-content;max-width:90%}
+#prop summary{background:var(--j);border-radius:12px;padding:12px;font-weight:900;text-align:center;list-style:none}
+header #bprop{background:#b3122f;border-color:#b3122f;font-weight:600}
 </style>
 </head>
 <body>
-<header><b>CARTOSAFE - TOURS</b><button id="toggle">Liste</button><button id="bagenda">Agenda</button><button id="binfos">Aide & secours</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
+<header><b>CARTOSAFE - TOURS</b><button id="toggle">Liste</button><button id="bprop">📣 Proposer manif / événement</button><button id="bagenda">Agenda</button><button id="binfos">Aide & secours</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
 <dialog id="connexion">
  <button id="fermer" type="button" aria-label="Fermer">✕</button>
  <h2>Espace modérateurs</h2>
@@ -178,14 +185,13 @@ dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;paddi
  <button type="button" id="lsuppr" class="go">Supprimer ce lieu</button>
  <button type="button" id="lfermer" class="go">Annuler</button>
  <p id="lm" role="status"></p></form></dialog>
-<dialog id="agenda"><button class="x2">✕</button><h2>Agenda</h2><div class="onglets" id="ag"><button data-g="" class="on">Tout</button><button data-g="Manifestation">Manifs</button><button data-g="Événement">Événements</button><button data-g="Programmation">Artistes</button></div><label><input type="checkbox" id="passes" style="width:auto"> Voir les passés</label><div id="evs"></div>
- <details><summary>Proposer un appel ou un événement</summary><form id="eform">
- <label>Type<select name="genre"><option>Manifestation</option><option>Événement</option></select></label>
+<dialog id="agenda"><button class="x2">✕</button><h2>Agenda</h2><details id="prop"><summary>📣 Proposer un appel à la manif ou un événement</summary><form id="eform">
+ <label>Type<select name="genre"><option value="Manifestation">Appel à la manifestation</option><option>Événement</option></select></label>
  <label>Titre<input name="titre" required maxlength="120"></label><label>Date<input name="jour" type="date" required></label>
  <label>Heure<input name="heure" type="time"></label><label>Lieu<input name="adresse" maxlength="200"></label>
  <label>Détails<textarea name="details" maxlength="800"></textarea></label>
  <button type="button" id="epos">📍 Placer sur la carte</button> <small id="ecoord">position non choisie</small>
- <button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p></dialog>
+ <button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p><div class="onglets" id="ag"><button data-g="" class="on">Tout</button><button data-g="Manifestation">Manifs</button><button data-g="Événement">Événements</button><button data-g="Programmation">Artistes</button></div><label><input type="checkbox" id="passes" style="width:auto"> Voir les passés</label><div id="evs"></div></dialog>
 <dialog id="infos"><button class="x2">✕</button><h2>Aide & secours</h2><button id="aedit" hidden>Modifier cette fiche</button><div id="aform" hidden><small>Une ligne commençant par ## devient un titre.</small><textarea id="atxt" rows="16"></textarea><button id="asave" class="go">Enregistrer</button></div><div id="atexte">
  <h4>Urgences</h4><p>Police 17 · SAMU 15 · Pompiers 18 · Europe 112 · par SMS 114</p>
  <h4>Écoute et droits</h4><p>Violences Femmes Info : 3919<br>Viols Femmes Informations : 0 800 05 95 95<br>France Victimes : 116 006<br>SOS homophobie : 01 48 06 42 41<br>Discriminations, Défenseur des droits : 39 28</p>
@@ -215,9 +221,10 @@ dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;paddi
 </aside>
 <div id="zone">
  <main id="map"></main>
- <div class="boite" id="rech"><input id="rq" type="search" placeholder="Adresse ou lieu…" autocomplete="off"><div id="rr"></div></div>
+ <p class="boite" id="info" role="status" hidden></p>
+ <div class="boite" id="rech"><button id="lo" type="button" aria-label="Rechercher">🔍</button><input id="rq" type="search" placeholder="Adresse ou lieu…" autocomplete="off"><div id="rr"></div></div>
  <details class="boite" id="legende"><summary>Légende</summary>
-  <p>🎪 Festival<br>📢 Manifestation<br>🎉 Événement</p><p><b style="color:#0b5d2a">★</b> SAFE (5/5, aucun fait)<br><i class="pt" style="background:#0b5d2a"></i>5/5 avec faits<br><i class="pt" style="background:#6cc070"></i>4/5<br><i class="pt" style="background:#f2c200"></i>3/5<br><i class="pt" style="background:#e02424"></i>2/5<br><i class="pt" style="background:#8b0a1a"></i>1/5<br><i class="pt" style="background:#7b2d8e"></i>Faits, pas encore noté<br><i class="pt" style="background:#9a9fab"></i>Ni note ni fait</p></details>
+  <p>🎪 Festival<br>📢 Manifestation<br>🎉 Événement</p><p><b style="color:#0b5d2a">S</b> SAFE (5/5, aucun fait)<br><i class="pt" style="background:#0b5d2a"></i>5/5 avec faits<br><i class="pt" style="background:#6cc070"></i>4/5<br><i class="pt" style="background:#f2c200"></i>3/5<br><i class="pt" style="background:#e02424"></i>2/5<br><i class="pt" style="background:#8b0a1a"></i>1/5<br><i class="pt" style="background:#7b2d8e"></i>Faits, pas encore noté<br><i class="pt" style="background:#9a9fab"></i>Ni note ni fait</p></details>
  <nav class="boite" id="sf" hidden></nav>
  <nav class="boite" id="filtres"></nav>
 </div>
@@ -536,6 +543,15 @@ function aller(l){
  setTimeout(()=>{map.invalidateSize();map.setView(l.pos,18);l.m.addTo(map);l.m.openPopup()},50);
 }
 
+let minuterie;
+function prevenir(t){$("info").textContent=t;$("info").hidden=false;clearTimeout(minuterie);minuterie=setTimeout(()=>$("info").hidden=true,4000)}
+function recadrer(){
+ $("info").hidden=true;if(!filtre)return;
+ const pts=lieux.filter(l=>l.ok).map(l=>l.pos);
+ if(!pts.length)return prevenir("Aucun lieu de cette catégorie pour l’instant.");
+ if(!pts.every(p=>map.getBounds().contains(p)))map.fitBounds(pts,{padding:[50,50],maxZoom:16});
+ if(pts.length>150)prevenir("Zoomez pour voir tous les lieux de cette catégorie.");
+}
 let filtre="", sousChoix="", contours=[];
 const regimes=new Set(), adapte=l=>filtre!=="restaurant"||[...regimes].every(r=>fiches[l.id]?.atouts?.includes(r));
 function ville([y,x]){
@@ -547,7 +563,7 @@ const COUL=["#7b2d8e","#8b0a1a","#e02424","#f2c200","#6cc070","#0b5d2a"];
 function icone(f,cat){
  if(cat==="festival")return L.divIcon({html:'<span class="fest">🎪</span>',className:"ico",iconSize:[44,44],iconAnchor:[22,22]});
  const n=(f.faits||[]).length, s=f.surete||0;
- const html=s===5&&!n?'<span class="etoile">★</span>':`<span class="mk" style="background:${s?COUL[s]:n?COUL[0]:"#9a9fab"};width:${s||n?18:12}px;height:${s||n?18:12}px"></span>`;
+ const html=s===5&&!n?'<span class="etoile">S</span>':`<span class="mk" style="background:${s?COUL[s]:n?COUL[0]:"#9a9fab"};width:${s||n?18:12}px;height:${s||n?18:12}px"></span>`;
  return L.divIcon({html,className:"ico",iconSize:[28,28],iconAnchor:[14,14]});
 }
 function creer(l){
@@ -582,6 +598,10 @@ let trouve=null, attenteR;
 function proposer(texte,action){
  const b=document.createElement("button");b.textContent=texte;b.onclick=()=>{$("rr").innerHTML="";action()};$("rr").append(b);
 }
+$("lo").onclick=()=>{
+ const o=$("rech").classList.toggle("ouvert");
+ if(o)$("rq").focus();else{$("rq").value="";$("rr").innerHTML=""}
+};
 $("rq").oninput=()=>{
  clearTimeout(attenteR);
  const t=$("rq").value.trim(), bas=t.toLowerCase();
@@ -795,6 +815,7 @@ const afficherAide=()=>{
  if(t)$("atexte").innerHTML=t.split("\n").map(x=>x.startsWith("## ")?`<h4>${esc(x.slice(3))}</h4>`:x?`<p>${esc(x)}</p>`:"").join("");
  $("aedit").hidden=!jeton;$("aform").hidden=true;$("atexte").hidden=false;
 };
+$("bprop").onclick=()=>{$("bagenda").click();$("prop").open=true};
 $("binfos").onclick=()=>{afficherAide();$("infos").showModal()};
 $("aedit").onclick=()=>{
  $("atxt").value=fiches.__aide?.infos?.texte||[...$("atexte").children].map(e=>(e.tagName==="H4"?"## ":"")+e.innerHTML.replace(/<br>/g,"\n").replace(/<[^>]+>/g,"")).join("\n");
@@ -843,7 +864,7 @@ $("lcat").innerHTML=Object.entries(GENRES).map(([k,v])=>`<option value="${k}">${
 document.querySelectorAll("#filtres button").forEach(b=>b.onclick=()=>{
  filtre=b.dataset.f;combien=20;sousChoix="";
  document.querySelectorAll("#filtres button").forEach(x=>x.classList.toggle("on",x===b));
- lister();
+ lister();recadrer();
 });
 $("signaler").onclick=()=>{$("choix").hidden=false;$("trouver").hidden=true;$("sq").value="";$("sr").innerHTML="";$("guide").showModal()};
 $("g1").onclick=()=>{$("choix").hidden=true;$("trouver").hidden=false;$("sq").focus()};
