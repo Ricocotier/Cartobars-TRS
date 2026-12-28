@@ -309,9 +309,18 @@ function placer(dialogue,suite){
  $(dialogue).close();document.querySelector("aside").classList.remove("open");
  map.once("click",e=>{$(dialogue).showModal();suite([e.latlng.lat,e.latlng.lng])});
 }
+function afficher(){
+ const choisis=lieux.filter(l=>l.ok), peu=choisis.length<=150, pres=map.getZoom()>=16, cadre=pres&&map.getBounds().pad(.2);
+ lieux.forEach(l=>{
+  const f=fiches[l.id]||{};
+  const important=l.cat==="festival"||f.faits?.length||f.surete;
+  const voir=l.m.isPopupOpen?.()||l.ok&&(peu||important||pres&&cadre.contains(l.pos));
+  if(voir)l.m.addTo(map);else l.m.remove();
+ });
+}
 function zones(){
  marques.forEach(m=>m.remove());marques=[];
- if(filtre&&filtre!=="festival")return;
+ if(map.getZoom()<16||filtre&&filtre!=="festival")return;
  lieux.forEach(l=>{
   const i=fiches[l.id]?.infos||{};
   const poser=(z,html)=>marques.push(L.marker([z.lat,z.lon],{title:z.nom,icon:L.divIcon({html,className:"ico",iconSize:[110,24]})}).addTo(map));
@@ -524,7 +533,7 @@ function fiche(l){
 
 function aller(l){
  document.querySelector("aside").classList.remove("open");
- setTimeout(()=>{map.invalidateSize();map.setView(l.pos,18);l.m.openPopup()},50);
+ setTimeout(()=>{map.invalidateSize();map.setView(l.pos,18);l.m.addTo(map);l.m.openPopup()},50);
 }
 
 let filtre="", sousChoix="", contours=[];
@@ -542,7 +551,7 @@ function icone(f,cat){
  return L.divIcon({html,className:"ico",iconSize:[28,28],iconAnchor:[14,14]});
 }
 function creer(l){
- l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{},l.cat)}).bindPopup(()=>fiche(l),{maxWidth:340,minWidth:270}).addTo(map);
+ l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{},l.cat)}).bindPopup(()=>fiche(l),{maxWidth:340,minWidth:270});
  lieux.push(l);
 }
 function appliquer(x){
@@ -633,12 +642,13 @@ function lister(){
   l.m.setIcon(icone(F(l),l.cat));
   const vu=filtre===l.cat||(filtre==="faits"&&faits.length)||(!filtre&&(t||fiches[l.id]||!["commerce","coiffure","esthetique"].includes(l.cat)));
   const ok=vu&&adapte(l)&&(!choix||sousDe(l)===choix);
-  if(ok)l.m.addTo(map);else l.m.remove();
+  l.ok=ok;
   return ok&&l.nom.toLowerCase().includes(t)&&(t||regimes.size&&filtre==="restaurant"||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
  });
  if(tri==="fiches")visibles.sort((a,b)=>poids(b)-poids(a));
  if(tri==="safe")visibles.sort((a,b)=>(F(b).surete||0)-(F(a).surete||0)||poids(a)-poids(b));
  if(tri==="google")visibles.sort((a,b)=>(F(b).note_google||0)-(F(a).note_google||0));
+ afficher();
  $("liste").innerHTML=visibles.length?"":"<p>Aucun lieu renseigné ici. Utilisez la recherche ou « Tous les lieux ».</p>";
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
@@ -804,6 +814,7 @@ $("eform").onsubmit=async ev=>{
  try{await api("/rest/v1/evenements"+(evModif?"?id=eq."+evModif:""),evModif?"PATCH":"POST",{...Object.fromEntries(new FormData(ev.target)),lat:posEv?.[0]??null,lon:posEv?.[1]??null});ev.target.reset();posEv=null;$("ecoord").textContent="position non choisie";dire2(evModif?"Modification enregistrée.":"Proposition envoyée, elle sera vérifiée avant publication.");if(evModif){evModif=null;agenda();reperer()}}
  catch(e){dire2("Envoi impossible : "+e)}
 };
+map.on("moveend",()=>{afficher();zones()});
 reperer();
 if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{if(/^40[0-3]/.test(e))garder(null);interface_()});
 
