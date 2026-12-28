@@ -109,6 +109,7 @@ dialog .go{width:100%;margin-top:14px;padding:11px;background:var(--n);border-co
 dialog{max-height:90dvh;overflow:auto}
 dialog input,dialog select,dialog textarea{font-size:16px}
 [hidden]{display:none!important}
+.tag.atout{background:#e3f4ea;border-color:#1d8a4b;color:#125c32}
 </style>
 </head>
 <body>
@@ -190,8 +191,12 @@ const CAT={
  "Extrême-droite":{"Extrême-droite friendly":"🟤","Nazisme":"☠️","Fascisme":"🪖","Présence de militant.es d'extrême-droite":"👥"},
  "LGBTQIA+phobies":{"Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️"},
  "Positionnement et programmation":{"Opposition aux manifestations":"📢","Programmation d’artiste(s) problématique(s)":"🎤"},
- "Autres violences et discriminations":{"Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Autre":"⚠️"}
+ "Accueil et personnel":{"Tri discriminatoire à l’entrée":"🚪","Violences par la sécurité ou le personnel":"🛡️","Refus d’aide à une personne en danger":"🆘","Photos ou vidéos sans consentement":"📷","Exploitation ou maltraitance du personnel":"🧾"},
+ "Actionnariat et soutiens":{"Appartient au groupe Bolloré":"🏢","Appartient au groupe Pinault":"🏢","Lié à un autre grand groupe ou une chaîne":"🏬","Financement ou partenariat d’extrême-droite":"💶","Soutien affiché à la guerre à Gaza 🇵🇸":"📌"},
+ "Autres violences et discriminations":{"Grossophobie":"⚖️","Mépris de classe":"💸","Âgisme":"⏳","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Autre":"⚠️"}
 };
+const ATOUTS=["LGBTQIA+ friendly","Engagé contre l’extrême-droite","Solidaire avec la Palestine 🇵🇸","Protocole contre les violences sexistes et sexuelles","Dispositif « Demandez Angela »","Accessible en fauteuil roulant","Indépendant et local","Coopérative","Options végétariennes ou véganes","Tarifs solidaires","Soutient les associations locales","Programmation inclusive"];
+const verts=f=>(f.atouts||[]).map(a=>`<span class="tag atout">${esc(a)}</span>`).join("");
 const LOGO=Object.assign({},...Object.values(CAT));
 const options=()=>Object.entries(CAT).map(([c,types])=>`<optgroup label="${c}">${Object.keys(types).map(t=>`<option>${t}</option>`).join("")}</optgroup>`).join("");
 const jour=d=>d?d.split("-").reverse().join("/"):"date inconnue";
@@ -221,7 +226,7 @@ function fiche(l){
  const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
  const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
  const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
- d.innerHTML=`<span class="genre">${l.cat==="bar"?"Bar":"Restaurant"}</span><h3>${esc(l.nom)}</h3>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${logos(faits)}</div>
+ d.innerHTML=`<span class="genre">${l.cat==="bar"?"Bar":"Restaurant"}</span><h3>${esc(l.nom)}</h3>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
  <div class="scores">
   <div class="s${f.surete||0}"><b>${f.surete?f.surete+"/5":"–"}</b>Sûreté</div>
   <div><b>${f.note_google?"★ "+f.note_google:"–"}</b>${f.note_google?`Google, ${f.nb_avis??"?"} avis<br>relevé : ${jour(f.maj_google)}`:"Google non relevé"}</div>
@@ -236,6 +241,10 @@ function fiche(l){
   <label>Votre note<select class="vn"><option value="">Choisir</option>${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join("")}</select></label>
   <label>Témoignage (facultatif, publié après relecture)<textarea class="vt" maxlength="800" placeholder="Ne nommez personne."></textarea></label>
   <button class="vb go">Envoyer mon vote</button></details>
+ <details><summary>Proposer une caractéristique</summary>
+  <label>Caractéristique<select class="pc"><option value="">Autre (précisez)</option><optgroup label="Points positifs">${ATOUTS.map(a=>`<option>${a}</option>`).join("")}</optgroup>${options()}</select></label>
+  <label>Précisions, sans nom de personne<textarea class="pt2" maxlength="800"></textarea></label>
+  <button class="pb go">Envoyer aux modérateurs</button></details>
  <button class="lieu go">${jeton?"Modifier ou supprimer ce lieu":"Lieu modifié, fermé ou remplacé ?"}</button>
  <details class="sig"><summary>Signaler un problème</summary>
   <label>Type de problème<select class="s">${options()}</select></label>
@@ -248,6 +257,9 @@ function fiche(l){
   <label>Note Google<input class="fn" type="number" min="1" max="5" step="0.1" value="${f.note_google||""}"></label>
   <label>Nombre d’avis<input class="fa" type="number" min="0" value="${f.nb_avis??""}"></label>
   <label>Relevé le<input class="fd" type="date" value="${f.maj_google||""}"></label>
+  <h4>Points positifs</h4>
+  ${ATOUTS.map(a=>`<label><input type="checkbox" class="at" style="display:inline;width:auto" value="${esc(a)}" ${(f.atouts||[]).includes(a)?"checked":""}> ${esc(a)}</label>`).join("")}
+  <button class="ab go">Enregistrer les points positifs</button>
   <h4>Ajouter un fait</h4>
   <label>Type<select class="ty">${options()}</select></label>
   <label>Statut<select class="st"><option value="">Rumeur</option><option value="1">Fait avéré</option></select></label>
@@ -269,6 +281,12 @@ function fiche(l){
   catch(e){dire("Envoi impossible, signalement non enregistré : "+e)}
  };
  q(".lieu").onclick=()=>ouvrirLieu(l);
+ q(".pb").onclick=async()=>{
+  const c=q(".pc").value, recit=q(".pt2").value.trim();
+  if(!c&&!recit)return dire("Décrivez la caractéristique.");
+  try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type:"Proposition : "+(c||"autre"),recit});q(".pt2").value="";dire("Proposition envoyée, merci.");if(jeton)attente()}
+  catch(e){dire("Envoi impossible : "+e)}
+ };
  q(".vb").onclick=async()=>{
   const note=+q(".vn").value;if(!note)return dire("Choisissez une note.");
   try{await api("/rest/v1/votes","POST",{lieu:l.id,note,temoignage:q(".vt").value.trim(),appareil:appareil()});await chargerVotes();lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Vote enregistré, merci.";if(jeton)attente()}
@@ -279,10 +297,11 @@ function fiche(l){
   const note=+q(".fn").value||null, nb=q(".fa").value===""?null:+q(".fa").value;
   let date=q(".fd").value||null;
   if((note!==(f.note_google??null)||nb!==(f.nb_avis??null))&&date===(f.maj_google||null))date=new Date().toLocaleDateString("sv");
-  const n={lieu:l.id,surete:+q(".fs").value||null,note_google:note,nb_avis:nb,maj_google:date,faits:liste,historique};
+  const n={lieu:l.id,surete:+q(".fs").value||null,note_google:note,nb_avis:nb,maj_google:date,faits:liste,historique,atouts:[...d.querySelectorAll(".at:checked")].map(c=>c.value)};
   try{await api("/rest/v1/fiches","POST",n,"resolution=merge-duplicates");fiches[l.id]=n;ouvert=l.id;lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Enregistré."}
   catch(e){dire("Échec de l’enregistrement : "+e)}
  }
+ q(".ab").onclick=()=>enregistrer(faits);
  q(".hb").onclick=()=>{
   const t=q(".hd").value.trim(), date=t?lireDate(t):null, type=q(".ht").value;
   if(t&&!date)return dire("Format de date non reconnu.");
@@ -385,7 +404,7 @@ function lister(){
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
   b.innerHTML=`<span class="type ${l.cat}">${l.cat==="bar"?"🍸 Bar":"🍽️ Restaurant"}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
-   <b>${esc(l.nom)}</b>${faits.length?`<span class="ic">${logos(faits)}</span>`:""}
+   <b>${esc(l.nom)}</b>${faits.length||f.atouts?.length?`<span class="ic">${verts(f)}${logos(faits)}</span>`:""}
    <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}`;
   b.onclick=()=>aller(l);
   $("liste").append(b);
