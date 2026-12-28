@@ -290,8 +290,8 @@ function culture(l){
  const f=fiches[l.id]||{}, i=f.infos||{}, crit=i.criteres||{}, tout=i.prog||[], prog=tout.filter(p=>p.date>=aujourdhui()).sort((a,b)=>(a.date+(a.heure||"")).localeCompare(b.date+(b.heure||""))), zs=i.zones||[];
  const c=$("cucontenu");
  c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p><h4>Programme</h4>
- ${prog.map((p,k)=>`<article class="fait"><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':`<button data-complet="${k}">Signaler complet</button> `}${jeton?`<button data-bascule="${k}">${p.complet?"Remettre en vente":"Marquer complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</article>`).join("")||"<p>Programme non renseigné.</p>"}
- ${jeton?'<label>Titre<input id="ut"></label><label>Date<input id="ud" type="date"></label><label>Heure (facultative)<input id="uh" type="time"></label><button id="uadd" class="go">Ajouter au programme</button>':""}
+ ${prog.map((p,k)=>`<article class="fait"><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""}${p.scene?" · Scène : "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':`<button data-complet="${k}">Signaler complet</button> `}${jeton?`<button data-bascule="${k}">${p.complet?"Remettre en vente":"Marquer complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</article>`).join("")||"<p>Programme non renseigné.</p>"}
+ ${jeton?'<label>Titre<input id="ut"></label><label>Date<input id="ud" type="date"></label><label>Heure (facultative)<input id="uh" type="time"></label><label>Scène (facultative)<input id="us" maxlength="60" list="scenes"></label><datalist id="scenes">${[...new Set(tout.map(p=>p.scene).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join("")}</datalist><button id="uadd" class="go">Ajouter au programme</button>':""}
  <h4>Inclusivité et accès</h4>${CRIT.map((n,k)=>`<p class="crit"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","Non renseigné"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✅ Oui":crit[n]==="non"?"❌ Non":"Non renseigné"}</b>`}</p>`).join("")}
  <label>Signaler ce que vous avez constaté<select id="uc">${CRIT.map(n=>`<option>${n}</option>`).join("")}</select></label>
  <button data-avis="oui">Oui / respecté</button> <button data-avis="non">Non / pas respecté</button>
@@ -301,7 +301,7 @@ function culture(l){
  const dire=t=>$("um").textContent=t;
  const sauver=async infos=>{try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();culture(l)}catch(e){dire("Échec : "+e)}};
  const envoyer=async(type,recit)=>{try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type,recit});dire("Envoyé aux modérateurs, merci.")}catch(e){dire("Envoi impossible : "+e)}$("um").scrollIntoView?.({block:"nearest"})};
- c.querySelectorAll("button[data-complet]").forEach(b=>b.onclick=()=>{const p=prog[b.dataset.complet];envoyer("Complet (sold-out)",`${p.titre}, ${jour(p.date)}`)});
+ c.querySelectorAll("button[data-complet]").forEach(b=>b.onclick=()=>{const p=prog[b.dataset.complet];envoyer("Complet (sold-out)",`${p.titre}, ${jour(p.date)}${p.scene?", scène : "+p.scene:""}`)});
  c.querySelectorAll("[data-bascule]").forEach(b=>b.onclick=()=>sauver({...i,prog:tout.map(p=>p===prog[b.dataset.bascule]?{...p,complet:!p.complet}:p)}));
  c.querySelectorAll("[data-ote]").forEach(b=>b.onclick=()=>sauver({...i,prog:tout.filter(p=>p!==prog[b.dataset.ote])}));
  c.querySelectorAll("[data-crit]").forEach(s=>s.onchange=()=>sauver({...i,criteres:{...crit,[CRIT[s.dataset.crit]]:s.value}}));
@@ -309,7 +309,7 @@ function culture(l){
  c.querySelectorAll("[data-voir]").forEach(b=>b.onclick=()=>{const z=zs[b.dataset.voir];$("culture").close();document.querySelector("aside").classList.remove("open");map.setView([z.lat,z.lon],19)});
  c.querySelectorAll("[data-zote]").forEach(b=>b.onclick=()=>sauver({...i,zones:zs.filter((z,k)=>k!==+b.dataset.zote)}));
  if(jeton){
-  $("uadd").onclick=()=>{const titre=$("ut").value.trim(),date=$("ud").value;if(!titre||!date)return dire("Titre et date nécessaires.");sauver({...i,prog:[...tout,{titre,date,heure:$("uh").value}]})};
+  $("uadd").onclick=()=>{const titre=$("ut").value.trim(),date=$("ud").value;if(!titre||!date)return dire("Titre et date nécessaires.");sauver({...i,prog:[...tout,{titre,date,heure:$("uh").value,scene:$("us").value.trim()}]})};
   $("uplace").onclick=()=>{const nom=$("uz").value.trim()||"Safe zone";$("culture").close();map.once("click",e=>{$("culture").showModal();sauver({...i,zones:[...zs,{nom,lat:e.latlng.lat,lon:e.latlng.lng}]})})};
  }
  $("uinfos").onclick=()=>$("infos").showModal();
@@ -653,7 +653,7 @@ function trier(){
 function programmes(){
  lieux.forEach(l=>(fiches[l.id]?.infos?.prog||[]).forEach(p=>{
   const d=document.createElement("article");d.className="fait";d.dataset.g="Programmation";d.dataset.quand=p.date+(p.heure||"");
-  d.innerHTML=`<small>Programmation</small><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""} · ${esc(l.nom)}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
+  d.innerHTML=`<small>Programmation</small><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""} · ${esc(l.nom)}${p.scene?" · Scène : "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
   d.querySelector("button").onclick=()=>{$("agenda").close();culture(l)};
   $("evs").append(d);
  }));
