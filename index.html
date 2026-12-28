@@ -126,6 +126,24 @@ header{flex-wrap:wrap}
 .fait.passe{filter:grayscale(1);opacity:.7}
 #sf{left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;white-space:nowrap;max-width:95%;overflow-x:auto}
 #sf button{font-size:12px;border:0;background:#f1f2f5;flex:none}#sf button.on{background:var(--j)}
+.ville{display:block;color:var(--g);font-size:12px}
+.tag.refus{background:#fdeef0;border-color:#e02424;color:#a01020}
+dialog{width:min(480px,94vw)}
+dialog details{margin-top:12px;background:#f5f6f8;border-radius:14px;padding:4px 14px}
+dialog label{margin-top:8px;font-weight:600;font-size:12px;display:block}
+dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;padding:9px;border:1px solid #d5d8e0;border-radius:10px;background:#fff}
+.jourag{margin:18px 0 6px;text-transform:capitalize;border-bottom:2px solid var(--j);display:flex;justify-content:space-between}
+.jourag span,.jj{background:var(--n);color:#fff;border-radius:20px;padding:1px 10px;font-size:12px;font-weight:900}
+.artiste{display:flex;gap:12px;background:#f5f6f8;border-radius:14px;padding:10px;margin-bottom:8px}
+.artiste img,.artiste i{width:64px;height:64px;flex:none;object-fit:cover;border-radius:12px}
+.artiste i{display:flex;align-items:center;justify-content:center;background:#e7e2f3;font-style:normal;font-size:26px}
+.artiste b{display:block;font-size:16px}.artiste small{display:block;color:var(--g)}
+.puces{display:flex;flex-wrap:wrap;gap:4px}.puces .on{background:var(--n);color:#fff}
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tuiles div{background:#f1f2f5;border-radius:12px;padding:8px 10px}.tuiles span{display:block;font-size:12px}
+.tuiles .oui{background:#e3f4ea}.tuiles .non{background:#fdeef0}
+.scene{background:var(--n);cursor:pointer}
+.evc{border-left:5px solid var(--j);padding-left:10px;margin-bottom:14px}.evc h3{margin:6px 0;font-weight:900}.evc p{margin:3px 0}
+.evc .quand{font-size:16px;font-weight:900;text-transform:capitalize}
 </style>
 </head>
 <body>
@@ -164,14 +182,14 @@ header{flex-wrap:wrap}
  <label>Détails<textarea name="details" maxlength="800"></textarea></label>
  <button type="button" id="epos">📍 Placer sur la carte</button> <small id="ecoord">position non choisie</small>
  <button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p></dialog>
-<dialog id="infos"><button class="x2">✕</button><h2>Aide & secours</h2>
+<dialog id="infos"><button class="x2">✕</button><h2>Aide & secours</h2><button id="aedit" hidden>Modifier cette fiche</button><div id="aform" hidden><small>Une ligne commençant par ## devient un titre.</small><textarea id="atxt" rows="16"></textarea><button id="asave" class="go">Enregistrer</button></div><div id="atexte">
  <h4>Urgences</h4><p>Police 17 · SAMU 15 · Pompiers 18 · Europe 112 · par SMS 114</p>
  <h4>Écoute et droits</h4><p>Violences Femmes Info : 3919<br>Viols Femmes Informations : 0 800 05 95 95<br>France Victimes : 116 006<br>SOS homophobie : 01 48 06 42 41<br>Discriminations, Défenseur des droits : 39 28</p>
  <h4>Prévenir</h4><p>Gardez votre verre avec vous, veillez les un·es sur les autres, convenez d’un retour à plusieurs. Une victime n’est jamais responsable.</p>
  <h4>Gestes qui sauvent</h4><p><b>Appelez d’abord le 15 ou le 112</b> et suivez leurs consignes.<br><b>Ne respire pas normalement :</b> massage au centre de la poitrine, 100 à 120 par minute, 5 à 6 cm, et défibrillateur dès que possible.<br><b>Inconsciente mais respire :</b> position latérale de sécurité, surveillez la respiration.<br><b>Saignement abondant :</b> appuyez fort sur la plaie, sans relâcher.<br><b>Gaz lacrymogène :</b> air frais, rinçage abondant à l’eau, sans frotter.</p>
  <h4>Soumission chimique</h4><p>Ne restez pas seul·e, appelez le 15. Les analyses sont urgentes (certaines substances disparaissent en quelques heures). Centre de référence (CRAFS) : 01 40 05 42 70.</p>
  <h4>Après une agression</h4><p>Consultez vite. Si possible, gardez vêtements (dans un sac en papier), messages et photos, et notez les faits. Porter plainte reste votre choix ; une association peut vous accompagner.</p>
- <p><small>Ces repères ne remplacent pas une formation aux premiers secours.</small></p></dialog>
+ <p><small>Ces repères ne remplacent pas une formation aux premiers secours.</small></p></div></dialog>
 <dialog id="culture"><button class="x2">✕</button><div id="cucontenu"></div></dialog>
 <div id="corps">
 <aside>
@@ -200,7 +218,7 @@ header{flex-wrap:wrap}
 // À remplir (voir supabase.sql)
 const URL_BASE = "https://xnndylymbpurrbopgqbu.supabase.co";   // ex. https://xxxx.supabase.co
 const CLE = "sb_publishable_wPbcphhooCBrWEAUd1mNOA_1pbN_z0Y";        // clé publique "publishable" ou "anon", jamais la clé secrète
-const COMMUNES = ["Tours","Saint-Cyr-sur-Loire","Saint-Pierre-des-Corps","La Riche","Saint-Avertin","Chambray-lès-Tours","Joué-lès-Tours"];
+const COMMUNES = ["Tours","Saint-Cyr-sur-Loire","Saint-Pierre-des-Corps","La Riche","Saint-Avertin","Chambray-lès-Tours","Joué-lès-Tours","Notre-Dame-d'Oé","Rochecorbon","Parçay-Meslay","La Ville-aux-Dames","Montlouis-sur-Loire","Vouvray","Fondettes","La Membrolle-sur-Choisille","Charentilly","Chanceaux-sur-Choisille"];
 
 const PB=["Racisme","Misogynie","Homophobie","Transphobie","Validisme","Agression verbale","Agression physique","Agression sexuelle","Soumission chimique"];
 let votes={}, temoins=[], fiches={}, lieux=[], jeton=null;
@@ -217,7 +235,7 @@ async function api(chemin,methode="GET",corps,prefer){
  const t=await r.text();return t?JSON.parse(t):null;
 }
 
-const map=L.map("map").setView([47.385,0.69],13);
+const map=L.map("map").setView([47.39,0.7],12);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
 
 const GENRES={bar:["Bar","Bars","🍸","#6b2c91"],cafe:["Café","Cafés","☕","#6f4e37"],restaurant:["Restaurant","Restaurants","🍽️","#0b6e5f"],guinguette:["Guinguette","Guinguettes","🏮","#a85b00"],boite:["Boîte de nuit","Boîtes de nuit","🪩","#2b2f7a"],tatouage:["Tatouage","Tatouage","🖋️","#333333"],commerce:["Commerce","Commerces","🛍️","#1565a8"],coiffure:["Coiffure","Coiffure","✂️","#8a4b2f"],esthetique:["Esthétique","Esthétique","💅","#a8326e"],culture:["Culture","Culture","🎭","#7a1f1f"],festival:["Festival","Festivals","🎪","#4d6b00"]};
@@ -232,10 +250,10 @@ function sousOSM(t){
 const sousDe=l=>fiches[l.id]?.infos?.sous||l.sous||"";
 function genre(t){
  if(/guinguette/i.test(t.name)&&t.amenity)return "guinguette";
- const a={restaurant:"restaurant",bar:"bar",pub:"bar",cafe:"cafe",nightclub:"boite"}[t.amenity];
+ const a={restaurant:"restaurant",fast_food:"restaurant",food_court:"restaurant",ice_cream:"cafe",biergarten:"bar",bar:"bar",pub:"bar",cafe:"cafe",nightclub:"boite"}[t.amenity];
  if(a)return a;
  if(t.amenity==="pharmacy")return "commerce";
- if(t.shop)return {tattoo:"tatouage",hairdresser:"coiffure",beauty:"esthetique",massage:"esthetique"}[t.shop]||"commerce";
+ if(t.shop||t.craft)return {tattoo:"tatouage",hairdresser:"coiffure",beauty:"esthetique",massage:"esthetique"}[t.shop]||"commerce";
  return "culture";
 }
 const CAT={
@@ -248,8 +266,9 @@ const CAT={
  "Actionnariat et soutiens":{"Appartient au groupe Bolloré":"🏢","Appartient au groupe Pinault":"🏢","Lié à un autre grand groupe ou une chaîne":"🏬","Financement ou partenariat d’extrême-droite":"💶","Soutien moral et/ou économique au génocide en Palestine":"📌"},
  "Autres violences et discriminations":{"Grossophobie":"⚖️","Mépris de classe":"💸","Âgisme":"⏳","Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Autre":"⚠️"}
 };
-const ATOUTS=["LGBTQIA+ friendly","Engagé contre l’extrême-droite","Solidaire avec la Palestine 🇵🇸","Protocole contre les violences sexistes et sexuelles","Dispositif « Demandez Angela »","Accessible en fauteuil roulant","Indépendant et local","Coopérative","Options végétariennes ou véganes","Tarifs solidaires","Soutient les associations locales","Programmation inclusive"];
-const verts=f=>(f.atouts||[]).map(a=>`<span class="tag atout">${esc(a)}</span>`).join("");
+const REGIMES=["Plats végétariens","Plats vegan","Halal","Casher"];
+const ATOUTS=["LGBTQIA+ friendly","Engagé contre l’extrême-droite","Solidaire avec la Palestine 🇵🇸","Protocole contre les violences sexistes et sexuelles","Dispositif « Demandez Angela »","Accessible en fauteuil roulant","Indépendant et local","Coopérative","Éco-responsable","Tarifs solidaires","Soutient les associations locales","Programmation inclusive"];
+const verts=f=>criteres(f)+(f.atouts||[]).map(a=>`<span class="tag atout">${esc(a)}</span>`).join("");
 const LOGO=Object.assign({},...Object.values(CAT));
 const options=()=>Object.entries(CAT).map(([c,types])=>`<optgroup label="${c}">${Object.keys(types).map(t=>`<option>${t}</option>`).join("")}</optgroup>`).join("");
 const jour=d=>d?d.split("-").reverse().join("/"):"date inconnue";
@@ -275,7 +294,7 @@ async function reperer(){
   const g=groupes.find(g=>Math.abs(g[0].lat-e.lat)<.0004&&Math.abs(g[0].lon-e.lon)<.0006);
   g?g.push(e):groupes.push([e]);
  });
- reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>`<p><small>${esc(e.genre)}</small><br><b>${esc(e.titre)}</b><br>${jour(e.jour)} ${esc(e.heure)}<br>${esc(e.adresse)}<br>${esc(e.details)}</p>`).join("")).addTo(map));
+ reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>`<article class="evc"><span class="jj">${dans(e.jour)}</span><h3>${esc(e.titre)}</h3><p class="quand">📅 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p><p>${esc(e.genre)} · ${esc(e.adresse)}</p><p>${esc(e.details)}</p></article>`).join(""),{maxWidth:320,minWidth:250,maxHeight:360}).addTo(map));
 }
 function placer(dialogue,suite){
  $(dialogue).close();document.querySelector("aside").classList.remove("open");
@@ -284,35 +303,53 @@ function placer(dialogue,suite){
 function zones(){
  marques.forEach(m=>m.remove());marques=[];
  if(filtre&&filtre!=="festival")return;
- Object.values(fiches).forEach(f=>(f.infos?.zones||[]).forEach(z=>marques.push(L.marker([z.lat,z.lon],{title:z.nom,icon:L.divIcon({html:'<span class="zone">SAFE ZONE</span>',className:"ico",iconSize:[76,22]})}).addTo(map))));
+ lieux.forEach(l=>{
+  const i=fiches[l.id]?.infos||{};
+  const poser=(z,html)=>marques.push(L.marker([z.lat,z.lon],{title:z.nom,icon:L.divIcon({html,className:"ico",iconSize:[110,24]})}).addTo(map));
+  (i.zones||[]).forEach(z=>poser(z,'<span class="zone">SAFE ZONE</span>'));
+  (i.scenes||[]).forEach(z=>{poser(z,`<span class="zone scene">🎤 ${esc(z.nom)}</span>`);marques.at(-1).on?.("click",()=>culture(l,z.nom))});
+ });
 }
-function culture(l){
- const f=fiches[l.id]||{}, i=f.infos||{}, crit=i.criteres||{}, tout=i.prog||[], prog=tout.filter(p=>p.date>=aujourdhui()).sort((a,b)=>(a.date+(a.heure||"")).localeCompare(b.date+(b.heure||""))), zs=i.zones||[];
- const c=$("cucontenu");
- c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p><h4>Programme</h4>
- ${prog.map((p,k)=>`<article class="fait"><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""}${p.scene?" · Scène : "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':`<button data-complet="${k}">Signaler complet</button> `}${jeton?`<button data-bascule="${k}">${p.complet?"Remettre en vente":"Marquer complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</article>`).join("")||"<p>Programme non renseigné.</p>"}
- ${jeton?'<label>Titre<input id="ut"></label><label>Date<input id="ud" type="date"></label><label>Heure (facultative)<input id="uh" type="time"></label><label>Scène (facultative)<input id="us" maxlength="60" list="scenes"></label><datalist id="scenes">${[...new Set(tout.map(p=>p.scene).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join("")}</datalist><button id="uadd" class="go">Ajouter au programme</button>':""}
- <h4>Inclusivité et accès</h4>${CRIT.map((n,k)=>`<p class="crit"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","Non renseigné"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✅ Oui":crit[n]==="non"?"❌ Non":"Non renseigné"}</b>`}</p>`).join("")}
- <label>Signaler ce que vous avez constaté<select id="uc">${CRIT.map(n=>`<option>${n}</option>`).join("")}</select></label>
- <button data-avis="oui">Oui / respecté</button> <button data-avis="non">Non / pas respecté</button>
+const dans=d=>{const n=Math.round((Date.parse(d)-Date.parse(aujourdhui()))/864e5);return n<0?"Passé":n===0?"Aujourd’hui":n===1?"Demain":"J-"+n};
+const long=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+function culture(l,scene){
+ const f=fiches[l.id]||{}, i=f.infos||{}, crit=i.criteres||{}, tout=i.prog||[], zs=i.zones||[], sc=i.scenes||[];
+ const prog=tout.filter(p=>p.date>=aujourdhui()&&(!scene||p.scene===scene)).sort((a,b)=>(a.date+(a.heure||"")).localeCompare(b.date+(b.heure||"")));
+ const c=$("cucontenu");let jourCourant="";
+ c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p>
+ ${sc.length?`<div class="puces"><button data-sc="" class="${scene?"":"on"}">Toutes les scènes</button>${sc.map((s,k)=>`<button data-sc="${k}" class="${s.nom===scene?"on":""}">🎤 ${esc(s.nom)}</button>`).join("")}</div>`:""}
+ ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste">${/^https:\/\//.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b><small>${esc(p.heure||"Heure à préciser")}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':`<button data-complet="${k}">Signaler complet</button>`}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></article>`).join("")||"<p>Programme non renseigné.</p>"}
+ ${jeton?`<details id="uf"><summary>Ajouter au programme</summary><label>Artiste ou titre<input id="ut"></label><div class="date"><label>Date<input id="ud" type="date"></label><label>Heure<input id="uh" type="time"></label><label>Scène<input id="us" list="scenes"></label></div><datalist id="scenes">${sc.map(s=>`<option value="${esc(s.nom)}">`).join("")}</datalist><label>Lien d’une photo (https, facultatif)<input id="up" type="url"></label><button id="uadd" class="go">Enregistrer</button></details>`:""}
+ <h4>Inclusivité et accès</h4><div class="tuiles">${CRIT.map((n,k)=>`<div class="${crit[n]||""}"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","?"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✓ Oui":crit[n]==="non"?"✕ Non":"?"}</b>`}</div>`).join("")}</div>
+ <details><summary>Signaler ce que vous avez constaté</summary><select id="uc">${CRIT.map(n=>`<option>${n}</option>`).join("")}</select><button data-avis="oui">Respecté</button> <button data-avis="non">Pas respecté</button></details>
  <h4>Safe zones</h4>${zs.map((z,k)=>`<p>🟢 ${esc(z.nom)} <button data-voir="${k}">Voir</button>${jeton?` <button data-zote="${k}">Retirer</button>`:""}</p>`).join("")||"<p>Aucune cartographiée.</p>"}
- ${jeton?'<label>Nom de la safe zone<input id="uz"></label><button id="uplace" class="go">Placer sur la carte</button>':""}
+ ${jeton?`<label>Nom du repère<input id="uz"></label><button id="uplace">🟢 Placer une safe zone</button> <button id="uscene">🎤 Placer une scène</button>${sc.map((s,k)=>` <button data-sote="${k}">Retirer ${esc(s.nom)}</button>`).join("")}`:""}
  <button id="uinfos" class="go">🆘 Infos pratiques et gestes qui sauvent</button>`;
- const dire=t=>$("um").textContent=t;
+ const dire=t=>$("um").textContent=t, sur=(q,fn)=>c.querySelectorAll(q).forEach(e=>e.onclick=()=>fn(e.dataset));
  const sauver=async infos=>{try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();culture(l)}catch(e){dire("Échec : "+e)}};
  const envoyer=async(type,recit)=>{try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type,recit});dire("Envoyé aux modérateurs, merci.")}catch(e){dire("Envoi impossible : "+e)}$("um").scrollIntoView?.({block:"nearest"})};
- c.querySelectorAll("button[data-complet]").forEach(b=>b.onclick=()=>{const p=prog[b.dataset.complet];envoyer("Complet (sold-out)",`${p.titre}, ${jour(p.date)}${p.scene?", scène : "+p.scene:""}`)});
- c.querySelectorAll("[data-bascule]").forEach(b=>b.onclick=()=>sauver({...i,prog:tout.map(p=>p===prog[b.dataset.bascule]?{...p,complet:!p.complet}:p)}));
- c.querySelectorAll("[data-ote]").forEach(b=>b.onclick=()=>sauver({...i,prog:tout.filter(p=>p!==prog[b.dataset.ote])}));
+ sur("[data-sc]",d=>culture(l,sc[d.sc]?.nom));
+ sur("button[data-complet]",d=>{const p=prog[d.complet];envoyer("Complet (sold-out)",`${p.titre}, ${jour(p.date)}`)});
+ sur("[data-bascule]",d=>sauver({...i,prog:tout.map(p=>p===prog[d.bascule]?{...p,complet:!p.complet}:p)}));
+ sur("[data-ote]",d=>{if(confirm("Retirer du programme ?"))sauver({...i,prog:tout.filter(p=>p!==prog[d.ote])})});
+ let modif=null;
+ sur("[data-modif]",d=>{modif=prog[d.modif];$("ut").value=modif.titre;$("ud").value=modif.date;$("uh").value=modif.heure||"";$("us").value=modif.scene||"";$("up").value=modif.photo||"";$("uf").open=true;$("uf").scrollIntoView?.()});
  c.querySelectorAll("[data-crit]").forEach(s=>s.onchange=()=>sauver({...i,criteres:{...crit,[CRIT[s.dataset.crit]]:s.value}}));
- c.querySelectorAll("[data-avis]").forEach(b=>b.onclick=()=>envoyer("Accès et inclusion",`${$("uc").value} : ${b.dataset.avis}`));
- c.querySelectorAll("[data-voir]").forEach(b=>b.onclick=()=>{const z=zs[b.dataset.voir];$("culture").close();document.querySelector("aside").classList.remove("open");map.setView([z.lat,z.lon],19)});
- c.querySelectorAll("[data-zote]").forEach(b=>b.onclick=()=>sauver({...i,zones:zs.filter((z,k)=>k!==+b.dataset.zote)}));
+ sur("[data-avis]",d=>envoyer("Accès et inclusion",`${$("uc").value} : ${d.avis}`));
+ sur("[data-voir]",d=>{const z=zs[d.voir];$("culture").close();document.querySelector("aside").classList.remove("open");map.setView([z.lat,z.lon],19)});
+ sur("[data-zote]",d=>sauver({...i,zones:zs.filter((z,k)=>k!==+d.zote)}));
+ sur("[data-sote]",d=>sauver({...i,scenes:sc.filter((z,k)=>k!==+d.sote)}));
  if(jeton){
-  $("uadd").onclick=()=>{const titre=$("ut").value.trim(),date=$("ud").value;if(!titre||!date)return dire("Titre et date nécessaires.");sauver({...i,prog:[...tout,{titre,date,heure:$("uh").value,scene:$("us").value.trim()}]})};
-  $("uplace").onclick=()=>{const nom=$("uz").value.trim()||"Safe zone";$("culture").close();map.once("click",e=>{$("culture").showModal();sauver({...i,zones:[...zs,{nom,lat:e.latlng.lat,lon:e.latlng.lng}]})})};
+  $("uadd").onclick=()=>{
+   const n={...modif,titre:$("ut").value.trim(),date:$("ud").value,heure:$("uh").value,scene:$("us").value.trim(),photo:$("up").value.trim()};
+   if(!n.titre||!n.date)return dire("Titre et date nécessaires.");
+   sauver({...i,prog:modif?tout.map(p=>p===modif?n:p):[...tout,n]});
+  };
+  const repere=(cle,liste,defaut)=>{const nom=$("uz").value.trim()||defaut;placer("culture",([lat,lon])=>sauver({...i,[cle]:[...liste,{nom,lat,lon}]}))};
+  $("uplace").onclick=()=>repere("zones",zs,"Safe zone");
+  $("uscene").onclick=()=>repere("scenes",sc,"Scène "+(sc.length+1));
  }
- $("uinfos").onclick=()=>$("infos").showModal();
+ $("uinfos").onclick=()=>$("binfos").click();
  if(!$("culture").open)$("culture").showModal();
 }
 function bilan(id){
@@ -340,10 +377,10 @@ function fiche(l){
  const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
  const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
  const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
- d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span><h3>${esc(l.nom)}</h3>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
+ d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span><h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
  ${["culture","festival"].includes(l.cat)?'<button class="cu go">🎟️ Programme, accès et safe zones</button>':""}
  ${l.cat==="guinguette"?`<p><b>${ouverture(f)}</b></p>${jeton?`<label>Ouverte du<input class="o1" type="date" value="${f.infos?.ouverture?.du||""}"></label><label>au<input class="o2" type="date" value="${f.infos?.ouverture?.au||""}"></label><button class="ob go">Enregistrer les dates</button>`:""}`:""}
- ${jeton?`<label>Sous-catégorie<input class="sc" list="sl" maxlength="40" value="${esc(sousDe(l))}"><datalist id="sl">${(SOUS[l.cat]||[]).map(s=>`<option value="${s}">`).join("")}</datalist></label><button class="scb">Enregistrer la sous-catégorie</button>`:""}
+ ${jeton?`<label>Sous-catégorie<select class="sc"><option value="">Aucune</option>${[...new Set([...(SOUS[l.cat]||[]),...lieux.filter(x=>x.cat===l.cat).map(sousDe).filter(Boolean)])].sort().map(s=>`<option ${s===sousDe(l)?"selected":""}>${esc(s)}</option>`).join("")}</select></label><label>Ou nouvelle sous-catégorie<input class="sc2" maxlength="40"></label><button class="scb">Enregistrer la sous-catégorie</button>`:""}
  <div class="scores">
   <div class="s${f.surete||0}"><b>${f.surete?f.surete+"/5":"–"}</b>Sûreté</div>
   <div><b>${f.note_google?"★ "+f.note_google:"–"}</b>${f.note_google?`Google, ${f.nb_avis??"?"} avis<br>relevé : ${jour(f.maj_google)}`:"Google non relevé"}</div>
@@ -376,7 +413,7 @@ function fiche(l){
   <label>Nombre d’avis<input class="fa" type="number" min="0" value="${f.nb_avis??""}"></label>
   <label>Relevé le<input class="fd" type="date" value="${f.maj_google||""}"></label>
   <h4>Points positifs</h4>
-  ${ATOUTS.map(a=>`<label><input type="checkbox" class="at" style="display:inline;width:auto" value="${esc(a)}" ${(f.atouts||[]).includes(a)?"checked":""}> ${esc(a)}</label>`).join("")}
+  ${[...ATOUTS,...(l.cat==="restaurant"?REGIMES:[])].map(a=>`<label><input type="checkbox" class="at" style="display:inline;width:auto" value="${esc(a)}" ${(f.atouts||[]).includes(a)?"checked":""}> ${esc(a)}</label>`).join("")}
   <button class="ab go">Enregistrer les points positifs</button>
   <h4>Ajouter un fait</h4>
   <label>Type<select class="ty">${options()}</select></label>
@@ -400,7 +437,7 @@ function fiche(l){
  };
  q(".lieu").onclick=()=>ouvrirLieu(l);
  if(q(".scb"))q(".scb").onclick=async()=>{
-  const infos={...f.infos,sous:q(".sc").value.trim()};
+  const infos={...f.infos,sous:q(".sc2").value.trim()||q(".sc").value};
   try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();l.m.getPopup().update()}
   catch(e){dire("Échec : "+e)}
  };
@@ -463,7 +500,13 @@ function aller(l){
  setTimeout(()=>{map.invalidateSize();map.setView(l.pos,18);l.m.openPopup()},50);
 }
 
-let filtre="", sousChoix="";
+let filtre="", sousChoix="", contours=[];
+const regimes=new Set(), adapte=l=>filtre!=="restaurant"||[...regimes].every(r=>fiches[l.id]?.atouts?.includes(r));
+function ville([y,x]){
+ const dedans=a=>a.reduce((c,[xi,yi],i)=>{const[xj,yj]=a[(i||a.length)-1];return (yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi?!c:c},false);
+ return contours.find(f=>[f.geometry.coordinates].flat(f.geometry.type==="Polygon"?0:1).some(p=>dedans(p[0]||p)))?.properties.nom||"";
+}
+const criteres=f=>Object.entries(f.infos?.criteres||{}).filter(x=>x[1]).map(([n,v])=>`<span class="tag ${v==="oui"?"atout":"refus"}">${v==="oui"?"✓":"✕"} ${esc(n)}</span>`).join("");
 const COUL=["#7b2d8e","#8b0a1a","#e02424","#f2c200","#6cc070","#0b5d2a"];
 function icone(f,cat){
  if(cat==="festival")return L.divIcon({html:'<span class="fest">🎪</span>',className:"ico",iconSize:[44,44],iconAnchor:[22,22]});
@@ -549,18 +592,22 @@ function lister(){
  const poids=l=>(F(l).faits||[]).reduce((s,x)=>s+(x.avere?100:1),0);
  const dispo=[...new Set(lieux.filter(l=>l.cat===filtre).map(sousDe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
  const choix=dispo.includes(sousChoix)?sousChoix:"";
- $("sf").hidden=!dispo.length;$("sf").innerHTML="";
+ $("sf").hidden=!dispo.length&&filtre!=="restaurant";$("sf").innerHTML="";
  if(dispo.length)["",...dispo].forEach(s=>{
   const b=document.createElement("button");b.textContent=s||"Toutes";b.className=s===choix?"on":"";
   b.onclick=()=>{sousChoix=s;combien=20;lister()};$("sf").append(b);
+ });
+ if(filtre==="restaurant")REGIMES.forEach(r=>{
+  const b=document.createElement("button");b.textContent="🥗 "+r;b.className=regimes.has(r)?"on":"";
+  b.onclick=()=>{regimes.has(r)?regimes.delete(r):regimes.add(r);combien=20;lister()};$("sf").append(b);
  });
  const visibles=lieux.filter(l=>{
   const faits=F(l).faits||[];
   l.m.setIcon(icone(F(l),l.cat));
   const vu=filtre===l.cat||(filtre==="faits"&&faits.length)||(!filtre&&(t||fiches[l.id]||!["commerce","coiffure","esthetique"].includes(l.cat)));
-  const ok=vu&&(!choix||sousDe(l)===choix);
+  const ok=vu&&adapte(l)&&(!choix||sousDe(l)===choix);
   if(ok)l.m.addTo(map);else l.m.remove();
-  return ok&&l.nom.toLowerCase().includes(t)&&(t||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
+  return ok&&l.nom.toLowerCase().includes(t)&&(t||regimes.size&&filtre==="restaurant"||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
  });
  if(tri==="fiches")visibles.sort((a,b)=>poids(b)-poids(a));
  if(tri==="safe")visibles.sort((a,b)=>(F(b).surete||0)-(F(a).surete||0)||poids(a)-poids(b));
@@ -569,13 +616,13 @@ function lister(){
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
   b.innerHTML=`<span class="type" style="background:${GENRES[l.cat][3]}">${GENRES[l.cat][2]} ${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
-   <b>${esc(l.nom)}</b>${faits.length||f.atouts?.length?`<span class="ic">${verts(f)}${logos(faits)}</span>`:""}
+   <b>${esc(l.nom)}</b><span class="ville">${esc(ville(l.pos))}</span>${faits.length||f.atouts?.length||f.infos?.criteres?`<span class="ic">${verts(f)}${logos(faits)}</span>`:""}
    <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}${bilan(l.id)}`;
   b.onclick=()=>aller(l);
   $("liste").append(b);
  });
  $("plus").hidden=visibles.length<=combien;
- const base=lieux.filter(l=>(!choix||sousDe(l)===choix)&&(!filtre||filtre===l.cat||(filtre==="faits"&&F(l).faits?.length)));
+ const base=lieux.filter(l=>adapte(l)&&(!choix||sousDe(l)===choix)&&(!filtre||filtre===l.cat||(filtre==="faits"&&F(l).faits?.length)));
  const tous=base.flatMap(l=>F(l).faits||[]);
  const quoi=GENRES[filtre]?.[1]||(filtre==="faits"?"lieux signalés":"lieux recensés");
  zones();
@@ -640,7 +687,7 @@ $("sortir").onclick=async()=>{
  jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";map.closePopup();interface_();dlg.close();
 };
 const dire2=t=>$("em").textContent=t;
-let genreAg="";
+let genreAg="", evModif=null;
 function trier(){
  const t=[...$("evs").querySelectorAll("article")];
  const passes=$("passes").checked;
@@ -648,6 +695,8 @@ function trier(){
   const vieux=a.dataset.quand.slice(0,10)<aujourdhui();
   a.classList.toggle("passe",vieux);
   a.hidden=vieux!==passes||(!!genreAg&&a.dataset.g!==genreAg);$("evs").append(a)});
+ $("evs").querySelectorAll(".jourag").forEach(x=>x.remove());
+ let prec="";t.filter(a=>!a.hidden).forEach(a=>{const d=a.dataset.quand.slice(0,10);if(d!==prec&&/^\d{4}-/.test(d)){prec=d;a.insertAdjacentHTML("beforebegin",`<h4 class="jourag">${long(d)} <span>${dans(d)}</span></h4>`)}});
  $("vide").hidden=t.some(a=>!a.hidden);$("vide").textContent=passes?"Aucun élément passé.":"Rien d’annoncé pour l’instant.";
 }
 function programmes(){
@@ -671,6 +720,10 @@ async function agenda(){
     const s=document.createElement("label");s.innerHTML=`Participants (chiffre et source)<input maxlength="200" value="${esc(e.participants)}"><button type="button">Enregistrer</button>`;
     s.querySelector("button").onclick=()=>agir("PATCH",{participants:s.querySelector("input").value.trim()});d.append(s);
    }
+   if(jeton){const m=document.createElement("button");m.textContent="Modifier";m.onclick=()=>{
+    const F=$("eform");["genre","titre","jour","heure","adresse","details"].forEach(k=>F.elements[k].value=e[k]||"");
+    evModif=e.id;posEv=e.lat?[e.lat,e.lon]:null;F.closest("details").open=true;F.scrollIntoView?.();
+   };d.append(m)}
    if(e.lat){const v=document.createElement("button");v.textContent="Voir sur la carte";v.onclick=()=>{$("agenda").close();document.querySelector("aside").classList.remove("open");map.setView([e.lat,e.lon],17)};d.append(v)}
    if(jeton){const b=document.createElement("button");b.textContent=e.lat?"Déplacer":"📍 Placer";b.onclick=()=>placer("agenda",p=>agir("PATCH",{lat:p[0],lon:p[1]}));d.append(b)}
    const agir=async(m,c)=>{try{await api("/rest/v1/evenements?id=eq."+e.id,m,c);agenda();reperer()}catch(x){dire2("Échec : "+x)}};
@@ -688,11 +741,28 @@ document.querySelectorAll("#ag button").forEach(b=>b.onclick=()=>{
 $("passes").onchange=trier;
 $("epos").onclick=()=>placer("agenda",p=>{posEv=p;$("ecoord").textContent="position choisie ✓"});
 $("bagenda").onclick=()=>{dire2("");$("agenda").showModal();agenda()};
-$("binfos").onclick=()=>$("infos").showModal();
+const afficherAide=()=>{
+ const t=fiches.__aide?.infos?.texte;
+ if(t)$("atexte").innerHTML=t.split("\n").map(x=>x.startsWith("## ")?`<h4>${esc(x.slice(3))}</h4>`:x?`<p>${esc(x)}</p>`:"").join("");
+ $("aedit").hidden=!jeton;$("aform").hidden=true;$("atexte").hidden=false;
+};
+$("binfos").onclick=()=>{afficherAide();$("infos").showModal()};
+$("aedit").onclick=()=>{
+ $("atxt").value=fiches.__aide?.infos?.texte||[...$("atexte").children].map(e=>(e.tagName==="H4"?"## ":"")+e.innerHTML.replace(/<br>/g,"\n").replace(/<[^>]+>/g,"")).join("\n");
+ $("aform").hidden=false;$("atexte").hidden=true;$("aedit").hidden=true;
+};
+$("asave").onclick=async()=>{
+ const f={lieu:"__aide",infos:{texte:$("atxt").value}};
+ try{await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches.__aide=f;afficherAide()}catch(e){alert("Échec : "+e)}
+};
+["culture","agenda","infos"].forEach(id=>$(id).addEventListener("mousedown",e=>{
+ const r=$(id).getBoundingClientRect();
+ if(e.target===$(id)&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))$(id).close();
+}));
 document.querySelectorAll(".x2").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 $("eform").onsubmit=async ev=>{
  ev.preventDefault();
- try{await api("/rest/v1/evenements","POST",{...Object.fromEntries(new FormData(ev.target)),lat:posEv?.[0]??null,lon:posEv?.[1]??null});ev.target.reset();posEv=null;$("ecoord").textContent="position non choisie";dire2("Proposition envoyée, elle sera vérifiée avant publication.")}
+ try{await api("/rest/v1/evenements"+(evModif?"?id=eq."+evModif:""),evModif?"PATCH":"POST",{...Object.fromEntries(new FormData(ev.target)),lat:posEv?.[0]??null,lon:posEv?.[1]??null});ev.target.reset();posEv=null;$("ecoord").textContent="position non choisie";dire2(evModif?"Modification enregistrée.":"Proposition envoyée, elle sera vérifiée avant publication.");if(evModif){evModif=null;agenda();reperer()}}
  catch(e){dire2("Envoi impossible : "+e)}
 };
 reperer();
@@ -702,7 +772,8 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
  $("demo").hidden=!!(URL_BASE&&CLE);
  $("liste").textContent="Chargement…";
  try{
-  const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|cafe|restaurant|nightclub|theatre|cinema|arts_centre|pharmacy)$"]["name"](area.a);nwr["shop"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
+ try{contours=(await (await fetch("https://geo.api.gouv.fr/communes?codeDepartement=37&format=geojson&geometry=contour&fields=nom")).json()).features}catch(e){}
+ const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|cafe|restaurant|nightclub|theatre|cinema|arts_centre|pharmacy|fast_food|ice_cream|biergarten|food_court|library|music_venue|events_venue|community_centre)$"]["name"](area.a);nwr["craft"]["name"](area.a);nwr["leisure"~"^(escape_game|bowling_alley|dance)$"]["name"](area.a);nwr["shop"]["shop"!="vacant"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
   const j=await r.json();
   lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:genre(e.tags),sous:sousOSM(e.tags),pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
