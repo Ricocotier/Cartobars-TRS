@@ -116,6 +116,11 @@ header{flex-wrap:wrap}
 .crit{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.crit select{width:auto}
 #culture{width:min(480px,94vw)}
 .zone{background:#1d8a4b;color:#fff;border:2px solid #fff;border-radius:8px;padding:2px 5px;font-size:10px;font-weight:900;white-space:nowrap}
+#rech{top:12px;left:56px;width:min(320px,55%);padding:4px}#rq{width:100%;border:0;padding:8px;font-size:16px}
+#rr button{display:block;width:100%;text-align:left;border:0;border-radius:6px}
+.evt{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;background:var(--j);border:2px solid var(--n);border-radius:50%;font-size:17px}
+.evt b{position:absolute;top:-8px;right:-8px;background:#b3122f;color:#fff;border-radius:10px;padding:0 6px;font-size:12px}
+@media(max-width:700px){#legende{top:66px}#rech{width:calc(100% - 68px)}}
 </style>
 </head>
 <body>
@@ -152,6 +157,7 @@ header{flex-wrap:wrap}
  <label>Titre<input name="titre" required maxlength="120"></label><label>Date<input name="jour" type="date" required></label>
  <label>Heure<input name="heure" type="time"></label><label>Lieu<input name="adresse" maxlength="200"></label>
  <label>Détails<textarea name="details" maxlength="800"></textarea></label>
+ <button type="button" id="epos">📍 Placer sur la carte</button> <small id="ecoord">position non choisie</small>
  <button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p></dialog>
 <dialog id="infos"><button class="x2">✕</button><h2>Aide & secours</h2>
  <h4>Urgences</h4><p>Police 17 · SAMU 15 · Pompiers 18 · Europe 112 · par SMS 114</p>
@@ -177,6 +183,7 @@ header{flex-wrap:wrap}
 </aside>
 <div id="zone">
  <main id="map"></main>
+ <div class="boite" id="rech"><input id="rq" type="search" placeholder="Adresse ou lieu…" autocomplete="off"><div id="rr"></div></div>
  <details class="boite" id="legende"><summary>Légende</summary>
   <p><b style="color:#0b5d2a">★</b> SAFE (5/5, aucun fait)<br><i class="pt" style="background:#0b5d2a"></i>5/5 avec faits<br><i class="pt" style="background:#6cc070"></i>4/5<br><i class="pt" style="background:#f2c200"></i>3/5<br><i class="pt" style="background:#e02424"></i>2/5<br><i class="pt" style="background:#8b0a1a"></i>1/5<br><i class="pt" style="background:#7b2d8e"></i>Faits, pas encore noté<br><i class="pt" style="background:#9a9fab"></i>Ni note ni fait</p></details>
  <nav class="boite" id="filtres"></nav>
@@ -237,7 +244,27 @@ const logos=faits=>Object.entries(CAT).map(([c,types])=>{
  return (a?`<span class="tag avere">${nom} · ${a}</span>`:"")+(r?`<span class="tag rumeur">${nom} · ${r} rumeur${r>1?"s":""}</span>`:"");
 }).join("");
 
-let ouvert=null, marques=[];
+let ouvert=null, marques=[], reperes=[], posEv=null;
+function ouverture(f){
+ const o=f.infos?.ouverture;if(!o)return "Dates d’ouverture non renseignées";
+ const t=new Date().toLocaleDateString("sv");
+ return `${t<o.du?"Ouvre bientôt":t>o.au?"Saison terminée":"Période d’ouverture en cours"} : du ${jour(o.du)} au ${jour(o.au)}`;
+}
+async function reperer(){
+ let ev=[];
+ try{ev=await api("/rest/v1/evenements?select=*&valide=is.true&order=jour&jour=gte."+new Date().toLocaleDateString("sv"))}catch(e){return}
+ reperes.forEach(m=>m.remove());
+ const groupes=[];
+ ev.filter(e=>e.lat).forEach(e=>{
+  const g=groupes.find(g=>Math.abs(g[0].lat-e.lat)<.0004&&Math.abs(g[0].lon-e.lon)<.0006);
+  g?g.push(e):groupes.push([e]);
+ });
+ reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt">📢${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>`<p><small>${esc(e.genre)}</small><br><b>${esc(e.titre)}</b><br>${jour(e.jour)} ${esc(e.heure)}<br>${esc(e.adresse)}<br>${esc(e.details)}</p>`).join("")).addTo(map));
+}
+function placer(dialogue,suite){
+ $(dialogue).close();document.querySelector("aside").classList.remove("open");
+ map.once("click",e=>{$(dialogue).showModal();suite([e.latlng.lat,e.latlng.lng])});
+}
 function zones(){
  marques.forEach(m=>m.remove());marques=[];
  if(filtre&&filtre!=="festival")return;
@@ -299,6 +326,7 @@ function fiche(l){
  const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
  d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}</span><h3>${esc(l.nom)}</h3>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
  ${["culture","festival"].includes(l.cat)?'<button class="cu go">🎟️ Programme, accès et safe zones</button>':""}
+ ${l.cat==="guinguette"?`<p><b>${ouverture(f)}</b></p>${jeton?`<label>Ouverte du<input class="o1" type="date" value="${f.infos?.ouverture?.du||""}"></label><label>au<input class="o2" type="date" value="${f.infos?.ouverture?.au||""}"></label><button class="ob go">Enregistrer les dates</button>`:""}`:""}
  <div class="scores">
   <div class="s${f.surete||0}"><b>${f.surete?f.surete+"/5":"–"}</b>Sûreté</div>
   <div><b>${f.note_google?"★ "+f.note_google:"–"}</b>${f.note_google?`Google, ${f.nb_avis??"?"} avis<br>relevé : ${jour(f.maj_google)}`:"Google non relevé"}</div>
@@ -354,6 +382,13 @@ function fiche(l){
   catch(e){dire("Envoi impossible, signalement non enregistré : "+e)}
  };
  q(".lieu").onclick=()=>ouvrirLieu(l);
+ if(q(".ob"))q(".ob").onclick=async()=>{
+  const du=q(".o1").value, au=q(".o2").value;
+  if(!du||!au||au<du)return dire("Indiquez un début et une fin, dans l’ordre.");
+  const infos={...f.infos,ouverture:{du,au}};
+  try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();l.m.getPopup().update()}
+  catch(e){dire("Échec : "+e)}
+ };
  if(q(".cu"))q(".cu").onclick=()=>{map.closePopup();culture(l)};
  d.querySelectorAll(".onglets button").forEach((b,i,tous)=>b.onclick=()=>{
   tous.forEach(x=>x.classList.toggle("on",x===b));
@@ -441,6 +476,27 @@ function ouvrirLieu(l){
  fermeture();situer();map.closePopup();$("dlieu").showModal();
 }
 $("ajout").onclick=()=>ouvrirLieu(null);
+let trouve=null, attenteR;
+function proposer(texte,action){
+ const b=document.createElement("button");b.textContent=texte;b.onclick=()=>{$("rr").innerHTML="";action()};$("rr").append(b);
+}
+$("rq").oninput=()=>{
+ clearTimeout(attenteR);
+ const t=$("rq").value.trim(), bas=t.toLowerCase();
+ $("rr").innerHTML="";if(t.length<3)return;
+ lieux.filter(l=>l.nom.toLowerCase().includes(bas)).slice(0,5).forEach(l=>proposer(`${GENRES[l.cat][2]} ${l.nom}`,()=>{l.m.addTo(map);aller(l)}));
+ attenteR=setTimeout(async()=>{
+  try{
+   const j=await (await fetch("https://data.geopf.fr/geocodage/search/?limit=5&lat=47.39&lon=0.69&q="+encodeURIComponent(t))).json();
+   if($("rq").value.trim()!==t)return;
+   j.features.forEach(x=>proposer("📍 "+x.properties.label,()=>{
+    const [lon,lat]=x.geometry.coordinates;
+    if(trouve)trouve.remove();
+    trouve=L.marker([lat,lon],{title:x.properties.label}).addTo(map);map.setView([lat,lon],18);
+   }));
+  }catch(e){proposer("Recherche d’adresse indisponible",()=>{})}
+ },350);
+};
 $("lmotif").onchange=fermeture;
 $("lfermer").onclick=()=>$("dlieu").close();
 $("lpos").onclick=()=>{
@@ -561,7 +617,9 @@ async function agenda(){
   ev.forEach(e=>{
    const d=document.createElement("article");d.className="fait";
    d.innerHTML=`<small>${esc(e.genre)}${e.valide?"":" · à valider"}</small><b>${esc(e.titre)}</b><small>${jour(e.jour)} ${esc(e.heure)} · ${esc(e.adresse)}</small><p>${esc(e.details)}</p>${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
-   const agir=async(m,c)=>{try{await api("/rest/v1/evenements?id=eq."+e.id,m,c);agenda()}catch(x){dire2("Échec : "+x)}};
+   if(e.lat){const v=document.createElement("button");v.textContent="Voir sur la carte";v.onclick=()=>{$("agenda").close();document.querySelector("aside").classList.remove("open");map.setView([e.lat,e.lon],17)};d.append(v)}
+   if(jeton){const b=document.createElement("button");b.textContent=e.lat?"Déplacer":"📍 Placer";b.onclick=()=>placer("agenda",p=>agir("PATCH",{lat:p[0],lon:p[1]}));d.append(b)}
+   const agir=async(m,c)=>{try{await api("/rest/v1/evenements?id=eq."+e.id,m,c);agenda();reperer()}catch(x){dire2("Échec : "+x)}};
    const ok=d.querySelector(".ok"), non=d.querySelector(".non");
    if(ok)ok.onclick=()=>agir("PATCH",{valide:true,jour:d.querySelector("[type=date]").value,heure:d.querySelector(".h").value,adresse:d.querySelector(".a").value});
    if(non)non.onclick=()=>{if(confirm("Supprimer ?"))agir("DELETE")};
@@ -569,14 +627,16 @@ async function agenda(){
   });
  }catch(e){$("evs").textContent="Agenda indisponible : "+e}
 }
+$("epos").onclick=()=>placer("agenda",p=>{posEv=p;$("ecoord").textContent="position choisie ✓"});
 $("bagenda").onclick=()=>{dire2("");$("agenda").showModal();agenda()};
 $("binfos").onclick=()=>$("infos").showModal();
 document.querySelectorAll(".x2").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 $("eform").onsubmit=async ev=>{
  ev.preventDefault();
- try{await api("/rest/v1/evenements","POST",Object.fromEntries(new FormData(ev.target)));ev.target.reset();dire2("Proposition envoyée, elle sera vérifiée avant publication.")}
+ try{await api("/rest/v1/evenements","POST",{...Object.fromEntries(new FormData(ev.target)),lat:posEv?.[0]??null,lon:posEv?.[1]??null});ev.target.reset();posEv=null;$("ecoord").textContent="position non choisie";dire2("Proposition envoyée, elle sera vérifiée avant publication.")}
  catch(e){dire2("Envoi impossible : "+e)}
 };
+reperer();
 if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{if(/^40[0-3]/.test(e))garder(null);interface_()});
 
 (async()=>{
