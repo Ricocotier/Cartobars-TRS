@@ -60,7 +60,7 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 .p h3{font-size:20px;font-weight:900;line-height:1.15;margin:2px 0 12px}
 .p h4{margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--g)}
 .genre{background:#f1f2f5;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}
-.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scores{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .scores div{background:#f5f6f8;border-radius:12px;padding:10px;font-size:11px;color:var(--g)}
 .scores b{display:block;font-size:22px;color:var(--n)}
 .scores .ok{background:#e3f4ea}.scores .ko{background:#fbe4e8}
@@ -86,8 +86,8 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 .l>b{display:block;margin-top:6px;font-size:16px}
 .type{display:inline-block;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#fff}
 .type.bar{background:#6b2c91}.type.restaurant{background:#0b6e5f}
-.l .notes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
-.notes>span{display:flex;justify-content:space-between;align-items:center;background:#f1f2f5;border-radius:10px;padding:6px 10px}
+.l .notes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.notes>span{display:flex;flex-direction:column;align-items:center;background:#f1f2f5;border-radius:10px;padding:6px 10px}
 .notes strong{font-size:18px;font-weight:900;color:var(--n)}
 .notes .ok{background:#e3f4ea}.notes .ko{background:#f2a7b3}
 .l .tag{font-size:12px;padding:3px 10px}
@@ -104,7 +104,7 @@ dialog .go{width:100%;margin-top:14px;padding:11px;background:var(--n);border-co
 .etoile{font-size:30px;line-height:1;color:#0b5d2a;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .scores .s5,.notes .s5{background:#0b5d2a;color:#fff}.s5 b,.s5 strong{color:#fff!important}
 .scores .s4,.notes .s4{background:#cdeccc}.scores .s3,.notes .s3{background:#ffe680}
-.scores .s2,.notes .s2{background:#f2a7b3}.scores .s1,.notes .s1{background:#8b0a1a;color:#fff}.s1 b,.s1 strong{color:#fff!important}
+.scores .s2,.notes .s2{background:#e02424;color:#fff}.s2 b,.s2 strong{color:#fff!important}.scores .s1,.notes .s1{background:#8b0a1a;color:#fff}.s1 b,.s1 strong{color:#fff!important}
 #ajout{width:100%;margin:6px 0}
 dialog{max-height:90dvh;overflow:auto}
 dialog input,dialog select,dialog textarea{font-size:16px}
@@ -133,6 +133,7 @@ dialog input,dialog select,dialog textarea{font-size:16px}
  <button type="button" id="lpos">📍 Placer sur la carte</button> <small id="lcoord"></small>
  <div class="ferme"><label>Remplacé par (si c’est le cas)<input id="lremp" maxlength="150"></label>
  <label>Mêmes gérants ?<select id="lger"><option>Je ne sais pas</option><option>Oui</option><option>Non</option></select></label></div>
+ <label class="proprio">Date du changement, exacte ou supposée<input id="ldate" maxlength="60" placeholder="ex. 03/2025, vers 2024"></label>
  <label class="pub">Précisions, sans nom de personne<textarea id="ltxt" maxlength="800"></textarea></label>
  <button class="go" type="submit">Valider</button>
  <button type="button" id="lsuppr" class="go">Supprimer ce lieu</button>
@@ -154,7 +155,7 @@ dialog input,dialog select,dialog textarea{font-size:16px}
 <div id="zone">
  <main id="map"></main>
  <details class="boite" id="legende"><summary>Légende</summary>
-  <p><b style="color:#0b5d2a">★</b> SAFE (5/5, aucun fait)<br><i class="pt" style="background:#0b5d2a"></i>5/5 avec faits<br><i class="pt" style="background:#6cc070"></i>4/5<br><i class="pt" style="background:#f2c200"></i>3/5<br><i class="pt" style="background:#f07a7a"></i>2/5<br><i class="pt" style="background:#8b0a1a"></i>1/5<br><i class="pt" style="background:#7b2d8e"></i>Faits, pas encore noté<br><i class="pt" style="background:#9a9fab"></i>Ni note ni fait</p></details>
+  <p><b style="color:#0b5d2a">★</b> SAFE (5/5, aucun fait)<br><i class="pt" style="background:#0b5d2a"></i>5/5 avec faits<br><i class="pt" style="background:#6cc070"></i>4/5<br><i class="pt" style="background:#f2c200"></i>3/5<br><i class="pt" style="background:#e02424"></i>2/5<br><i class="pt" style="background:#8b0a1a"></i>1/5<br><i class="pt" style="background:#7b2d8e"></i>Faits, pas encore noté<br><i class="pt" style="background:#9a9fab"></i>Ni note ni fait</p></details>
  <nav class="boite" id="filtres"><button data-f="" class="on">Tous</button><button data-f="bar">Bars</button><button data-f="restaurant">Restaurants</button><button data-f="faits">Signalés</button></nav>
 </div>
 </div>
@@ -166,7 +167,7 @@ const CLE = "sb_publishable_wPbcphhooCBrWEAUd1mNOA_1pbN_z0Y";        // clé pub
 const COMMUNES = ["Tours","Saint-Cyr-sur-Loire","Saint-Pierre-des-Corps","La Riche","Saint-Avertin","Chambray-lès-Tours","Joué-lès-Tours"];
 
 const PB=["Racisme","Misogynie","Homophobie","Transphobie","Validisme","Agression verbale","Agression physique","Agression sexuelle","Soumission chimique"];
-let fiches={}, lieux=[], jeton=null;
+let votes={}, temoins=[], fiches={}, lieux=[], jeton=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const $=id=>document.getElementById(id);
 
@@ -188,6 +189,7 @@ const CAT={
  "Racisme":{"Propos racistes":"✊","Islamophobie":"🚷","Antisémitisme":"⛓️"},
  "Extrême-droite":{"Extrême-droite friendly":"🟤","Nazisme":"☠️","Fascisme":"🪖","Présence de militant.es d'extrême-droite":"👥"},
  "LGBTQIA+phobies":{"Homophobie":"🏳️‍🌈","Transphobie":"🏳️‍⚧️"},
+ "Positionnement et programmation":{"Opposition aux manifestations":"📢","Programmation d’artiste(s) problématique(s)":"🎤"},
  "Autres violences et discriminations":{"Validisme":"♿","Agression verbale":"🗯️","Agression physique":"👊","Autre":"⚠️"}
 };
 const LOGO=Object.assign({},...Object.values(CAT));
@@ -200,17 +202,40 @@ const logos=faits=>Object.entries(CAT).map(([c,types])=>{
 }).join("");
 
 let ouvert=null;
+async function chargerVotes(){
+ try{
+  (await api("/rest/v1/votes_publics?select=*")).forEach(v=>votes[v.lieu]=v);
+  temoins=await api("/rest/v1/temoignages_publics?select=*&order=jour.desc");
+ }catch(e){}
+}
+function appareil(){
+ let a=Math.random().toString(36).slice(2);
+ try{a=localStorage.appareil||(localStorage.appareil=a)}catch(e){}
+ return a;
+}
+const lireDate=t=>{const m=/^(?:(?:(\d\d?)\/)?(\d\d?)\/)?(\d{4})$/.exec(t.trim());return m&&!(m[2]>12||m[1]>31)?[m[3],m[2]?.padStart(2,"0"),m[1]?.padStart(2,"0")].filter(Boolean).join("-"):null};
 function fiche(l){
  const f=fiches[l.id]||{}, faits=[...(f.faits||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")), d=document.createElement("div");d.className="p";
- const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small><p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
- d.innerHTML=`<span class="genre">${l.cat==="bar"?"Bar":"Restaurant"}</span><h3>${esc(l.nom)}</h3><div class="ic">${logos(faits)}</div>
+ const hist=[...(f.historique||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||"")), v=votes[l.id];
+ const proprio=hist.find(x=>x.type==="Changement de propriétaires"&&x.date)?.date;
+ const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
+ const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
+ const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
+ d.innerHTML=`<span class="genre">${l.cat==="bar"?"Bar":"Restaurant"}</span><h3>${esc(l.nom)}</h3>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${logos(faits)}</div>
  <div class="scores">
   <div class="s${f.surete||0}"><b>${f.surete?f.surete+"/5":"–"}</b>Sûreté</div>
   <div><b>${f.note_google?"★ "+f.note_google:"–"}</b>${f.note_google?`Google, ${f.nb_avis??"?"} avis<br>relevé : ${jour(f.maj_google)}`:"Google non relevé"}</div>
+  <div><b>${v?"★ "+v.moyenne:"–"}</b>${v?`Communauté, ${v.nb} vote(s)<br>dernier : ${jour(v.dernier)}`:"Aucun vote"}</div>
  </div>
  ${bloc("Faits avérés","avere",faits.filter(x=>x.avere))}
  ${bloc("Rumeurs, non vérifiées","rumeur",faits.filter(x=>!x.avere))}
  ${faits.length?"":'<p class="vide">Aucun fait publié. Cela ne garantit rien.</p>'}
+ ${hist.length?`<h4>Historique</h4>${hist.map(x=>`<p><b>${esc(x.date?jour(x.date):"date inconnue")}</b>${x.suppose?" (supposée)":""} : ${esc(x.type)}${x.ancien?`, anciennement ${esc(x.ancien)}`:""}</p>`).join("")}`:""}
+ ${temoins.some(t=>t.lieu===l.id)?`<h4>Témoignages (avis personnels)</h4>${temoins.filter(t=>t.lieu===l.id).map(t=>`<p><b>★ ${t.note}/5</b>, ${jour(t.jour)}<br>${esc(t.temoignage)}</p>`).join("")}`:""}
+ <details><summary>Voter et témoigner</summary>
+  <label>Votre note<select class="vn"><option value="">Choisir</option>${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join("")}</select></label>
+  <label>Témoignage (facultatif, publié après relecture)<textarea class="vt" maxlength="800" placeholder="Ne nommez personne."></textarea></label>
+  <button class="vb go">Envoyer mon vote</button></details>
  <button class="lieu go">${jeton?"Modifier ou supprimer ce lieu":"Lieu modifié, fermé ou remplacé ?"}</button>
  <details class="sig"><summary>Signaler un problème</summary>
   <label>Type de problème<select class="s">${options()}</select></label>
@@ -229,7 +254,13 @@ function fiche(l){
   <div class="date"><label>Jour<input class="dj" type="number" min="1" max="31"></label><label>Mois<input class="dm" type="number" min="1" max="12"></label><label>Année<input class="da" type="number" min="1990" max="2100"></label></div>
   <label>Description, sans nom de personne<textarea class="tx" maxlength="500"></textarea></label>
   <label>Source (obligatoire si avéré)<input class="so"></label>
-  <button class="f go">Enregistrer et ajouter ce fait</button></details>`:""}
+  <button class="f go">Enregistrer et ajouter ce fait</button>
+  <h4>Historique de l’établissement</h4>
+  <label>Événement<select class="ht"><option>Changement de propriétaires</option><option>Changement de nom, mêmes gérants</option></select></label>
+  <label>Ancien nom<input class="hn" maxlength="150"></label>
+  <label>Date (JJ/MM/AAAA, MM/AAAA ou AAAA)<input class="hd"></label>
+  <label><input class="hs" type="checkbox" style="display:inline;width:auto"> Date supposée</label>
+  <button class="hb go">Ajouter à l’historique</button></details>`:""}
  <p class="m" role="status"></p>`;
  const q=c=>d.querySelector(c), dire=t=>q(".m").textContent=t;
  q(".e").onclick=async()=>{
@@ -238,15 +269,27 @@ function fiche(l){
   catch(e){dire("Envoi impossible, signalement non enregistré : "+e)}
  };
  q(".lieu").onclick=()=>ouvrirLieu(l);
+ q(".vb").onclick=async()=>{
+  const note=+q(".vn").value;if(!note)return dire("Choisissez une note.");
+  try{await api("/rest/v1/votes","POST",{lieu:l.id,note,temoignage:q(".vt").value.trim(),appareil:appareil()});await chargerVotes();lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Vote enregistré, merci.";if(jeton)attente()}
+  catch(e){dire(String(e).startsWith("409")?"Vous avez déjà voté pour ce lieu.":"Vote non enregistré : "+e)}
+ };
  if(!jeton)return d;
- async function enregistrer(liste){
+ async function enregistrer(liste,historique=f.historique||[]){
   const note=+q(".fn").value||null, nb=q(".fa").value===""?null:+q(".fa").value;
   let date=q(".fd").value||null;
   if((note!==(f.note_google??null)||nb!==(f.nb_avis??null))&&date===(f.maj_google||null))date=new Date().toLocaleDateString("sv");
-  const n={lieu:l.id,surete:+q(".fs").value||null,note_google:note,nb_avis:nb,maj_google:date,faits:liste};
+  const n={lieu:l.id,surete:+q(".fs").value||null,note_google:note,nb_avis:nb,maj_google:date,faits:liste,historique};
   try{await api("/rest/v1/fiches","POST",n,"resolution=merge-duplicates");fiches[l.id]=n;ouvert=l.id;lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Enregistré."}
   catch(e){dire("Échec de l’enregistrement : "+e)}
  }
+ q(".hb").onclick=()=>{
+  const t=q(".hd").value.trim(), date=t?lireDate(t):null, type=q(".ht").value;
+  if(t&&!date)return dire("Format de date non reconnu.");
+  const ancien=type.startsWith("Changement de nom")?q(".hn").value.trim():"";
+  if(type.startsWith("Changement de nom")&&!ancien)return dire("Indiquez l’ancien nom.");
+  enregistrer(faits,[...hist,{type,ancien,date,suppose:q(".hs").checked}]);
+ };
  q(".f").onclick=()=>{
   const texte=q(".tx").value.trim(), avere=!!q(".st").value, source=q(".so").value.trim();
   if(texte&&avere&&!source)return dire("Indiquez la source d’un fait avéré.");
@@ -267,7 +310,7 @@ function aller(l){
 }
 
 let filtre="";
-const COUL=["#7b2d8e","#8b0a1a","#f07a7a","#f2c200","#6cc070","#0b5d2a"];
+const COUL=["#7b2d8e","#8b0a1a","#e02424","#f2c200","#6cc070","#0b5d2a"];
 function icone(f){
  const n=(f.faits||[]).length, s=f.surete||0;
  const html=s===5&&!n?'<span class="etoile">★</span>':`<span class="mk" style="background:${s?COUL[s]:n?COUL[0]:"#9a9fab"};width:${s||n?18:12}px;height:${s||n?18:12}px"></span>`;
@@ -285,12 +328,16 @@ function appliquer(x){
  Object.assign(l,n);l.m.setLatLng(n.pos);
 }
 let cible=null, position=null;
-const fermeture=()=>document.querySelector("#dlieu .ferme").hidden=!!jeton||$("lmotif").value!=="Lieu fermé ou remplacé";
+const fermeture=()=>{
+ const m=$("lmotif").value;
+ document.querySelector("#dlieu .ferme").hidden=!!jeton||m!=="Lieu fermé ou remplacé";
+ document.querySelector("#dlieu .proprio").hidden=!!jeton||m!=="Changement de propriétaires";
+};
 const situer=()=>$("lcoord").textContent=position?position.map(v=>(+v).toFixed(5)).join(", "):"position non choisie";
 function ouvrirLieu(l){
  cible=l;position=l?l.pos:null;$("lform").reset();$("lm").textContent="";
  $("ltitre").textContent=l?(jeton?"Modifier le lieu":"Suggérer un changement"):(jeton?"Ajouter un lieu":"Signaler un lieu manquant");
- $("lmotif").innerHTML=(l?["Modification d’un lieu","Lieu fermé ou remplacé"]:["Lieu absent"]).map(t=>`<option>${t}</option>`).join("");
+ $("lmotif").innerHTML=(l?["Modification d’un lieu","Lieu fermé ou remplacé","Changement de propriétaires"]:["Lieu absent"]).map(t=>`<option>${t}</option>`).join("");
  $("lnom").value=l?l.nom:"";if(l)$("lcat").value=l.cat;
  document.querySelectorAll("#dlieu .pub").forEach(e=>e.hidden=!!jeton);
  $("lsuppr").hidden=!(jeton&&l);
@@ -315,7 +362,7 @@ $("lform").onsubmit=async ev=>{
  if(!position)return $("lm").textContent="Placez d’abord le lieu sur la carte.";
  if(jeton)return modifier(donnees());
  const motif=$("lmotif").value, x=donnees();
- const recit=[`Nom : ${x.nom}`,`Type : ${x.cat}`,`Position : ${position.join(", ")}`,motif==="Lieu fermé ou remplacé"?`Remplacé par : ${$("lremp").value||"non précisé"}\nMêmes gérants : ${$("lger").value}`:"",$("ltxt").value].filter(Boolean).join("\n");
+ const recit=[`Nom : ${x.nom}`,`Type : ${x.cat}`,`Position : ${position.join(", ")}`,motif==="Lieu fermé ou remplacé"?`Remplacé par : ${$("lremp").value||"non précisé"}\nMêmes gérants : ${$("lger").value}`:"",motif==="Changement de propriétaires"?`Date : ${$("ldate").value||"inconnue"}`:"",$("ltxt").value].filter(Boolean).join("\n");
  try{await api("/rest/v1/signalements","POST",{lieu:cible?cible.id:"nouveau",nom:x.nom,type:motif,recit});$("lm").textContent="Envoyé aux modérateurs, merci."}
  catch(e){$("lm").textContent="Envoi impossible : "+e}
 };
@@ -329,7 +376,7 @@ function lister(){
   l.m.setIcon(icone(F(l)));
   const vu=!filtre||filtre===l.cat||(filtre==="faits"&&faits.length);
   if(vu)l.m.addTo(map);else l.m.remove();
-  return vu&&l.nom.toLowerCase().includes(t)&&(t||tri==="tous"||filtre==="faits"||fiches[l.id]);
+  return vu&&l.nom.toLowerCase().includes(t)&&(t||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
  });
  if(tri==="fiches")visibles.sort((a,b)=>poids(b)-poids(a));
  if(tri==="safe")visibles.sort((a,b)=>(F(b).surete||0)-(F(a).surete||0)||poids(a)-poids(b));
@@ -339,7 +386,7 @@ function lister(){
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
   b.innerHTML=`<span class="type ${l.cat}">${l.cat==="bar"?"🍸 Bar":"🍽️ Restaurant"}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
    <b>${esc(l.nom)}</b>${faits.length?`<span class="ic">${logos(faits)}</span>`:""}
-   <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span></span>`;
+   <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}`;
   b.onclick=()=>aller(l);
   $("liste").append(b);
  });
@@ -354,6 +401,12 @@ async function attente(){
  catch(e){$("modo").textContent="Lecture des signalements impossible : "+e;return}
  $("modo").innerHTML=`<b>Signalements à traiter (${s.length})</b> <button>Actualiser</button>`;
  $("modo").querySelector("button").onclick=attente;
+ try{(await api("/rest/v1/votes?publie=eq.false&temoignage=neq.&select=*")).forEach(x=>{
+  const d=document.createElement("details"), l=lieux.find(l=>l.id===x.lieu);
+  d.innerHTML=`<summary>Témoignage : ${esc(l?.nom||x.lieu)} (${x.note}/5)</summary><p>${esc(x.temoignage)}</p><button>Publier</button> <button>Effacer le texte</button>`;
+  d.querySelectorAll("button").forEach((b,i)=>b.onclick=async()=>{await api("/rest/v1/votes?id=eq."+x.id,"PATCH",i?{temoignage:""}:{publie:true});await chargerVotes();attente()});
+  $("modo").append(d);
+ })}catch(e){}
  s.forEach(x=>{
   const d=document.createElement("details");
   d.innerHTML=`<summary>${esc(x.nom)} : ${esc(x.type)}</summary><p style="white-space:pre-line">${esc(x.recit)}<br><i>${esc(x.contact)}</i></p><button>Voir le lieu</button> <button>Supprimer</button>`;
@@ -413,6 +466,7 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
   try{(await api("/rest/v1/lieux_modifs?select=*")).forEach(appliquer)}catch(e){}
   try{(await api("/rest/v1/fiches?select=*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie"})[x.type]||x.type);fiches[f.lieu]=f})}
   catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
+  await chargerVotes();
   lister();
  }catch(e){$("liste").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
 })();
