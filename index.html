@@ -144,6 +144,10 @@ dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;paddi
 .scene{background:var(--n);cursor:pointer}
 .evc{border-left:5px solid var(--j);padding-left:10px;margin-bottom:14px}.evc h3{margin:6px 0;font-weight:900}.evc p{margin:3px 0}
 .evc .quand{font-size:16px;font-weight:900;text-transform:capitalize}
+.fait.concordant{border-color:#c96f06;background:#ffe9c7}
+.sigcarte{border:1px solid var(--l);border-radius:14px;padding:12px;margin-top:10px;box-shadow:0 1px 4px #0001}.sigcarte h3{margin:2px 0 6px}.sigcarte p{white-space:pre-line}
+.choix{display:block;width:100%;text-align:left;padding:14px;margin:8px 0;border-radius:14px}.choix small{display:block;color:var(--g)}
+#sr button{display:block;width:100%;text-align:left;margin-top:4px}
 </style>
 </head>
 <body>
@@ -191,10 +195,15 @@ dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;paddi
  <h4>Après une agression</h4><p>Consultez vite. Si possible, gardez vêtements (dans un sac en papier), messages et photos, et notez les faits. Porter plainte reste votre choix ; une association peut vous accompagner.</p>
  <p><small>Ces repères ne remplacent pas une formation aux premiers secours.</small></p></div></dialog>
 <dialog id="culture"><button class="x2">✕</button><div id="cucontenu"></div></dialog>
+<dialog id="guide"><button class="x2">✕</button><h2>Que voulez-vous signaler ?</h2>
+ <div id="choix"><button id="g1" class="choix">🚩 <b>Un problème ou un changement dans un lieu</b><small>agression, propos, accès, fermeture, nouveau propriétaire…</small></button><button id="g2" class="choix">📍 <b>Un lieu absent de la carte</b></button></div>
+ <div id="trouver" hidden><label>De quel lieu s’agit-il ?<input id="sq" type="search" placeholder="Nom du lieu"></label><div id="sr"></div></div>
+ <p><small>En danger : 17 ou 112 (SMS au 114).</small></p></dialog>
+<dialog id="boite"><button class="x2">✕</button><h2>Signalements</h2><div id="bfiltres" class="puces"></div><div id="bliste"></div></dialog>
 <div id="corps">
 <aside>
- <h1>Lieux de Tours et alentours</h1>
- <p>Registre militant des faits et signalements recueillis par nos modérateurs.</p>
+ <h1>Où sortir en confiance ?</h1>
+ <p>Autour de Tours : consultez les fiches, partagez votre expérience et signalez ce que vous avez vu ou vécu.</p>
  <div id="demo" hidden>Base non configurée : rien n’est enregistré.</div>
  <div id="chiffres"></div>
  <input id="q" type="search" placeholder="Chercher un lieu">
@@ -275,11 +284,11 @@ const jour=d=>d?d.split("-").reverse().join("/"):"date inconnue";
 const logos=faits=>Object.entries(CAT).map(([c,types])=>{
  const ici=faits.filter(x=>x.type in types||(c.startsWith("Autres")&&!(x.type in LOGO)));
  const nom=c.split(" (")[0].replace(" et discriminations",""), a=ici.filter(x=>x.avere).length, r=ici.length-a;
- return (a?`<span class="tag avere">${nom} · ${a}</span>`:"")+(r?`<span class="tag rumeur">${nom} · ${r} rumeur${r>1?"s":""}</span>`:"");
+ return (a?`<span class="tag avere">${nom} · ${a}</span>`:"")+(r?`<span class="tag rumeur">${nom} · ${r} non avéré${r>1?"s":""}</span>`:"");
 }).join("");
 
 const aujourdhui=()=>new Date().toLocaleDateString("sv");
-let ouvert=null, marques=[], reperes=[], posEv=null;
+let aSignaler=null, ouvert=null, marques=[], reperes=[], posEv=null;
 function ouverture(f){
  const o=f.infos?.ouverture;if(!o)return "Dates d’ouverture non renseignées";
  const t=new Date().toLocaleDateString("sv");
@@ -312,14 +321,19 @@ function zones(){
 }
 const dans=d=>{const n=Math.round((Date.parse(d)-Date.parse(aujourdhui()))/864e5);return n<0?"Passé":n===0?"Aujourd’hui":n===1?"Demain":"J-"+n};
 const long=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+async function reduire(f){
+ const i=await createImageBitmap(f), c=document.createElement("canvas"), k=Math.min(1,240/Math.max(i.width,i.height));
+ c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);
+ return c.toDataURL("image/jpeg",.8);
+}
 function culture(l,scene){
  const f=fiches[l.id]||{}, i=f.infos||{}, crit=i.criteres||{}, tout=i.prog||[], zs=i.zones||[], sc=i.scenes||[];
  const prog=tout.filter(p=>p.date>=aujourdhui()&&(!scene||p.scene===scene)).sort((a,b)=>(a.date+(a.heure||"")).localeCompare(b.date+(b.heure||"")));
  const c=$("cucontenu");let jourCourant="";
  c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p>
  ${sc.length?`<div class="puces"><button data-sc="" class="${scene?"":"on"}">Toutes les scènes</button>${sc.map((s,k)=>`<button data-sc="${k}" class="${s.nom===scene?"on":""}">🎤 ${esc(s.nom)}</button>`).join("")}</div>`:""}
- ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste">${/^https:\/\//.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b><small>${esc(p.heure||"Heure à préciser")}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':`<button data-complet="${k}">Signaler complet</button>`}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></article>`).join("")||"<p>Programme non renseigné.</p>"}
- ${jeton?`<details id="uf"><summary>Ajouter au programme</summary><label>Artiste ou titre<input id="ut"></label><div class="date"><label>Date<input id="ud" type="date"></label><label>Heure<input id="uh" type="time"></label><label>Scène<input id="us" list="scenes"></label></div><datalist id="scenes">${sc.map(s=>`<option value="${esc(s.nom)}">`).join("")}</datalist><label>Lien d’une photo (https, facultatif)<input id="up" type="url"></label><button id="uadd" class="go">Enregistrer</button></details>`:""}
+ ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b><small>${esc(p.heure||"Heure à préciser")}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':`<button data-complet="${k}">Signaler complet</button>`}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></article>`).join("")||"<p>Programme non renseigné.</p>"}
+ ${jeton?`<details id="uf"><summary>Ajouter au programme</summary><label>Artiste ou titre<input id="ut"></label><div class="date"><label>Date<input id="ud" type="date"></label><label>Heure<input id="uh" type="time"></label><label>Scène<input id="us" list="scenes"></label></div><datalist id="scenes">${sc.map(s=>`<option value="${esc(s.nom)}">`).join("")}</datalist><label>Photo (fichier, facultative)<input id="up" type="file" accept="image/*"></label><button id="uadd" class="go">Enregistrer</button></details>`:""}
  <h4>Inclusivité et accès</h4><div class="tuiles">${CRIT.map((n,k)=>`<div class="${crit[n]||""}"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","?"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✓ Oui":crit[n]==="non"?"✕ Non":"?"}</b>`}</div>`).join("")}</div>
  <details><summary>Signaler ce que vous avez constaté</summary><select id="uc">${CRIT.map(n=>`<option>${n}</option>`).join("")}</select><button data-avis="oui">Respecté</button> <button data-avis="non">Pas respecté</button></details>
  <h4>Safe zones</h4>${zs.map((z,k)=>`<p>🟢 ${esc(z.nom)} <button data-voir="${k}">Voir</button>${jeton?` <button data-zote="${k}">Retirer</button>`:""}</p>`).join("")||"<p>Aucune cartographiée.</p>"}
@@ -333,15 +347,17 @@ function culture(l,scene){
  sur("[data-bascule]",d=>sauver({...i,prog:tout.map(p=>p===prog[d.bascule]?{...p,complet:!p.complet}:p)}));
  sur("[data-ote]",d=>{if(confirm("Retirer du programme ?"))sauver({...i,prog:tout.filter(p=>p!==prog[d.ote])})});
  let modif=null;
- sur("[data-modif]",d=>{modif=prog[d.modif];$("ut").value=modif.titre;$("ud").value=modif.date;$("uh").value=modif.heure||"";$("us").value=modif.scene||"";$("up").value=modif.photo||"";$("uf").open=true;$("uf").scrollIntoView?.()});
+ sur("[data-modif]",d=>{modif=prog[d.modif];$("ut").value=modif.titre;$("ud").value=modif.date;$("uh").value=modif.heure||"";$("us").value=modif.scene||"";$("uf").open=true;$("uf").scrollIntoView?.()});
  c.querySelectorAll("[data-crit]").forEach(s=>s.onchange=()=>sauver({...i,criteres:{...crit,[CRIT[s.dataset.crit]]:s.value}}));
  sur("[data-avis]",d=>envoyer("Accès et inclusion",`${$("uc").value} : ${d.avis}`));
  sur("[data-voir]",d=>{const z=zs[d.voir];$("culture").close();document.querySelector("aside").classList.remove("open");map.setView([z.lat,z.lon],19)});
  sur("[data-zote]",d=>sauver({...i,zones:zs.filter((z,k)=>k!==+d.zote)}));
  sur("[data-sote]",d=>sauver({...i,scenes:sc.filter((z,k)=>k!==+d.sote)}));
  if(jeton){
-  $("uadd").onclick=()=>{
-   const n={...modif,titre:$("ut").value.trim(),date:$("ud").value,heure:$("uh").value,scene:$("us").value.trim(),photo:$("up").value.trim()};
+  $("uadd").onclick=async()=>{
+   let photo=modif?.photo||"";
+   if($("up").files[0])try{photo=await reduire($("up").files[0])}catch(e){return dire("Image illisible : essayez un JPEG ou un PNG.")}
+   const n={...modif,titre:$("ut").value.trim(),date:$("ud").value,heure:$("uh").value,scene:$("us").value.trim(),photo};
    if(!n.titre||!n.date)return dire("Titre et date nécessaires.");
    sauver({...i,prog:modif?tout.map(p=>p===modif?n:p):[...tout,n]});
   };
@@ -352,11 +368,12 @@ function culture(l,scene){
  $("uinfos").onclick=()=>$("binfos").click();
  if(!$("culture").open)$("culture").showModal();
 }
+const ressenti=t=>t.ressenti||(t.positif?"positive":"négative");
 function bilan(id){
  const t=temoins.filter(x=>x.lieu===id);if(!t.length)return "";
- const p=t.filter(x=>x.positif).length, pc=Math.round(100*p/t.length);
+ const p=t.filter(x=>ressenti(x)==="positive").length, mi=t.filter(x=>ressenti(x)==="mitigée").length, pc=Math.round(100*p/t.length);
  const c=pc>=75?"#0b5d2a;color:#fff":pc>=50?"#cdeccc":pc>=25?"#ffc266":"#e02424;color:#fff";
- return `<span class="bilan"><span class="tag" style="background:${c};border-color:transparent">${pc} % positifs</span> ${p} positif(s) · ${t.length-p} négatif(s)</span>`;
+ return `<span class="bilan"><span class="tag" style="background:${c};border-color:transparent">${pc} % positifs</span> ${p} positive(s) · ${mi} mitigée(s) · ${t.length-p-mi} négative(s)</span>`;
 }
 async function chargerVotes(){
  try{
@@ -376,7 +393,7 @@ function fiche(l){
  const proprio=hist.find(x=>x.type==="Changement de propriétaires"&&x.date)?.date;
  const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
  const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
- const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
+ const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${x.reponse?`<p><b>Réponse de l’établissement :</b> ${esc(x.reponse)}</p>`:""}${jeton?`<button class="xm" data-i="${faits.indexOf(x)}">Modifier</button> `:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
  d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span><h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
  ${["culture","festival"].includes(l.cat)?'<button class="cu go">🎟️ Programme, accès et safe zones</button>':""}
  ${l.cat==="guinguette"?`<p><b>${ouverture(f)}</b></p>${jeton?`<label>Ouverte du<input class="o1" type="date" value="${f.infos?.ouverture?.du||""}"></label><label>au<input class="o2" type="date" value="${f.infos?.ouverture?.au||""}"></label><button class="ob go">Enregistrer les dates</button>`:""}`:""}
@@ -387,13 +404,14 @@ function fiche(l){
   <div><b>${v?"★ "+v.moyenne:"–"}</b>${v?`Communauté, ${v.nb} vote(s)<br>dernier : ${jour(v.dernier)}`:"Aucun vote"}</div>
  </div>
  ${bloc("Faits avérés","avere",faits.filter(x=>x.avere))}
- ${bloc("Rumeurs, non vérifiées","rumeur",faits.filter(x=>!x.avere))}
+ ${bloc("Témoignages concordants","concordant",faits.filter(x=>!x.avere&&x.niveau==="c"))}
+ ${bloc("Non vérifié","rumeur",faits.filter(x=>!x.avere&&x.niveau!=="c"))}
  ${faits.length?"":'<p class="vide">Aucun fait publié. Cela ne garantit rien.</p>'}
  ${hist.length?`<h4>Historique</h4>${hist.map(x=>`<p><b>${esc(x.date?jour(x.date):"date inconnue")}</b>${x.suppose?" (supposée)":""} : ${esc(x.type)}${x.ancien?`, anciennement ${esc(x.ancien)}`:""}</p>`).join("")}`:""}
- ${bilan(l.id)?`<h4>Témoignages (avis personnels)</h4>${bilan(l.id)}<div class="onglets"><button data-p="1" class="on">Positifs</button><button data-p="">Négatifs</button></div>${[true,false].map(p=>`<div class="tm" ${p?"":"hidden"}>${temoins.filter(t=>t.lieu===l.id&&t.positif===p).map(t=>`<p><b>★ ${t.note}/5</b>, ${jour(t.jour)}<br>${esc(t.temoignage)}</p>`).join("")||"<p>Aucun.</p>"}</div>`).join("")}`:""}
+ ${bilan(l.id)?`<h4>Témoignages (avis personnels)</h4>${bilan(l.id)}<div class="onglets">${["Positives","Mitigées","Négatives"].map((n,k)=>`<button class="${k?"":"on"}">${n}</button>`).join("")}</div>${["positive","mitigée","négative"].map((r,k)=>`<div class="tm" ${k?"hidden":""}>${temoins.filter(t=>t.lieu===l.id&&ressenti(t)===r).map(t=>`<p><b>★ ${t.note}/5</b>, ${jour(t.jour)}<br>${esc(t.temoignage)}</p>`).join("")||"<p>Aucune.</p>"}</div>`).join("")}`:""}
  <details><summary>Voter et témoigner</summary>
   <label>Votre note<select class="vn"><option value="">Choisir</option>${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join("")}</select></label>
-  <label>Mon témoignage est<select class="vp"><option value="1">Positif</option><option value="">Négatif</option></select></label>
+  <label>Mon expérience avec ce lieu a été<select class="vp"><option>positive</option><option>mitigée</option><option>négative</option></select></label>
   <label>Témoignage (facultatif, publié après relecture)<textarea class="vt" maxlength="800" placeholder="Ne nommez personne."></textarea></label>
   <button class="vb go">Envoyer mon vote</button></details>
  <details><summary>Proposer une caractéristique</summary>
@@ -401,7 +419,8 @@ function fiche(l){
   <label>Précisions, sans nom de personne<textarea class="pt2" maxlength="800"></textarea></label>
   <button class="pb go">Envoyer aux modérateurs</button></details>
  <button class="lieu go">${jeton?"Modifier ou supprimer ce lieu":"Lieu modifié, fermé ou remplacé ?"}</button>
- <details class="sig"><summary>Signaler un problème</summary>
+ <details class="sig" ${aSignaler===l.id?"open":""}><summary>🚩 J’ai vécu ou vu un problème ici</summary>
+  <small>Seuls les modérateurs lisent votre message. Rien n’est publié sans vérification.</small>
   <label>Type de problème<select class="s">${options()}</select></label>
   <label>Que s’est-il passé, et quand ?<textarea class="r" rows="4" maxlength="1500" placeholder="Ne nommez personne."></textarea></label>
   <label>Contact (facultatif)<input class="c" maxlength="120"></label>
@@ -417,10 +436,11 @@ function fiche(l){
   <button class="ab go">Enregistrer les points positifs</button>
   <h4>Ajouter un fait</h4>
   <label>Type<select class="ty">${options()}</select></label>
-  <label>Statut<select class="st"><option value="">Rumeur</option><option value="1">Fait avéré</option></select></label>
+  <label>Statut<select class="st"><option value="">Non vérifié (un seul signalement)</option><option value="c">Témoignages concordants</option><option value="1">Fait avéré (source)</option></select></label>
   <div class="date"><label>Jour<input class="dj" type="number" min="1" max="31"></label><label>Mois<input class="dm" type="number" min="1" max="12"></label><label>Année<input class="da" type="number" min="1990" max="2100"></label></div>
   <label>Description, sans nom de personne<textarea class="tx" maxlength="500"></textarea></label>
   <label>Source (obligatoire si avéré)<input class="so"></label>
+  <label>Réponse de l’établissement (facultative)<textarea class="rep" maxlength="500"></textarea></label>
   <button class="f go">Enregistrer et ajouter ce fait</button>
   <h4>Historique de l’établissement</h4>
   <label>Événement<select class="ht"><option>Changement de propriétaires</option><option>Changement de nom, mêmes gérants</option></select></label>
@@ -461,7 +481,7 @@ function fiche(l){
  };
  q(".vb").onclick=async()=>{
   const note=+q(".vn").value;if(!note)return dire("Choisissez une note.");
-  try{await api("/rest/v1/votes","POST",{lieu:l.id,note,temoignage:q(".vt").value.trim(),positif:!!q(".vp").value,appareil:appareil()});await chargerVotes();lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Vote enregistré, merci.";if(jeton)attente()}
+  try{await api("/rest/v1/votes","POST",{lieu:l.id,note,temoignage:q(".vt").value.trim(),ressenti:q(".vp").value,appareil:appareil()});await chargerVotes();lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Vote enregistré, merci.";if(jeton)attente()}
   catch(e){dire(String(e).startsWith("409")?"Vous avez déjà voté pour ce lieu.":"Vote non enregistré : "+e)}
  };
  if(!jeton)return d;
@@ -481,15 +501,22 @@ function fiche(l){
   if(type.startsWith("Changement de nom")&&!ancien)return dire("Indiquez l’ancien nom.");
   enregistrer(faits,[...hist,{type,ancien,date,suppose:q(".hs").checked}]);
  };
+ let modifie=null;
+ d.querySelectorAll(".xm").forEach(b=>b.onclick=()=>{
+  modifie=+b.dataset.i;const x=faits[modifie], [A,M,J]=(x.date||"").split("-");
+  q(".ty").value=x.type;q(".st").value=x.avere?"1":x.niveau||"";q(".tx").value=x.texte;q(".so").value=x.source||"";q(".rep").value=x.reponse||"";
+  q(".da").value=A||"";q(".dm").value=+M||"";q(".dj").value=+J||"";q(".f").textContent="Enregistrer la modification";q(".ed").open=true;q(".ty").scrollIntoView?.();
+ });
  q(".f").onclick=()=>{
-  const texte=q(".tx").value.trim(), avere=!!q(".st").value, source=q(".so").value.trim();
+  const texte=q(".tx").value.trim(), avere=q(".st").value==="1", niveau=q(".st").value, source=q(".so").value.trim();
   if(texte&&avere&&!source)return dire("Indiquez la source d’un fait avéré.");
   const J=q(".dj").value, M=q(".dm").value, A=q(".da").value, deux=v=>v.padStart(2,"0");
   if((J&&!M)||(M&&!A))return dire("Pour la date : un jour demande le mois, un mois demande l’année.");
   if(A&&(A<1990||A>2100||(M&&(M<1||M>12))||(J&&(J<1||J>new Date(A,M,0).getDate()))))return dire("Cette date n’existe pas.");
   if(!texte&&(source||A||avere))return dire("Écrivez une description pour ajouter ce fait.");
   const date=A?[A,M&&deux(M),J&&deux(J)].filter(Boolean).join("-"):null;
-  enregistrer(texte?[...faits,{type:q(".ty").value,avere,date,texte,source}]:faits);
+  const fait={type:q(".ty").value,avere,niveau,date,texte,source,reponse:q(".rep").value.trim()};
+  enregistrer(!texte?faits:modifie===null?[...faits,fait]:faits.map((x,k)=>k===modifie?fait:x));
  };
  d.querySelectorAll(".x").forEach(x=>x.onclick=()=>{if(confirm("Retirer ce fait ?"))enregistrer(faits.filter((_,i)=>i!==+x.dataset.i))});
  return d;
@@ -626,32 +653,44 @@ function lister(){
  const tous=base.flatMap(l=>F(l).faits||[]);
  const quoi=GENRES[filtre]?.[1]||(filtre==="faits"?"lieux signalés":"lieux recensés");
  zones();
- $("chiffres").innerHTML=[[base.length,quoi],[base.filter(l=>F(l).surete===5&&!F(l).faits?.length).length,"SAFE"],[base.filter(l=>F(l).faits?.length).length,"signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"rumeurs"]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join("");
+ $("chiffres").innerHTML=[[base.length,quoi],[base.filter(l=>F(l).surete===5&&!F(l).faits?.length).length,"SAFE"],[base.filter(l=>F(l).faits?.length).length,"signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"non avérés"]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join("");
 }
 
+let vue="Faits", recus=[], avis=[];
+const famille=t=>/^Lieu|^Modification|^Changement/.test(t)?"Lieux":/^Proposition/.test(t)?"Propositions":/^Accès|^Complet/.test(t)?"Accès et concerts":"Faits";
 async function attente(){
- let s;
- try{s=await api("/rest/v1/signalements?select=*&order=cree.desc")}
- catch(e){$("modo").textContent="Lecture des signalements impossible : "+e;return}
- $("modo").innerHTML=`<b>Signalements à traiter (${s.length})</b> <button>Actualiser</button>`;
- $("modo").querySelector("button").onclick=attente;
- try{(await api("/rest/v1/votes?publie=eq.false&temoignage=neq.&select=*")).forEach(x=>{
-  const d=document.createElement("details"), l=lieux.find(l=>l.id===x.lieu);
-  d.innerHTML=`<summary>Témoignage : ${esc(l?.nom||x.lieu)} (${x.note}/5)</summary><p>${esc(x.temoignage)}</p><button>Publier</button> <button>Effacer le texte</button>`;
-  d.querySelectorAll("button").forEach((b,i)=>b.onclick=async()=>{await api("/rest/v1/votes?id=eq."+x.id,"PATCH",i?{temoignage:""}:{publie:true});await chargerVotes();attente()});
-  $("modo").append(d);
- })}catch(e){}
- s.forEach(x=>{
-  const d=document.createElement("details");
-  d.innerHTML=`<summary>${esc(x.nom)} : ${esc(x.type)}</summary><p style="white-space:pre-line">${esc(x.recit)}<br><i>${esc(x.contact)}</i></p><button>Voir le lieu</button> <button>Supprimer</button>`;
-  const [voir,suppr]=d.querySelectorAll("button");
-  voir.onclick=()=>{const l=lieux.find(l=>l.id===x.lieu);if(l)return aller(l);
-   const p=/Position : ([-\d.]+), ([-\d.]+)/.exec(x.recit);if(p){document.querySelector("aside").classList.remove("open");map.setView([+p[1],+p[2]],18)}};
-  suppr.onclick=async()=>{
-   if(!confirm("Supprimer définitivement ce signalement ?"))return;
-   await api("/rest/v1/signalements?id=eq."+x.id,"DELETE");attente();
-  };
-  $("modo").append(d);
+ try{
+  recus=await api("/rest/v1/signalements?select=*&order=cree.desc");
+  avis=await api("/rest/v1/votes?publie=eq.false&temoignage=neq.&select=*");
+ }catch(e){$("modo").textContent="Lecture des signalements impossible : "+e;return}
+ const n=recus.filter(x=>x.statut!=="Traité").length+avis.length;
+ $("modo").innerHTML=`<button class="go">📥 Signalements à traiter (${n})</button>`;
+ $("modo").firstChild.onclick=()=>{$("boite").showModal();attente()};
+ montrer();
+}
+function montrer(){
+ const liste=v=>v==="Témoignages"?avis:recus.filter(x=>v==="Traités"?x.statut==="Traité":x.statut!=="Traité"&&famille(x.type)===v);
+ $("bfiltres").innerHTML="";
+ ["Faits","Lieux","Accès et concerts","Propositions","Témoignages","Traités"].forEach(v=>{
+  const b=document.createElement("button");b.textContent=`${v} (${liste(v).length})`;b.className=v===vue?"on":"";
+  b.onclick=()=>{vue=v;montrer()};$("bfiltres").append(b);
+ });
+ $("bliste").innerHTML=liste(vue).length?"":"<p>Rien ici.</p>";
+ liste(vue).forEach(x=>{
+  const l=lieux.find(l=>l.id===x.lieu), t=vue==="Témoignages", d=document.createElement("article");d.className="sigcarte";
+  d.innerHTML=`<small>${jour(x.cree?.slice(0,10))}</small><h3>${esc(x.nom||l?.nom||x.lieu)}</h3><span class="tag rumeur">${esc(t?`Témoignage ${ressenti(x)} · ${x.note}/5`:x.type)}</span><p>${esc(t?x.temoignage:x.recit)}</p>${x.contact?`<p><b>Contact :</b> ${esc(x.contact)}</p>`:""}`;
+  const bouton=(nom,fn)=>{const b=document.createElement("button");b.textContent=nom;b.onclick=async()=>{try{await fn()}catch(e){alert("Échec : "+e)}};d.append(b," ")};
+  const maj=async(table,methode,corps)=>{await api(`/rest/v1/${table}?id=eq.${x.id}`,methode,corps);if(table==="votes")await chargerVotes();await attente()};
+  const p=/Position : ([-\d.]+), ([-\d.]+)/.exec(x.recit);
+  if(l||p)bouton("Voir le lieu",()=>{$("boite").close();if(l){l.m.addTo(map);aller(l)}else map.setView([+p[1],+p[2]],18)});
+  if(t){bouton("✓ Publier",()=>maj("votes","PATCH",{publie:true}));bouton("Effacer le texte",()=>maj("votes","PATCH",{temoignage:""}))}
+  else{
+   if(x.statut!=="En cours"&&x.statut!=="Traité")bouton("Prendre en charge",()=>maj("signalements","PATCH",{statut:"En cours"}));
+   if(x.statut==="En cours")d.querySelector("h3").append(" · en cours");
+   if(x.statut!=="Traité")bouton("✓ Traité",()=>maj("signalements","PATCH",{statut:"Traité"}));
+   bouton("Supprimer",()=>confirm("Supprimer définitivement ?")&&maj("signalements","DELETE"));
+  }
+  $("bliste").append(d);
  });
 }
 
@@ -684,7 +723,7 @@ $("cform").onsubmit=async ev=>{
 };
 $("sortir").onclick=async()=>{
  try{await api("/auth/v1/logout?scope=local","POST")}catch(e){}
- jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";map.closePopup();interface_();dlg.close();
+ jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";recus=[];avis=[];$("bliste").innerHTML="";map.closePopup();interface_();dlg.close();
 };
 const dire2=t=>$("em").textContent=t;
 let genreAg="", evModif=null;
@@ -795,7 +834,16 @@ document.querySelectorAll("#filtres button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("#filtres button").forEach(x=>x.classList.toggle("on",x===b));
  lister();
 });
-$("signaler").onclick=()=>{document.querySelector("aside").classList.add("open");$("q").placeholder="Quel lieu voulez-vous signaler ?";$("q").focus()};
+$("signaler").onclick=()=>{$("choix").hidden=false;$("trouver").hidden=true;$("sq").value="";$("sr").innerHTML="";$("guide").showModal()};
+$("g1").onclick=()=>{$("choix").hidden=true;$("trouver").hidden=false;$("sq").focus()};
+$("g2").onclick=()=>{$("guide").close();ouvrirLieu(null)};
+$("sq").oninput=()=>{
+ const t=$("sq").value.trim().toLowerCase();$("sr").innerHTML="";if(t.length<2)return;
+ lieux.filter(l=>l.nom.toLowerCase().includes(t)).slice(0,8).forEach(l=>{
+  const b=document.createElement("button");b.textContent=`${l.nom} · ${ville(l.pos)}`;
+  b.onclick=()=>{aSignaler=l.id;$("guide").close();l.m.addTo(map);aller(l)};$("sr").append(b);
+ });
+};
 $("toggle").onclick=()=>document.querySelector("aside").classList.toggle("open");
 </script>
 </body>
