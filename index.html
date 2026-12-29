@@ -221,6 +221,13 @@ html,body{overscroll-behavior:none}
 .menu summary::-webkit-details-marker{display:none}.menu summary:hover,.menu[open] summary{background:#e4e6ec}
 .menu>div{position:absolute;right:0;top:34px;z-index:5;background:#fff;border-radius:12px;box-shadow:0 8px 24px #0003;padding:4px;width:190px}
 .menu button{display:block;width:100%;text-align:left;border:0;border-radius:8px;font-size:13px;padding:8px 10px}.menu button:hover{background:#f1f2f5}
+.vedette{display:flex;align-items:center;justify-content:center;width:42px;height:42px;font-size:26px;color:#14161c;background:var(--j);border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #f4c20d66,0 3px 10px #0007}
+.selec{background:#fff4c7;border-radius:10px;padding:6px 10px;margin:6px 0;font-weight:600}
+.artiste.une,#evs .fait[data-une]{box-shadow:0 0 0 2px var(--j)}
+#unel{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px}
+#unel button{flex:none;width:170px;text-align:left;border-radius:16px;padding:8px;background:#fff8d9;border-color:#f4c20d}
+#unel img,#unel i{display:flex;align-items:center;justify-content:center;width:100%;height:96px;object-fit:cover;border-radius:10px;background:var(--n);color:var(--j);font-style:normal;font-size:34px}
+#unel em{display:block;font-style:normal;font-size:11px;font-weight:900;margin-top:6px}#unel b{display:block;text-transform:uppercase}#unel small{display:block;color:var(--g)}
 </style>
 </head>
 <body>
@@ -257,7 +264,7 @@ html,body{overscroll-behavior:none}
  <label>Heure<input name="heure" type="time"></label><label>Lieu<input name="adresse" maxlength="200"></label>
  <label>Détails<textarea name="details" maxlength="800"></textarea></label>
  <button type="button" id="epos">📍 Placer sur la carte</button> <small id="ecoord">position non choisie</small>
- <button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p><div class="onglets" id="ag"><button data-g="" class="on">Tout</button><button data-g="Manifestation">Manifs</button><button data-g="Événement">Événements</button><button data-g="Programmation">Spectacles / concerts</button></div><label><input type="checkbox" id="passes" style="width:auto"> Voir les passés</label><div id="evs"></div></dialog>
+ <button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p><div class="onglets" id="ag"><button data-g="" class="on">Tout</button><button data-g="Manifestation">Manifs</button><button data-g="Événement">Événements</button><button data-g="Programmation">Spectacles / concerts</button><button data-g="une">★ Sélection</button></div><label><input type="checkbox" id="passes" style="width:auto"> Voir les passés</label><div id="une"><h4>★ Notre sélection</h4><div id="unel"></div></div><div id="evs"></div></dialog>
 <dialog id="infos"><button class="x2">✕</button><h2>Aide & secours</h2><button id="aedit" hidden>Modifier cette fiche</button><div id="aform" hidden><small>Une ligne commençant par ## devient un titre.</small><textarea id="atxt" rows="16"></textarea><button id="asave" class="go">Enregistrer</button></div><div id="atexte">
  <h4>Urgences</h4><p>Police 17 · SAMU 15 · Pompiers 18 · Europe 112 · par SMS 114</p>
  <h4>Écoute et droits</h4><p>Violences Femmes Info : 3919<br>Viols Femmes Informations : 0 800 05 95 95<br>France Victimes : 116 006<br>SOS homophobie : 01 48 06 42 41<br>Discriminations, Défenseur des droits : 39 28</p>
@@ -396,7 +403,7 @@ function afficher(){
  const choisis=lieux.filter(l=>l.ok), peu=choisis.length<=300, pres=map.getZoom()>=16, cadre=pres&&map.getBounds().pad(.2);
  lieux.forEach(l=>{
   const f=fiches[l.id]||{};
-  const important=l.cat==="festival"||f.faits?.length||f.surete;
+  const important=choix_(f).length||l.cat==="festival"||f.faits?.length||f.surete;
   const voir=l.m.isPopupOpen?.()||l.ok&&(peu||important||pres&&cadre.contains(l.pos));
   if(voir)l.m.addTo(map);else l.m.remove();
  });
@@ -462,6 +469,37 @@ function proposerProg(l){
   }catch(e){$("am").textContent="Envoi impossible : "+e}
  };
 }
+const choix_=f=>(f.infos?.prog||[]).filter(p=>p.une&&p.date>=aujourdhui()).sort((a,b)=>a.date.localeCompare(b.date));
+function vitrine(){
+ const t=lieux.flatMap(l=>choix_(fiches[l.id]||{}).map(p=>({l,p}))).sort((a,b)=>a.p.date.localeCompare(b.p.date));
+ $("une").hidden=!t.length||$("passes").checked;$("unel").innerHTML="";
+ t.forEach(({l,p})=>{
+  const b=document.createElement("button");
+  b.innerHTML=`${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="">`:"<i>★</i>"}<em>${dans(p.date)}</em><b>${esc(p.titre)}</b><small>${jour(p.date)} · ${esc(l.nom)}, ${esc(ville(l.pos))}</small>`;
+  b.onclick=()=>{$("agenda").close();culture(l)};$("unel").append(b);
+ });
+}
+function suivi(){
+ const age=f=>f.infos?.verif?Math.round((Date.parse(aujourdhui())-Date.parse(f.infos.verif))/864e5):999;
+ const t=lieux.filter(l=>{const i=fiches[l.id]?.infos||{};return i.suivi!==false&&(grand(l)||i.prog?.length)}).map(l=>{const f=fiches[l.id]||{};return {l,f,age:age(f),du:age(f)>=(l.cat==="festival"?30:14)}}).sort((a,b)=>b.age-a.age||a.l.nom.localeCompare(b.l.nom));
+ mini(`<h2>Suivi des programmations</h2><p>${t.filter(x=>x.du).length} lieu(x) à vérifier sur ${t.length}. Rappel après 14 jours, 30 pour les festivals.</p><div id="sv"></div>`);
+ t.forEach(({l,f,age,du})=>{
+  const d=document.createElement("article"), i=f.infos||{}, n=(i.prog||[]).filter(p=>p.date>=aujourdhui()).length;
+  d.className="sigcarte";
+  d.innerHTML=`<b>${du?"🔴":"🟢"} ${esc(l.nom)}</b><small> · ${esc(ville(l.pos))}</small><p>${age===999?"Jamais vérifié":`Vérifié le ${jour(i.verif)}`} · ${n} à venir</p>`;
+  const bouton=(t,fn)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;d.append(b," ")};
+  const sauver=async plus=>{
+   const infos={...i,...plus};
+   try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();suivi()}catch(e){alert("Échec : "+e)}
+  };
+  if(/^https?:\/\//.test(i.site))bouton("Site web ↗",()=>open(i.site,"_blank","noopener"));
+  else bouton("Chercher ↗",()=>open("https://duckduckgo.com/?q="+encodeURIComponent(`${l.nom} ${ville(l.pos)} programmation`),"_blank","noopener"));
+  bouton("Programme",()=>{$("mini").close();culture(l)});
+  bouton("✓ Vérifié",()=>sauver({verif:aujourdhui()}));
+  bouton("Ne plus suivre",()=>confirm("Retirer ce lieu du suivi ?")&&sauver({suivi:false}));
+  $("sv").append(d);
+ });
+}
 async function reduire(f){
  const i=await createImageBitmap(f), c=document.createElement("canvas"), k=Math.min(1,240/Math.max(i.width,i.height));
  c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);
@@ -474,7 +512,7 @@ function culture(l,scene){
  c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p>${l.cat==="festival"?festinfo(f,true):""}
  ${jeton&&l.cat==="festival"?`<details><summary>Dates, site web et style</summary><div class="date"><label>Début<input id="fdu" type="date" value="${i.dates?.du||""}"></label><label>Fin<input id="fau" type="date" value="${i.dates?.au||""}"></label></div><label>Site web (https://…)<input id="fsite" type="url" value="${esc(i.site)}"></label><label>Style<input id="fsty" list="styles" maxlength="60" value="${esc(i.style)}"></label><button id="fok" class="go">Enregistrer</button></details>`:""}
  ${sc.length?`<div class="puces"><button data-sc="" class="${scene?"":"on"}">Toutes les scènes</button>${sc.map((s,k)=>`<button data-sc="${k}" class="${s.nom===scene?"on":""}">🎤 ${esc(s.nom)}</button>`).join("")}</div>`:""}
- ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b>${mentions(p.titre)}<small>${esc(p.heure||"Heure à préciser")}${p.fin?" – "+esc(p.fin):""}${p.style?` <span class="tag style">${esc(p.style)}</span>`:""}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':""}</div><details class="menu"><summary aria-label="Options">⋯</summary><div>${p.complet?"":`<button data-complet="${k}">Signaler complet</button>`}<button data-abus="${k}">Signaler l’artiste</button>${jeton?`<button data-mention="${k}">Étiquettes artiste</button>`:""}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></details></article>`).join("")||"<p>Programme non renseigné.</p>"}
+ ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste ${p.une?"une":""}">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b>${mentions(p.titre)}<small>${esc(p.heure||"Heure à préciser")}${p.fin?" – "+esc(p.fin):""}${p.style?` <span class="tag style">${esc(p.style)}</span>`:""}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':""}</div><details class="menu"><summary aria-label="Options">⋯</summary><div>${p.complet?"":`<button data-complet="${k}">Signaler complet</button>`}<button data-abus="${k}">Signaler l’artiste</button>${jeton?`<button data-une="${k}">${p.une?"Retirer de la sélection":"★ Mettre en avant"}</button><button data-mention="${k}">Étiquettes artiste</button>`:""}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></details></article>`).join("")||"<p>Programme non renseigné.</p>"}
  <p><button class="lien" id="uprop">→ Proposer une programmation</button></p>
  ${jeton?`<details id="uf"><summary>Ajouter au programme</summary><label>Artiste ou titre<input id="ut"></label><div class="date"><label>Date<input id="ud" type="date"></label><label>Début<input id="uh" type="time"></label><label>Fin<input id="ufin" type="time"></label><label>Scène<select id="us"><option value="">Aucune</option>${[...new Set([...sc.map(s=>s.nom),...tout.map(p=>p.scene).filter(Boolean)])].map(n=>`<option>${esc(n)}</option>`).join("")}</select></label></div><label>Style<input id="ust" list="styles" maxlength="60" placeholder="rock, humour…"></label><label>Photo (fichier, facultative)<input id="up" type="file" accept="image/*"></label><button id="uadd" class="go">Enregistrer</button></details>`:""}
  <div ${grand(l)?"":"hidden"}><h4>Inclusivité et accès</h4><div class="tuiles">${CRIT.map((n,k)=>`<div class="${crit[n]||""}"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","?"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✓ Oui":crit[n]==="non"?"✕ Non":"?"}</b>`}</div>`).join("")}</div>
@@ -486,6 +524,7 @@ function culture(l,scene){
  const dire=t=>$("um").textContent=t, sur=(q,fn)=>c.querySelectorAll(q).forEach(e=>e.onclick=()=>fn(e.dataset));
  const sauver=async infos=>{try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();culture(l)}catch(e){dire("Échec : "+e)}};
  const envoyer=async(type,recit)=>{try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type,recit});dire("Envoyé aux modérateurs, merci.")}catch(e){dire("Envoi impossible : "+e)}$("um").scrollIntoView?.({block:"nearest"})};
+ sur("[data-une]",d=>sauver({...i,prog:tout.map(p=>p===prog[d.une]?{...p,une:!p.une}:p)}));
  sur("[data-abus]",d=>signalerArtiste(l,prog[d.abus]));
  sur("[data-mention]",d=>editerArtiste(prog[d.mention].titre,()=>culture(l)));
  $("uprop").onclick=()=>proposerProg(l);
@@ -552,7 +591,7 @@ function fiche(l){
  const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
  const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
  const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${x.reponse?`<p><b>Réponse de l’établissement :</b> ${esc(x.reponse)}</p>`:""}${jeton?`<button class="xm" data-i="${faits.indexOf(x)}">Modifier</button> `:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
- d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}<h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}${l.cat==="festival"?festinfo(f,true):""}<div class="ic">${verts(f)}${logos(faits)}</div>${acces(f)}
+ d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}<h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}${l.cat==="festival"?festinfo(f,true):""}${choix_(f).map(p=>`<p class="selec">★ ${esc(p.titre)} · ${jour(p.date)}</p>`).join("")}<div class="ic">${verts(f)}${logos(faits)}</div>${acces(f)}
  ${programmable(l)?`<button class="cu go">🎟️ ${grand(l)?"Programme, accès et safe zones":"Programmation"}</button>${compte(f)}`:""}
  ${l.cat==="guinguette"?`<p><b>${ouverture(f)}</b></p>${jeton?`<label>Ouverte du<input class="o1" type="date" value="${f.infos?.ouverture?.du||""}"></label><label>au<input class="o2" type="date" value="${f.infos?.ouverture?.au||""}"></label><button class="ob go">Enregistrer les dates</button>`:""}`:""}
  ${jeton?`<label>Sous-catégorie<select class="sc"><option value="">Aucune</option>${[...new Set([...(SOUS[l.cat]||[]),...lieux.filter(x=>x.cat===l.cat).map(sousDe).filter(Boolean)])].sort().map(s=>`<option ${s===sousDe(l)?"selected":""}>${esc(s)}</option>`).join("")}</select></label><label>Ou nouvelle sous-catégorie<input class="sc2" maxlength="40"></label><button class="scb">Enregistrer la sous-catégorie</button>`:""}
@@ -703,6 +742,7 @@ function ville([y,x]){
 const criteres=f=>Object.entries(f.infos?.criteres||{}).filter(x=>x[1]).map(([n,v])=>`<span class="tag ${v==="oui"?"atout":"refus"}">${v==="oui"?"✓":"✕"} ${esc(n)}</span>`).join("");
 const COUL=["#7b2d8e","#8b0a1a","#e02424","#f2c200","#6cc070","#0b5d2a"];
 function icone(f,cat){
+ if(choix_(f).length)return L.divIcon({html:'<span class="vedette">★</span>',className:"ico",iconSize:[46,46],iconAnchor:[23,23]});
  if(cat==="festival")return L.divIcon({html:'<span class="fest">🎪</span>',className:"ico",iconSize:[44,44],iconAnchor:[22,22]});
  const n=(f.faits||[]).length, s=f.surete||0;
  const html=s===5&&!n?'<span class="etoile">S</span>':`<span class="mk" style="background:${s?COUL[s]:n?COUL[0]:"#9a9fab"};width:${s||n?18:12}px;height:${s||n?18:12}px"></span>`;
@@ -847,6 +887,7 @@ async function attente(){
  try{v=(await api("/rest/v1/evenements?select=id&valide=is.false&jour=gte."+aujourdhui())).length}catch(e){}
  $("bagenda").textContent=v?`Agenda · ${v} à valider`:"Agenda";$("bagenda").classList.toggle("alerter",!!v);
  $("login").textContent=n+v?`Modérateur ✓ (${n+v})`:"Modérateur ✓";
+ const s=document.createElement("button");s.className="go";s.textContent="🗓️ Suivi des programmations";s.onclick=suivi;$("modo").append(s);
  if(v){const b=document.createElement("button");b.className="go alerter";b.textContent=`📣 Manifs / événements à valider (${v})`;b.onclick=()=>$("bagenda").click();$("modo").append(b)}
 }
 setInterval(()=>jeton&&attente(),120000);
@@ -923,14 +964,14 @@ function trier(){
  t.sort((a,b)=>(passes?-1:1)*a.dataset.quand.localeCompare(b.dataset.quand)).forEach(a=>{
   const vieux=a.dataset.quand.slice(0,10)<aujourdhui();
   a.classList.toggle("passe",vieux);
-  a.hidden=vieux!==passes||(!!genreAg&&a.dataset.g!==genreAg);$("evs").append(a)});
+  a.hidden=vieux!==passes||(!!genreAg&&(genreAg==="une"?!a.dataset.une:a.dataset.g!==genreAg));$("evs").append(a)});
  $("evs").querySelectorAll(".jourag").forEach(x=>x.remove());
  let prec="";t.filter(a=>!a.hidden).forEach(a=>{const d=a.dataset.quand.slice(0,10);if(d!==prec&&/^\d{4}-/.test(d)){prec=d;a.insertAdjacentHTML("beforebegin",`<h4 class="jourag">${long(d)} <span>${dans(d)}</span></h4>`)}});
  $("vide").hidden=t.some(a=>!a.hidden);$("vide").textContent=passes?"Aucun élément passé.":"Rien d’annoncé pour l’instant.";
 }
 function programmes(){
  lieux.forEach(l=>(fiches[l.id]?.infos?.prog||[]).forEach(p=>{
-  const d=document.createElement("article");d.className="fait";d.dataset.g="Programmation";d.dataset.quand=p.date+(p.heure||"");
+  const d=document.createElement("article");d.className="fait";d.dataset.g="Programmation";if(p.une)d.dataset.une=1;d.dataset.quand=p.date+(p.heure||"");
   d.innerHTML=`<span class="etiq">Spectacle / concert${p.style?" · "+esc(p.style):""}</span><b>${esc(p.titre)}</b>${mentions(p.titre)}<small>🕒 ${esc(p.heure||"Heure à préciser")}${p.fin?" – "+esc(p.fin):""}</small><small>📍 ${esc([l.nom,p.scene,ville(l.pos)].filter(Boolean).join(", "))}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
   d.querySelector("button").onclick=()=>{$("agenda").close();culture(l)};
   $("evs").append(d);
@@ -963,12 +1004,12 @@ async function agenda(){
    $("evs").append(d);
   });
  }catch(e){$("evs").innerHTML='<p id="vide" hidden></p><p>Manifs et événements indisponibles.</p>'}
- programmes();trier();
+ programmes();trier();vitrine();
 }
 document.querySelectorAll("#ag button").forEach(b=>b.onclick=()=>{
  genreAg=b.dataset.g;document.querySelectorAll("#ag button").forEach(x=>x.classList.toggle("on",x===b));trier();
 });
-$("passes").onchange=trier;
+$("passes").onchange=()=>{trier();vitrine()};
 $("epos").onclick=()=>placer("agenda",p=>{posEv=p;$("ecoord").textContent="position choisie ✓"});
 $("eform").elements.genre.onchange=e=>$("lsty").hidden=e.target.value==="Manifestation";
 $("bagenda").onclick=()=>{majStyles();$("lsty").hidden=$("eform").elements.genre.value==="Manifestation";dire2("");$("agenda").showModal();agenda()};
