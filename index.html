@@ -186,13 +186,24 @@ aside h1{font-size:24px}
 #q:focus,#tri:focus{outline:2px solid var(--j);background:#fff}
 #tri{font-weight:600}
 #ajout{border:2px dashed #b9bdc9;background:none;border-radius:14px;padding:11px;font-weight:600}#ajout:hover{border-color:var(--n);background:#fff8d9}
-#evs .fait{border:0;border-left:8px solid;border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px #0000001a}
-#evs .fait b{display:block;font-size:16px;margin:3px 0}#evs .fait small{color:#3d414d}
-#evs .fait[data-g="Manifestation"]{background:#ffe45c;border-color:#d9a400}
-#evs .fait[data-g="Événement"]{background:#eadcfb;border-color:#7b2d8e}
-#evs .fait[data-g="Programmation"]{background:#d4f1ee;border-color:#0b7d75}
+#evs .fait{--c:#8a8f9c;background:#fff;border:1px solid #ebecf0;border-radius:14px;padding:12px 14px 12px 18px;margin-bottom:8px;position:relative}
+#evs .fait::before{content:"";position:absolute;left:7px;top:12px;bottom:12px;width:4px;border-radius:4px;background:var(--c)}
+#evs .fait[data-g="Manifestation"]{--c:#f2c200;background:#fffbea}
+#evs .fait[data-g="Événement"]{--c:#a78bda;background:#f8f5fd}
+#evs .fait[data-g="Programmation"]{--c:#5bbdb3;background:#f2fbfa}
+#evs .etiq{display:block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--g)}
+#evs .fait b{display:block;font-size:15px;margin:2px 0 4px}#evs .fait small{display:block;color:#4a4f5c;font-size:12.5px}
+#evs .fait p{margin:6px 0 0;color:var(--g);font-size:13px}
+#evs .fait>button{font-size:12px;margin:8px 4px 0 0;padding:3px 10px;background:#fff}
 #ag [data-g="Manifestation"]{background:#ffe45c}#ag [data-g="Événement"]{background:#eadcfb}#ag [data-g="Programmation"]{background:#d4f1ee}
 #ag .on{outline:2px solid var(--n);color:var(--n)}
+#prop{background:none;padding:0;margin:4px 0 14px}
+#prop summary{display:flex;align-items:center;gap:12px;background:var(--n);color:#fff;border-radius:16px;padding:12px 14px;text-align:left;font-weight:600;font-size:14px;box-shadow:0 6px 16px #14161c33;cursor:pointer}
+#prop summary::-webkit-details-marker{display:none}
+#prop summary i{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:50%;background:var(--j);font-style:normal;font-size:18px}
+#prop summary span{flex:1}#prop summary em{font-style:normal;font-size:24px;color:var(--j);transition:transform .2s}
+#prop[open] summary em{transform:rotate(90deg)}
+#prop form{padding:4px 4px 0}
 </style>
 </head>
 <body>
@@ -223,7 +234,7 @@ aside h1{font-size:24px}
  <button type="button" id="lsuppr" class="go">Supprimer ce lieu</button>
  <button type="button" id="lfermer" class="go">Annuler</button>
  <p id="lm" role="status"></p></form></dialog>
-<dialog id="agenda"><button class="x2">✕</button><h2>Agenda</h2><details id="prop"><summary>📣 Proposer un appel à la manif ou un événement</summary><form id="eform">
+<dialog id="agenda"><button class="x2">✕</button><h2>Agenda</h2><details id="prop"><summary><i>📣</i><span>Proposer un appel à la manif ou un événement</span><em>›</em></summary><form id="eform">
  <label>Type<select name="genre"><option value="Manifestation">Appel à la manifestation</option><option>Événement</option></select></label>
  <label>Titre<input name="titre" required maxlength="120"></label><label id="lsty">Style<input name="style" list="styles" maxlength="60" placeholder="rock, humour…"></label><label>Date<input name="jour" type="date" required></label>
  <label>Heure<input name="heure" type="time"></label><label>Lieu<input name="adresse" maxlength="200"></label>
@@ -357,7 +368,7 @@ async function reperer(){
  });
  reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>{
   const d=new Date(e.jour+"T12:00");
-  return `<article class="evc ${e.genre==="Événement"?"fete":""}"><header><div class="cal"><b>${d.getDate()}</b>${d.toLocaleDateString("fr-FR",{month:"short"})}</div><div><small>${e.genre==="Événement"?"🎉 Événement":"📢 Manifestation"}${e.style?" · "+esc(e.style):""}</small><h3>${esc(e.titre)}</h3></div></header><span class="jj">${dans(e.jour)}</span><p>🕒 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p>${e.adresse?`<p>📍 ${esc(e.adresse)}</p>`:""}${e.details?`<p class="det">${esc(e.details)}</p>`:""}</article>`}).join(""),{maxWidth:320,minWidth:260,maxHeight:380}).addTo(map));
+  return `<article class="evc ${e.genre==="Événement"?"fete":""}"><header><div class="cal"><b>${d.getDate()}</b>${d.toLocaleDateString("fr-FR",{month:"short"})}</div><div><small>${e.genre==="Événement"?"🎉 Événement":"📢 Manifestation"}${e.style?" · "+esc(e.style):""}</small><h3>${esc(e.titre)}</h3></div></header><span class="jj">${dans(e.jour)}</span><p>🕒 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p><p>📍 ${esc([e.adresse,ville([e.lat,e.lon])].filter((x,i,t)=>x&&(!i||!String(t[0]).includes(x))).join(", "))}</p>${e.details?`<p class="det">${esc(e.details)}</p>`:""}</article>`}).join(""),{maxWidth:320,minWidth:260,maxHeight:380}).addTo(map));
 }
 function placer(dialogue,suite){
  $(dialogue).close();document.querySelector("aside").classList.remove("open");
@@ -839,7 +850,7 @@ function trier(){
 function programmes(){
  lieux.forEach(l=>(fiches[l.id]?.infos?.prog||[]).forEach(p=>{
   const d=document.createElement("article");d.className="fait";d.dataset.g="Programmation";d.dataset.quand=p.date+(p.heure||"");
-  d.innerHTML=`<small>Programmation</small><b>${esc(p.titre)}</b><small>${jour(p.date)}${p.heure?" à "+esc(p.heure):""}${p.fin?" – "+esc(p.fin):""} · ${esc(l.nom)}${p.style?" · "+esc(p.style):""}${p.scene?" · Scène : "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
+  d.innerHTML=`<span class="etiq">Spectacle / concert${p.style?" · "+esc(p.style):""}</span><b>${esc(p.titre)}</b><small>🕒 ${esc(p.heure||"Heure à préciser")}${p.fin?" – "+esc(p.fin):""}</small><small>📍 ${esc([l.nom,p.scene,ville(l.pos)].filter(Boolean).join(", "))}</small>${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
   d.querySelector("button").onclick=()=>{$("agenda").close();culture(l)};
   $("evs").append(d);
  }));
@@ -851,7 +862,8 @@ async function agenda(){
   $("evs").innerHTML='<p id="vide">Rien d’annoncé pour l’instant.</p>';
   ev.forEach(e=>{
    const d=document.createElement("article");d.className="fait";d.dataset.g=e.genre;d.dataset.quand=e.jour+(e.heure||"");
-   d.innerHTML=`<small>${esc(e.genre)}${e.style&&e.genre!=="Manifestation"?" · "+esc(e.style):""}${e.valide?"":" · à valider"}</small><b>${esc(e.titre)}</b><small>${jour(e.jour)} ${esc(e.heure)} · ${esc(e.adresse)}</small><p>${esc(e.details)}</p>${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
+   const v=e.lat?ville([e.lat,e.lon]):"", lieu=[e.adresse,v&&!String(e.adresse).includes(v)?v:""].filter(Boolean).join(", ");
+   d.innerHTML=`<span class="etiq">${esc(e.genre)}${e.style&&e.genre!=="Manifestation"?" · "+esc(e.style):""}${e.valide?"":" · à valider"}</span><b>${esc(e.titre)}</b><small>🕒 ${esc(e.heure||"Heure à préciser")}</small><small>📍 ${esc(lieu||"Lieu à préciser")}</small>${e.details?`<p>${esc(e.details)}</p>`:""}${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
    if(e.participants){const n=document.createElement("small");n.textContent="Participation : "+e.participants;d.append(n)}
    if(jeton&&e.valide&&e.jour<=aujourdhui()){
     const s=document.createElement("label");s.innerHTML=`Participants (chiffre et source)<input maxlength="200" value="${esc(e.participants)}"><button type="button">Enregistrer</button>`;
