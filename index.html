@@ -196,7 +196,7 @@ aside h1{font-size:24px}
 #evs .fait p{margin:6px 0 0;color:var(--g);font-size:13px}
 #evs .fait>button{font-size:12px;margin:8px 4px 0 0;padding:3px 10px;background:#fff}
 #ag [data-g="Manifestation"]{background:#ffe45c}#ag [data-g="Événement"]{background:#eadcfb}#ag [data-g="Programmation"]{background:#d4f1ee}
-#ag .on{outline:2px solid var(--n);color:var(--n)}
+#ag button.on{background:transparent;color:var(--n);outline:2px solid var(--n);font-weight:900}
 #prop{background:none;padding:0;margin:4px 0 14px}
 #prop summary{display:flex;align-items:center;gap:12px;background:var(--n);color:#fff;border-radius:16px;padding:12px 14px;text-align:left;font-weight:600;font-size:14px;box-shadow:0 6px 16px #14161c33;cursor:pointer}
 #prop summary::-webkit-details-marker{display:none}
@@ -204,6 +204,14 @@ aside h1{font-size:24px}
 #prop summary span{flex:1}#prop summary em{font-style:normal;font-size:24px;color:var(--j);transition:transform .2s}
 #prop[open] summary em{transform:rotate(90deg)}
 #prop form{padding:4px 4px 0}
+html,body{overscroll-behavior:none}
+@media(max-width:700px){
+ aside{overscroll-behavior:contain}
+ .leaflet-popup-content{margin:12px;font-size:12.5px}
+ .p{max-height:42dvh}.p h3{font-size:16px;margin-bottom:8px}.p summary{padding:7px}
+ .scores{gap:4px}.scores div{padding:6px;font-size:10px}.scores b{font-size:16px}
+ .evc{min-width:0}.evc h3{font-size:14px}.cal b{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -368,7 +376,7 @@ async function reperer(){
  });
  reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>{
   const d=new Date(e.jour+"T12:00");
-  return `<article class="evc ${e.genre==="Événement"?"fete":""}"><header><div class="cal"><b>${d.getDate()}</b>${d.toLocaleDateString("fr-FR",{month:"short"})}</div><div><small>${e.genre==="Événement"?"🎉 Événement":"📢 Manifestation"}${e.style?" · "+esc(e.style):""}</small><h3>${esc(e.titre)}</h3></div></header><span class="jj">${dans(e.jour)}</span><p>🕒 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p><p>📍 ${esc([e.adresse,ville([e.lat,e.lon])].filter((x,i,t)=>x&&(!i||!String(t[0]).includes(x))).join(", "))}</p>${e.details?`<p class="det">${esc(e.details)}</p>`:""}</article>`}).join(""),{maxWidth:320,minWidth:260,maxHeight:380}).addTo(map));
+  return `<article class="evc ${e.genre==="Événement"?"fete":""}"><header><div class="cal"><b>${d.getDate()}</b>${d.toLocaleDateString("fr-FR",{month:"short"})}</div><div><small>${e.genre==="Événement"?"🎉 Événement":"📢 Manifestation"}${e.style?" · "+esc(e.style):""}</small><h3>${esc(e.titre)}</h3></div></header><span class="jj">${dans(e.jour)}</span><p>🕒 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p><p>📍 ${esc([e.adresse,ville([e.lat,e.lon])].filter((x,i,t)=>x&&(!i||!String(t[0]).includes(x))).join(", "))}</p>${e.details?`<p class="det">${esc(e.details)}</p>`:""}</article>`}).join(""),{maxWidth:innerWidth<=700?240:320,minWidth:innerWidth<=700?220:260,maxHeight:innerWidth<=700?260:380}).addTo(map));
 }
 function placer(dialogue,suite){
  $(dialogue).close();document.querySelector("aside").classList.remove("open");
@@ -385,12 +393,12 @@ function afficher(){
 }
 function zones(){
  marques.forEach(m=>m.remove());marques=[];
- if(map.getZoom()<16||filtre&&filtre!=="festival")return;
+ if(map.getZoom()<16||filtre&&filtre!=="festival"&&filtre!=="culture")return;
  lieux.forEach(l=>{
   const i=fiches[l.id]?.infos||{};
   const poser=(z,html)=>marques.push(L.marker([z.lat,z.lon],{title:z.nom,icon:L.divIcon({html,className:"ico",iconSize:[110,24]})}).addTo(map));
   (i.zones||[]).forEach(z=>poser(z,'<span class="zone">SAFE ZONE</span>'));
-  (i.scenes||[]).forEach(z=>{poser(z,`<span class="zone scene">🎤 ${esc(z.nom)}</span>`);marques.at(-1).on?.("click",()=>culture(l,z.nom))});
+  (i.scenes||[]).filter(z=>z.lat).forEach(z=>{poser(z,`<span class="zone scene">🎤 ${esc(z.nom)}</span>`);marques.at(-1).on?.("click",()=>culture(l,z.nom))});
  });
 }
 const dans=d=>{const n=Math.round((Date.parse(d)-Date.parse(aujourdhui()))/864e5);return n<0?"Passé":n===0?"Aujourd’hui":n===1?"Demain":"J-"+n};
@@ -413,11 +421,11 @@ function culture(l,scene){
  ${jeton&&l.cat==="festival"?`<details><summary>Dates, site web et style</summary><div class="date"><label>Début<input id="fdu" type="date" value="${i.dates?.du||""}"></label><label>Fin<input id="fau" type="date" value="${i.dates?.au||""}"></label></div><label>Site web (https://…)<input id="fsite" type="url" value="${esc(i.site)}"></label><label>Style<input id="fsty" list="styles" maxlength="60" value="${esc(i.style)}"></label><button id="fok" class="go">Enregistrer</button></details>`:""}
  ${sc.length?`<div class="puces"><button data-sc="" class="${scene?"":"on"}">Toutes les scènes</button>${sc.map((s,k)=>`<button data-sc="${k}" class="${s.nom===scene?"on":""}">🎤 ${esc(s.nom)}</button>`).join("")}</div>`:""}
  ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b><small>${esc(p.heure||"Heure à préciser")}${p.fin?" – "+esc(p.fin):""}${p.style?` <span class="tag style">${esc(p.style)}</span>`:""}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':`<button data-complet="${k}">Signaler complet</button>`}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></article>`).join("")||"<p>Programme non renseigné.</p>"}
- ${jeton?`<details id="uf"><summary>Ajouter au programme</summary><label>Artiste ou titre<input id="ut"></label><div class="date"><label>Date<input id="ud" type="date"></label><label>Début<input id="uh" type="time"></label><label>Fin<input id="ufin" type="time"></label><label>Scène<input id="us" list="scenes"></label></div><datalist id="scenes">${sc.map(s=>`<option value="${esc(s.nom)}">`).join("")}</datalist><label>Style<input id="ust" list="styles" maxlength="60" placeholder="rock, humour…"></label><label>Photo (fichier, facultative)<input id="up" type="file" accept="image/*"></label><button id="uadd" class="go">Enregistrer</button></details>`:""}
+ ${jeton?`<details id="uf"><summary>Ajouter au programme</summary><label>Artiste ou titre<input id="ut"></label><div class="date"><label>Date<input id="ud" type="date"></label><label>Début<input id="uh" type="time"></label><label>Fin<input id="ufin" type="time"></label><label>Scène<select id="us"><option value="">Aucune</option>${[...new Set([...sc.map(s=>s.nom),...tout.map(p=>p.scene).filter(Boolean)])].map(n=>`<option>${esc(n)}</option>`).join("")}</select></label></div><label>Style<input id="ust" list="styles" maxlength="60" placeholder="rock, humour…"></label><label>Photo (fichier, facultative)<input id="up" type="file" accept="image/*"></label><button id="uadd" class="go">Enregistrer</button></details>`:""}
  <h4>Inclusivité et accès</h4><div class="tuiles">${CRIT.map((n,k)=>`<div class="${crit[n]||""}"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","?"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✓ Oui":crit[n]==="non"?"✕ Non":"?"}</b>`}</div>`).join("")}</div>
  <details><summary>Signaler ce que vous avez constaté</summary><select id="uc">${CRIT.map(n=>`<option>${n}</option>`).join("")}</select><button data-avis="oui">Respecté</button> <button data-avis="non">Pas respecté</button></details>
  <h4>Safe zones</h4>${zs.map((z,k)=>`<p>🟢 ${esc(z.nom)} <button data-voir="${k}">Voir</button>${jeton?` <button data-zote="${k}">Retirer</button>`:""}</p>`).join("")||"<p>Aucune cartographiée.</p>"}
- ${jeton?`<label>Nom du repère<input id="uz"></label><button id="uplace">🟢 Placer une safe zone</button> <button id="uscene">🎤 Placer une scène</button>${sc.map((s,k)=>` <button data-sote="${k}">Retirer ${esc(s.nom)}</button>`).join("")}`:""}
+ ${jeton?`<label>Nom de la scène ou de la safe zone<input id="uz" maxlength="60"></label><button id="ucreer">➕ Créer la scène (sans repère)</button> <button id="uplace">🟢 Placer une safe zone</button> <button id="uscene">🎤 Placer une scène</button>${sc.map((s,k)=>` <button data-sote="${k}">Retirer ${esc(s.nom)}</button>`).join("")}`:""}
  <button id="uinfos" class="go">🆘 Infos pratiques et gestes qui sauvent</button>`;
  const dire=t=>$("um").textContent=t, sur=(q,fn)=>c.querySelectorAll(q).forEach(e=>e.onclick=()=>fn(e.dataset));
  const sauver=async infos=>{try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();culture(l)}catch(e){dire("Échec : "+e)}};
@@ -447,7 +455,12 @@ function culture(l,scene){
    if(!n.titre||!n.date)return dire("Titre et date nécessaires.");
    sauver({...i,prog:modif?tout.map(p=>p===modif?n:p):[...tout,n]});
   };
-  const repere=(cle,liste,defaut)=>{const nom=$("uz").value.trim()||defaut;placer("culture",([lat,lon])=>sauver({...i,[cle]:[...liste,{nom,lat,lon}]}))};
+  const repere=(cle,liste,defaut)=>{const nom=$("uz").value.trim()||defaut;placer("culture",([lat,lon])=>sauver({...i,[cle]:[...liste.filter(z=>cle!=="scenes"||z.nom!==nom),{nom,lat,lon}]}))};
+  $("ucreer").onclick=()=>{
+   const nom=$("uz").value.trim();
+   if(!nom||sc.some(s=>s.nom===nom))return dire("Indiquez un nom de scène qui n’existe pas encore.");
+   sauver({...i,scenes:[...sc,{nom}]});
+  };
   $("uplace").onclick=()=>repere("zones",zs,"Safe zone");
   $("uscene").onclick=()=>repere("scenes",sc,"Scène "+(sc.length+1));
  }
@@ -637,7 +650,7 @@ function icone(f,cat){
  return L.divIcon({html,className:"ico",iconSize:[28,28],iconAnchor:[14,14]});
 }
 function creer(l){
- l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{},l.cat)}).bindPopup(()=>fiche(l),{maxWidth:340,minWidth:270});
+ l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{},l.cat)}).bindPopup(()=>fiche(l),{maxWidth:innerWidth<=700?250:340,minWidth:innerWidth<=700?230:270});
  l.m.on?.("popupopen",()=>{if(choisi===l.id)return;choisi=l.id;lister();document.querySelector("aside").scrollTop=0});
  lieux.push(l);
 }
@@ -938,12 +951,17 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
  }catch(e){$("liste").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
 })();
 $("poignee").onclick=()=>{const a=document.querySelector("aside");a.classList.toggle("open");a.scrollTop=0};
-let y0=null;
-$("poignee").addEventListener("touchstart",e=>y0=e.touches[0].clientY,{passive:true});
-$("poignee").addEventListener("touchend",e=>{
- if(y0===null)return;
- const dy=e.changedTouches[0].clientY-y0;y0=null;
- if(Math.abs(dy)>25){e.preventDefault();const a=document.querySelector("aside");a.classList.toggle("open",dy<0);a.scrollTop=0}
+let y0=null, depuisHaut=false;
+const tiroir=document.querySelector("aside");
+tiroir.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;depuisHaut=!!e.target.closest("#poignee")||tiroir.scrollTop<=0},{passive:true});
+tiroir.addEventListener("touchmove",e=>{
+ const dy=e.touches[0].clientY-y0;
+ if(innerWidth<=700&&depuisHaut&&(dy>0||!tiroir.classList.contains("open"))&&e.cancelable)e.preventDefault();
+},{passive:false});
+tiroir.addEventListener("touchend",e=>{
+ const dy=e.changedTouches[0].clientY-y0;
+ if(innerWidth>700||!depuisHaut||Math.abs(dy)<50)return;
+ e.preventDefault();tiroir.classList.toggle("open",dy<0);tiroir.scrollTop=0;
 });
 $("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
 $("plus").onclick=()=>{combien+=20;lister()};
