@@ -956,12 +956,14 @@ const tiroir=document.querySelector("aside");
 tiroir.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;depuisHaut=!!e.target.closest("#poignee")||tiroir.scrollTop<=0},{passive:true});
 tiroir.addEventListener("touchmove",e=>{
  const dy=e.touches[0].clientY-y0;
- if(innerWidth<=700&&depuisHaut&&(dy>0||!tiroir.classList.contains("open"))&&e.cancelable)e.preventDefault();
+ // liste ouverte : on laisse le défilement normal, sauf pour la tirer vers le bas depuis le haut
+ if(innerWidth<=700&&(!tiroir.classList.contains("open")||depuisHaut&&dy>0)&&e.cancelable)e.preventDefault();
 },{passive:false});
 tiroir.addEventListener("touchend",e=>{
- const dy=e.changedTouches[0].clientY-y0;
- if(innerWidth>700||!depuisHaut||Math.abs(dy)<50)return;
- e.preventDefault();tiroir.classList.toggle("open",dy<0);tiroir.scrollTop=0;
+ if(innerWidth>700||y0===null)return;
+ const dy=e.changedTouches[0].clientY-y0, ouvert=tiroir.classList.contains("open");y0=null;
+ if(!ouvert&&dy<-40){e.preventDefault();tiroir.classList.add("open");tiroir.scrollTop=0}
+ else if(ouvert&&depuisHaut&&dy>60){e.preventDefault();tiroir.classList.remove("open");tiroir.scrollTop=0}
 });
 $("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
 $("plus").onclick=()=>{combien+=20;lister()};
