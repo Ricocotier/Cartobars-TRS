@@ -215,6 +215,12 @@ html,body{overscroll-behavior:none}
 .lien{border:0;background:none;padding:0;text-decoration:underline;color:inherit;font-size:13px}
 .nbev{display:block;margin:6px 0;font-size:12px;font-weight:600;color:#0b7d75}
 .mention{display:block;margin:4px 0}.mention small{display:block}
+.artiste{position:relative;padding-right:44px}
+.artiste details.menu{position:absolute;top:8px;right:8px;margin:0;padding:0;background:none}
+.menu summary{list-style:none;cursor:pointer;width:30px;height:30px;line-height:28px;text-align:center;border-radius:50%;font-size:18px;color:var(--g)}
+.menu summary::-webkit-details-marker{display:none}.menu summary:hover,.menu[open] summary{background:#e4e6ec}
+.menu>div{position:absolute;right:0;top:34px;z-index:5;background:#fff;border-radius:12px;box-shadow:0 8px 24px #0003;padding:4px;width:190px}
+.menu button{display:block;width:100%;text-align:left;border:0;border-radius:8px;font-size:13px;padding:8px 10px}.menu button:hover{background:#f1f2f5}
 </style>
 </head>
 <body>
@@ -415,7 +421,7 @@ function majStyles(){
 const programmable=l=>["culture","festival","bar","restaurant","guinguette"].includes(l.cat)||sousDe(l)==="Librairie";
 const grand=l=>l.cat==="culture"||l.cat==="festival";
 const compte=f=>{const n=(f.infos?.prog||[]).filter(p=>p.date>=aujourdhui()).length;return n?`<span class="nbev">📅 ${n} événement${n>1?"s":""} à venir</span>`:""};
-const REPROCHES=["Agression sexuelle","Viol","Violences sexistes ou conjugales","Agression physique","Propos racistes","Antisémitisme","Islamophobie","Homophobie ou transphobie","Proximité avec l’extrême-droite","Soutien moral et/ou économique au génocide en Palestine","Autre"];
+const REPROCHES=["Agression sexuelle","Viol","Violences sexistes ou conjugales","Agression physique","Propos racistes","Propos sexistes","Misogynie","Harcèlement","Pédocriminalité","Antisémitisme","Islamophobie","Homophobie ou transphobie","Proximité avec l’extrême-droite","Soutien moral et/ou économique au génocide en Palestine","Autre"];
 const mots=s=>" "+String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()+" ";
 const liste=()=>fiches.__artistes?.infos?.liste||[];
 const mentions=titre=>liste().filter(m=>mots(titre).includes(mots(m.nom))).map(m=>`<span class="mention"><span class="tag ${m.statut==="Condamné"?"avere":"rumeur"}">${esc(m.nom)} · ${esc(m.statut)} : ${esc(m.type)}</span><small>Source : ${/^https?:\/\//.test(m.source)?`<a href="${esc(m.source)}" target="_blank" rel="noopener noreferrer">lien</a>`:esc(m.source)}</small></span>`).join("");
@@ -431,14 +437,14 @@ function signalerArtiste(l,p){
 function editerArtiste(titre,apres){
  const nom=titre.trim(), ici=liste().filter(m=>mots(nom).includes(mots(m.nom)));
  mini(`<h2>Étiquettes d’artiste</h2>${ici.map((m,k)=>`<p>${esc(m.nom)} · ${esc(m.statut)} : ${esc(m.type)} <button data-k="${k}">Retirer</button></p>`).join("")}
- <label>Nom exact de l’artiste<input id="an" maxlength="100" value="${esc(nom)}"></label><label>Nature<select id="as"><option>Mis en cause</option><option>Condamné</option></select></label><label>Fait<select id="ay">${REPROCHES.map(r=>`<option>${r}</option>`).join("")}</select></label><label>Source (obligatoire)<input id="ao" maxlength="300" placeholder="Article, jugement, lien…"></label><button id="ago" class="go">Publier l’étiquette</button><p id="am" role="status"></p>`);
+ <label>Nom exact de l’artiste<input id="an" maxlength="100" value="${esc(nom)}"></label><label>Nature<select id="as"><option>Mis en cause</option><option>Condamné</option></select></label><label>Fait<select id="ay">${[...new Set([...REPROCHES,...liste().map(m=>m.type)])].map(r=>`<option>${esc(r)}</option>`).join("")}</select></label><label>Ou nouveau type d’étiquette<input id="an2" maxlength="60"></label><label>Source (obligatoire)<input id="ao" maxlength="300" placeholder="Article, jugement, lien…"></label><button id="ago" class="go">Publier l’étiquette</button><p id="am" role="status"></p>`);
  const sauver=async l=>{
   const f={lieu:"__artistes",infos:{liste:l}};
   try{await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches.__artistes=f;apres?.();editerArtiste(nom,apres)}catch(e){$("am").textContent="Échec : "+e}
  };
  $("minic").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>confirm("Retirer cette étiquette ?")&&sauver(liste().filter(m=>m!==ici[b.dataset.k])));
  $("ago").onclick=()=>{
-  const m={nom:$("an").value.trim(),statut:$("as").value,type:$("ay").value,source:$("ao").value.trim()};
+  const m={nom:$("an").value.trim(),statut:$("as").value,type:$("an2").value.trim()||$("ay").value,source:$("ao").value.trim()};
   if(!m.nom||!m.source)return $("am").textContent="Le nom et la source sont obligatoires.";
   sauver([...liste(),m]);
  };
@@ -468,7 +474,7 @@ function culture(l,scene){
  c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p>${l.cat==="festival"?festinfo(f,true):""}
  ${jeton&&l.cat==="festival"?`<details><summary>Dates, site web et style</summary><div class="date"><label>Début<input id="fdu" type="date" value="${i.dates?.du||""}"></label><label>Fin<input id="fau" type="date" value="${i.dates?.au||""}"></label></div><label>Site web (https://…)<input id="fsite" type="url" value="${esc(i.site)}"></label><label>Style<input id="fsty" list="styles" maxlength="60" value="${esc(i.style)}"></label><button id="fok" class="go">Enregistrer</button></details>`:""}
  ${sc.length?`<div class="puces"><button data-sc="" class="${scene?"":"on"}">Toutes les scènes</button>${sc.map((s,k)=>`<button data-sc="${k}" class="${s.nom===scene?"on":""}">🎤 ${esc(s.nom)}</button>`).join("")}</div>`:""}
- ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b>${mentions(p.titre)}<small>${esc(p.heure||"Heure à préciser")}${p.fin?" – "+esc(p.fin):""}${p.style?` <span class="tag style">${esc(p.style)}</span>`:""}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':`<button data-complet="${k}">Signaler complet</button>`} <button data-abus="${k}">Signaler un comportement</button>${jeton?` <button data-mention="${k}">Étiquettes artiste</button>`:""}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></article>`).join("")||"<p>Programme non renseigné.</p>"}
+ ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${dans(p.date)}</span></h4>`:""}<article class="artiste">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:'<i>🎵</i>'}<div><b>${esc(p.titre)}</b>${mentions(p.titre)}<small>${esc(p.heure||"Heure à préciser")}${p.fin?" – "+esc(p.fin):""}${p.style?` <span class="tag style">${esc(p.style)}</span>`:""}${p.scene?" · "+esc(p.scene):""}</small>${p.complet?'<span class="tag avere">SOLD OUT</span>':""}</div><details class="menu"><summary aria-label="Options">⋯</summary><div>${p.complet?"":`<button data-complet="${k}">Signaler complet</button>`}<button data-abus="${k}">Signaler l’artiste</button>${jeton?`<button data-mention="${k}">Étiquettes artiste</button>`:""}${jeton?` <button data-modif="${k}">Modifier</button> <button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></details></article>`).join("")||"<p>Programme non renseigné.</p>"}
  <p><button class="lien" id="uprop">→ Proposer une programmation</button></p>
  ${jeton?`<details id="uf"><summary>Ajouter au programme</summary><label>Artiste ou titre<input id="ut"></label><div class="date"><label>Date<input id="ud" type="date"></label><label>Début<input id="uh" type="time"></label><label>Fin<input id="ufin" type="time"></label><label>Scène<select id="us"><option value="">Aucune</option>${[...new Set([...sc.map(s=>s.nom),...tout.map(p=>p.scene).filter(Boolean)])].map(n=>`<option>${esc(n)}</option>`).join("")}</select></label></div><label>Style<input id="ust" list="styles" maxlength="60" placeholder="rock, humour…"></label><label>Photo (fichier, facultative)<input id="up" type="file" accept="image/*"></label><button id="uadd" class="go">Enregistrer</button></details>`:""}
  <div ${grand(l)?"":"hidden"}><h4>Inclusivité et accès</h4><div class="tuiles">${CRIT.map((n,k)=>`<div class="${crit[n]||""}"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","?"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✓ Oui":crit[n]==="non"?"✕ Non":"?"}</b>`}</div>`).join("")}</div>
