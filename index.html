@@ -155,6 +155,26 @@ dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;paddi
 #info{left:50%;transform:translateX(-50%);top:64px;margin:0;padding:8px 14px;width:max-content;max-width:90%}
 #prop summary{background:var(--j);border-radius:12px;padding:12px;font-weight:900;text-align:center;list-style:none}
 header #bprop{background:#b3122f;border-color:#b3122f;font-weight:600}
+.l.choisi{border:2px solid var(--n);background:#fff8d9}
+header #bagenda.alerter,.go.alerter{background:#b3122f;border-color:#b3122f;color:#fff;font-weight:900}
+.evc{border:0;padding:0;min-width:240px}
+.evc header{display:flex;gap:10px;align-items:center;background:var(--j);color:var(--n);border:0;border-radius:14px;padding:10px}
+.evc.fete header{background:#7b2d8e;color:#fff}
+.cal{background:#fff;color:var(--n);border-radius:10px;padding:4px 10px;text-align:center;text-transform:uppercase;font-size:11px;font-weight:600}.cal b{display:block;font-size:24px;line-height:1}
+.evc h3{margin:2px 0;font-size:17px;line-height:1.2}.evc .jj{display:inline-block;margin-top:8px}.evc p{margin:5px 0}
+.evc .det{background:#f5f6f8;border-radius:10px;padding:8px}
+#poignee{display:none}
+@media(max-width:700px){
+ header #toggle{display:none}
+ aside,aside.open{display:block;inset:auto 0 0;height:82%;max-height:none;padding:0 16px 16px;border:0;border-radius:20px 20px 0 0;box-shadow:0 -4px 20px #0003;transition:transform .3s}
+ aside{transform:translateY(calc(100% - 62px));overflow:hidden}
+ aside.open{transform:none;overflow:auto}
+ #poignee{display:block;position:sticky;top:0;z-index:2;width:calc(100% + 32px);margin:0 -16px 8px;height:62px;border:0;border-radius:20px 20px 0 0;background:var(--n);color:#fff;font-weight:900;font-size:15px}
+ #poignee i{display:block;width:40px;height:4px;border-radius:4px;background:var(--j);margin:0 auto 8px}
+ #poignee .f2,aside.open #poignee .f1{display:none}aside.open #poignee .f2{display:inline}
+ #map{bottom:62px}
+ #filtres{bottom:86px}#sf{bottom:140px}
+}
 </style>
 </head>
 <body>
@@ -208,6 +228,7 @@ header #bprop{background:#b3122f;border-color:#b3122f;font-weight:600}
 <dialog id="boite"><button class="x2">✕</button><h2>Signalements</h2><div id="bfiltres" class="puces"></div><div id="bliste"></div></dialog>
 <div id="corps">
 <aside>
+ <button id="poignee" type="button"><i></i><span class="f1">▲ Voir la liste des lieux</span><span class="f2">▼ Revenir à la carte</span></button>
  <h1>Où sortir en confiance ?</h1>
  <p>Autour de Tours : consultez les fiches, partagez votre expérience et signalez ce que vous avez vu ou vécu.</p>
  <div id="demo" hidden>Base non configurée : rien n’est enregistré.</div>
@@ -310,7 +331,9 @@ async function reperer(){
   const g=groupes.find(g=>Math.abs(g[0].lat-e.lat)<.0004&&Math.abs(g[0].lon-e.lon)<.0006);
   g?g.push(e):groupes.push([e]);
  });
- reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>`<article class="evc"><span class="jj">${dans(e.jour)}</span><h3>${esc(e.titre)}</h3><p class="quand">📅 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p><p>${esc(e.genre)} · ${esc(e.adresse)}</p><p>${esc(e.details)}</p></article>`).join(""),{maxWidth:320,minWidth:250,maxHeight:360}).addTo(map));
+ reperes=groupes.map(g=>L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}</span>`,className:"ico",iconSize:[38,38]})}).bindPopup(g.map(e=>{
+  const d=new Date(e.jour+"T12:00");
+  return `<article class="evc ${e.genre==="Événement"?"fete":""}"><header><div class="cal"><b>${d.getDate()}</b>${d.toLocaleDateString("fr-FR",{month:"short"})}</div><div><small>${e.genre==="Événement"?"🎉 Événement":"📢 Manifestation"}</small><h3>${esc(e.titre)}</h3></div></header><span class="jj">${dans(e.jour)}</span><p>🕒 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p>${e.adresse?`<p>📍 ${esc(e.adresse)}</p>`:""}${e.details?`<p class="det">${esc(e.details)}</p>`:""}</article>`}).join(""),{maxWidth:320,minWidth:260,maxHeight:380}).addTo(map));
 }
 function placer(dialogue,suite){
  $(dialogue).close();document.querySelector("aside").classList.remove("open");
@@ -410,7 +433,7 @@ function fiche(l){
  const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
  const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
  const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}"><b>${esc(x.type)}</b><small>Date : ${esc(jour(x.date))}</small>${avant(x)}<p>${esc(x.texte)}</p>${x.source?`<small>Source : ${esc(x.source)}</small>`:""}${x.reponse?`<p><b>Réponse de l’établissement :</b> ${esc(x.reponse)}</p>`:""}${jeton?`<button class="xm" data-i="${faits.indexOf(x)}">Modifier</button> `:""}${jeton?`<button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}`:"";
- d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span><h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
+ d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}<h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}<div class="ic">${verts(f)}${logos(faits)}</div>
  ${["culture","festival"].includes(l.cat)?'<button class="cu go">🎟️ Programme, accès et safe zones</button>':""}
  ${l.cat==="guinguette"?`<p><b>${ouverture(f)}</b></p>${jeton?`<label>Ouverte du<input class="o1" type="date" value="${f.infos?.ouverture?.du||""}"></label><label>au<input class="o2" type="date" value="${f.infos?.ouverture?.au||""}"></label><button class="ob go">Enregistrer les dates</button>`:""}`:""}
  ${jeton?`<label>Sous-catégorie<select class="sc"><option value="">Aucune</option>${[...new Set([...(SOUS[l.cat]||[]),...lieux.filter(x=>x.cat===l.cat).map(sousDe).filter(Boolean)])].sort().map(s=>`<option ${s===sousDe(l)?"selected":""}>${esc(s)}</option>`).join("")}</select></label><label>Ou nouvelle sous-catégorie<input class="sc2" maxlength="40"></label><button class="scb">Enregistrer la sous-catégorie</button>`:""}
@@ -552,7 +575,7 @@ function recadrer(){
  if(!pts.every(p=>map.getBounds().contains(p)))map.fitBounds(pts,{padding:[50,50],maxZoom:16});
  if(pts.length>150)prevenir("Zoomez pour voir tous les lieux de cette catégorie.");
 }
-let filtre="", sousChoix="", contours=[];
+let choisi=null, filtre="", sousChoix="", contours=[];
 const regimes=new Set(), adapte=l=>filtre!=="restaurant"||[...regimes].every(r=>fiches[l.id]?.atouts?.includes(r));
 function ville([y,x]){
  const dedans=a=>a.reduce((c,[xi,yi],i)=>{const[xj,yj]=a[(i||a.length)-1];return (yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi?!c:c},false);
@@ -568,6 +591,7 @@ function icone(f,cat){
 }
 function creer(l){
  l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{},l.cat)}).bindPopup(()=>fiche(l),{maxWidth:340,minWidth:270});
+ l.m.on?.("popupopen",()=>{if(choisi===l.id)return;choisi=l.id;lister();document.querySelector("aside").scrollTop=0});
  lieux.push(l);
 }
 function appliquer(x){
@@ -663,12 +687,13 @@ function lister(){
   const vu=filtre===l.cat||(filtre==="faits"&&faits.length)||(!filtre&&(t||fiches[l.id]||!["commerce","coiffure","esthetique"].includes(l.cat)));
   const ok=vu&&adapte(l)&&(!choix||sousDe(l)===choix);
   l.ok=ok;
-  return ok&&l.nom.toLowerCase().includes(t)&&(t||regimes.size&&filtre==="restaurant"||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
+  return ok&&l.nom.toLowerCase().includes(t)&&(l.id===choisi||t||regimes.size&&filtre==="restaurant"||tri==="tous"||filtre==="faits"||fiches[l.id]||votes[l.id]);
  });
  if(tri==="fiches")visibles.sort((a,b)=>poids(b)-poids(a));
  if(tri==="safe")visibles.sort((a,b)=>(F(b).surete||0)-(F(a).surete||0)||poids(a)-poids(b));
  if(tri==="google")visibles.sort((a,b)=>(F(b).note_google||0)-(F(a).note_google||0));
  afficher();
+ visibles.sort((a,b)=>(b.id===choisi)-(a.id===choisi));
  $("liste").innerHTML=visibles.length?"":"<p>Aucun lieu renseigné ici. Utilisez la recherche ou « Tous les lieux ».</p>";
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
@@ -676,6 +701,7 @@ function lister(){
    <b>${esc(l.nom)}</b><span class="ville">${esc(ville(l.pos))}</span>${faits.length||f.atouts?.length||f.infos?.criteres?`<span class="ic">${verts(f)}${logos(faits)}</span>`:""}
    <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}${bilan(l.id)}`;
   b.onclick=()=>aller(l);
+  if(l.id===choisi)b.classList.add("choisi");
   $("liste").append(b);
  });
  $("plus").hidden=visibles.length<=combien;
@@ -697,7 +723,13 @@ async function attente(){
  $("modo").innerHTML=`<button class="go">📥 Signalements à traiter (${n})</button>`;
  $("modo").firstChild.onclick=()=>{$("boite").showModal();attente()};
  montrer();
+ let v=0;
+ try{v=(await api("/rest/v1/evenements?select=id&valide=is.false&jour=gte."+aujourdhui())).length}catch(e){}
+ $("bagenda").textContent=v?`Agenda · ${v} à valider`:"Agenda";$("bagenda").classList.toggle("alerter",!!v);
+ $("login").textContent=n+v?`Modérateur ✓ (${n+v})`:"Modérateur ✓";
+ if(v){const b=document.createElement("button");b.className="go alerter";b.textContent=`📣 Manifs / événements à valider (${v})`;b.onclick=()=>$("bagenda").click();$("modo").append(b)}
 }
+setInterval(()=>jeton&&attente(),120000);
 function montrer(){
  const liste=v=>v==="Témoignages"?avis:recus.filter(x=>v==="Traités"?x.statut==="Traité":x.statut!=="Traité"&&famille(x.type)===v);
  $("bfiltres").innerHTML="";
@@ -753,7 +785,7 @@ $("cform").onsubmit=async ev=>{
 };
 $("sortir").onclick=async()=>{
  try{await api("/auth/v1/logout?scope=local","POST")}catch(e){}
- jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";recus=[];avis=[];$("bliste").innerHTML="";map.closePopup();interface_();dlg.close();
+ jeton=null;garder(null);clearTimeout(renouvellement);$("modo").innerHTML="";recus=[];avis=[];$("bagenda").textContent="Agenda";$("bagenda").classList.remove("alerter");$("bliste").innerHTML="";map.closePopup();interface_();dlg.close();
 };
 const dire2=t=>$("em").textContent=t;
 let genreAg="", evModif=null;
@@ -795,7 +827,7 @@ async function agenda(){
    };d.append(m)}
    if(e.lat){const v=document.createElement("button");v.textContent="Voir sur la carte";v.onclick=()=>{$("agenda").close();document.querySelector("aside").classList.remove("open");map.setView([e.lat,e.lon],17)};d.append(v)}
    if(jeton){const b=document.createElement("button");b.textContent=e.lat?"Déplacer":"📍 Placer";b.onclick=()=>placer("agenda",p=>agir("PATCH",{lat:p[0],lon:p[1]}));d.append(b)}
-   const agir=async(m,c)=>{try{await api("/rest/v1/evenements?id=eq."+e.id,m,c);agenda();reperer()}catch(x){dire2("Échec : "+x)}};
+   const agir=async(m,c)=>{try{await api("/rest/v1/evenements?id=eq."+e.id,m,c);agenda();reperer();attente()}catch(x){dire2("Échec : "+x)}};
    const ok=d.querySelector(".ok"), non=d.querySelector(".non");
    if(ok)ok.onclick=()=>agir("PATCH",{valide:true,jour:d.querySelector("[type=date]").value,heure:d.querySelector(".h").value,adresse:d.querySelector(".a").value});
    if(non)non.onclick=()=>{if(confirm("Supprimer ?"))agir("DELETE")};
@@ -856,6 +888,7 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
   lister();
  }catch(e){$("liste").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
 })();
+$("poignee").onclick=()=>{const a=document.querySelector("aside");a.classList.toggle("open");a.scrollTop=0};
 $("q").oninput=$("tri").onchange=()=>{combien=20;lister()};
 $("plus").onclick=()=>{combien+=20;lister()};
 $("legende").insertAdjacentHTML("beforeend",'<p><span class="tag avere">Catégorie</span> fait avéré<br><span class="tag rumeur">Catégorie · rumeur</span></p>');
