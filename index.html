@@ -322,6 +322,19 @@ dialog.pleine.vp{padding:0;background:#f0f1f4;--j:#f2c511;--n2:#151924}
 .vp .go{background:var(--n2);color:var(--j)}.vp .go.jaune{background:var(--j);color:var(--n2)}
 .vp .temoin{margin:10px 0}
 .annee{display:flex;align-items:center;gap:14px;margin:8px 0}.annee b{font-size:54px;line-height:1;color:#b3122f}.annee span{font-size:13px}
+dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
+.fem .vtete a{color:var(--j)}
+.urgence{margin-bottom:6px}.appel{display:flex;align-items:center;gap:14px;border:1px solid #e4dcf0;border-radius:14px;padding:12px 14px;color:var(--n2);text-decoration:none}.appel b{font-size:24px;font-weight:900}.appel span{font-size:13px;font-weight:700;line-height:1.3}.appel small,.urgence .appel small{display:block;font-weight:400;font-size:11px;color:var(--g)}
+.appel.fort{background:var(--n2);border-color:var(--n2);color:#fff}.appel.fort b{font-size:34px;color:var(--j)}.appel.fort small{color:#cfc3e3}.appel i{margin-left:auto;font-style:normal;font-size:20px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.duo .appel{gap:10px}
+.fem .intro{margin:-4px 0 10px;font-size:13px;color:#5b5470}.fem .vide{color:var(--g);font-size:13px;text-align:center}
+.vp.fem .temoin{background:#fff;border:1px solid #e4dcf0;border-left:4px solid #8b5cf6}.fem .temoin .recit{font-size:14px;margin-top:0}
+.annee{display:flex;align-items:center;gap:14px;border-bottom:1px solid #ece8f3;padding-bottom:12px;margin-bottom:14px}.annee>b{font-size:52px;font-weight:900;line-height:1;color:#b3124f}.annee span{font-size:14px;font-weight:700;line-height:1.35}.annee span small{display:block;font-weight:400}
+.histo{display:flex;align-items:flex-end;gap:8px;margin:4px 0 10px;overflow-x:auto}.histo button{flex:1;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:4px 0;cursor:pointer;color:#5b5470;font:inherit}
+.histo b{font-size:13px}.histo i{display:block;width:100%;max-width:44px;border-radius:6px 6px 2px 2px;background:#d9cdee}.histo span{font-size:11px;border-radius:20px;padding:2px 8px}
+.histo .on{color:var(--n2)}.histo .on i{background:#b3124f}.histo .on span{background:var(--n2);color:#fff;font-weight:700}
+.bascule{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #e4dcf0;border-radius:20px;padding:7px 14px;font-size:13px}.bascule input{width:auto;margin:0}
+.fem .noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fem .noms li{background:#fff;border:1px solid #e4dcf0;border-top:3px solid #b3124f;border-radius:12px;padding:10px;font-size:13px;overflow-wrap:anywhere}.fem .noms small{font-size:11px;margin-top:3px}
 .noms{list-style:none;padding:0}.noms li{border-bottom:1px solid var(--l);padding:8px 0}.noms small{display:block;color:var(--g)}
 </style>
 </head>
@@ -1606,17 +1619,23 @@ function pageFeminisme(){
  const i=infosDe("__feminisme"), tot={...TOTAUX,...(i.totaux||{})}, an=new Date().getFullYear(), ans=[...new Set([an,...Object.keys(FICHIERS).map(Number),...Object.keys(tot).map(Number)])].sort((a,b)=>b-a);
  if(!ans.includes(annee))annee=ans[0];
  const nb=a=>tot[a]?.n??noms[a]?.length??"–";
- return `<a href="#luttes">‹ Toutes les luttes</a><h1>Féminisme</h1>
- <p class="aidef"><b>Violences Femmes Info : <a href="tel:3919">3919</a></b> (anonyme et gratuit). Urgence : <a href="tel:17">17</a> ou 112, SMS au 114.</p>
- <h2>Témoignages de femmes à Tours</h2><p>Anonymes et libres : ce que vous avez vécu, avec vos mots.</p><button type="button" class="go" data-ajout="femme">✍️ Déposer un témoignage anonyme</button>
- ${recents(i.temoignages||[]).map(([x,k])=>temoignage(x,"femme",k)).join("")||"<p>Aucun témoignage publié pour le moment.</p>"}
+ const serie=[...ans].reverse(), max=Math.max(1,...serie.map(x=>+nb(x)||0)), temo=recents(i.temoignages||[]);
+ return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Féminisme</h1><p>Des témoignages de femmes à Tours, et le décompte des féminicides en France.</p></div></div>
+ <div class="vcorps">
+ <section class="bloc urgence"><h4 class="rubrique">Besoin d’aide ?</h4>
+  <a class="appel fort" href="tel:3919"><b>3919</b><span>Violences Femmes Info<small>Anonyme et gratuit</small></span><i>📞</i></a>
+  <div class="duo"><a class="appel" href="tel:17"><b>17</b><span>Urgence<small>ou le 112</small></span></a><a class="appel" href="sms:114"><b>114</b><span>Par SMS<small>sans parler</small></span></a></div></section>
+ <h2>Témoignages de femmes à Tours</h2><p class="intro">Anonymes et libres : ce que vous avez vécu, avec vos mots.</p>
+ <button type="button" class="go" data-ajout="femme">✍️ Déposer un témoignage anonyme</button>
+ ${temo.map(([x,k])=>temoignage(x,"femme",k)).join("")||'<p class="bloc vide">Aucun témoignage publié pour le moment.</p>'}
  <small class="juri">Récits personnels, sans valeur juridique.</small>
  <h2>Féminicides en France</h2>
- <div class="annee"><b>${nb(an)}</b><span>féminicides recensés en ${an} en France${tot[an]?.maj?`, relevé le ${jour(tot[an].maj)}`:""}</span></div>
- <div class="puces">${ans.map(a=>`<button type="button" data-an="${a}" class="${a===annee?"on":""}">${a} · ${nb(a)}</button>`).join("")}</div>
- <p><small>Décompte <a href="https://www.noustoutes.org/comprendre-les-chiffres/mur-de-femmages-${an}/" target="_blank" rel="noopener noreferrer">#NousToutes / Inter Orga Féminicides</a>.</small></p>
- ${jeton?'<button type="button" id="ptot">Mettre à jour un total</button>':""}
- <h3>Les victimes en ${annee}</h3><label class="ligne"><input type="checkbox" id="f37" ${seul37?"checked":""}> Indre-et-Loire seulement</label><div id="victimes"><p>Chargement de la liste…</p></div>`;
+ <section class="bloc"><div class="annee"><b>${nb(an)}</b><span>féminicides recensés en ${an}${tot[an]?.maj?`<small>Relevé le ${jour(tot[an].maj)}</small>`:""}</span></div>
+  <h4 class="rubrique">Année par année</h4>
+  <div class="histo">${serie.map(x=>`<button type="button" data-an="${x}" class="${x===annee?"on":""}" aria-pressed="${x===annee}" aria-label="${x} : ${nb(x)}"><b>${nb(x)}</b><i style="height:${Math.max(4,Math.round((+nb(x)||0)/max*90))}px"></i><span>${x}</span></button>`).join("")}</div>
+  <small>Touchez une année pour afficher les noms. La barre ${an} ne couvre pas encore toute l’année. Décompte <a href="https://www.noustoutes.org/comprendre-les-chiffres/mur-de-femmages-${an}/" target="_blank" rel="noopener noreferrer">#NousToutes / Inter Orga Féminicides</a>.</small>
+  ${jeton?'<button type="button" id="ptot">Mettre à jour un total</button>':""}</section>
+ <h2>Les victimes en ${annee}</h2><label class="bascule"><input type="checkbox" id="f37" ${seul37?"checked":""}> Indre-et-Loire seulement</label><div id="victimes"><p>Chargement de la liste…</p></div></div>`;
 }
 function ecrireNoms(){
  const boite=$("victimes"), l=noms[annee];if(!boite||!l)return;
@@ -1639,7 +1658,7 @@ async function chargerNoms(a){
 function dessinerPage(){
  const [nom,id]=location.hash.slice(1).split("/"), vues={luttes:pageLuttes,violences:pageViolences,feminisme:pageFeminisme,lutte:()=>pageLutte(id)};
  if(!vues[nom]){if(page().open)page().close();return}
- page().classList.toggle("vp",nom==="violences");
+ page().classList.toggle("vp",nom==="violences"||nom==="feminisme");page().classList.toggle("fem",nom==="feminisme");
  $("pagec").innerHTML=vues[nom]()+`<p class="modoligne">${jeton?"Connecté en modérateur : les boutons « Modifier » et « Retirer » sont affichés.":'<button type="button" class="lienbtn" id="pconnexion">Connexion modérateur</button>'}</p>`;
  if(!page().open)page().showModal();
  if(nom==="feminisme")chargerNoms(annee);
