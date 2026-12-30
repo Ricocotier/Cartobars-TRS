@@ -336,6 +336,11 @@ dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
 .bascule{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #e4dcf0;border-radius:20px;padding:7px 14px;font-size:13px}.bascule input{width:auto;margin:0}
 .fem .noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fem .noms li{background:#fff;border:1px solid #e4dcf0;border-top:3px solid #b3124f;border-radius:12px;padding:10px;font-size:13px;overflow-wrap:anywhere}.fem .noms small{font-size:11px;margin-top:3px}
 .apres{margin:10px 0;border-top:1px solid #e4def5;padding-top:8px;font-size:13px}.apres div{margin:4px 0}.apres dt{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.apres dd{margin:0;overflow-wrap:anywhere}.apres p{margin:4px 0 0}
+.fem .hommage{border-top:4px solid #e26a9a;margin-bottom:14px}.fem .hommage h2{margin:0 0 8px;font-size:24px}.hommage p{font-size:13px;line-height:1.55;margin:0 0 8px}
+.insta{display:inline-block;border:1px solid #e4dcf0;border-radius:20px;padding:8px 14px;margin:2px 0 16px;font-size:13px;font-weight:700;color:var(--n2);text-decoration:none}
+.defile{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.defile figure{flex:0 0 78%;max-width:300px;margin:0;scroll-snap-align:center}.defile figure>button:first-child{all:unset;display:block;width:100%;cursor:zoom-in}.defile img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#eee}.defile figcaption{font-size:11px;color:var(--g);padding:4px 2px;overflow-wrap:anywhere}.defile .suite{flex:0 0 auto;align-self:center}
+.fleches{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.fleches button{width:36px;height:36px;border-radius:50%;border:1px solid #e4dcf0;background:#fff;font-size:20px;cursor:pointer}.fleches small{color:var(--g);font-size:11px}
+.grande{display:block;max-width:100%;max-height:70vh;margin:auto;border-radius:12px}
 .noms{list-style:none;padding:0}.noms li{border-bottom:1px solid var(--l);padding:8px 0}.noms small{display:block;color:var(--g)}
 </style>
 </head>
@@ -591,7 +596,7 @@ const etiquette=m=>`<span class="tag ${m.statut==="Condamné"?"avere":"rumeur"}"
 const mentions=titre=>trouves(titre).map(m=>`<span class="mention">${etiquette(m)}<small>Repéré par le nom. ${jeton?`<button type="button" class="lienbtn" data-hom="${esc(mots(titre)+"|"+identite("artiste",m))}">Ce n’est pas la même personne</button>`:`<button type="button" class="lienbtn" data-erreur="${esc(m.nom)}">Signaler une erreur</button>`}</small></span>`).join("");
 // on repart toujours de la version enregistrée avant d'écrire
 async function majListe(k,modif){
- const cle=LISTES[k].cle, actuel=(await api("/rest/v1/fiches?select=*")).find(x=>x.lieu===cle);
+ const cle=LISTES[k].cle, actuel=(await api("/rest/v1/fiches?select=*&lieu=not.like.hj-*")).find(x=>x.lieu===cle);
  const f={lieu:cle,infos:modif({liste:[],...(actuel?.infos||{})})};
  await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches[cle]=f;
 }
@@ -849,7 +854,7 @@ function culture(l,scene,aModifier){
  const sauver=async infos=>{
   try{
    // on repart de la version la plus récente, pour n'écraser que ce qui vient d'être modifié
-   const actuel=(await api("/rest/v1/fiches?select=*")).find(x=>x.lieu===l.id), neuf={...(actuel?.infos||i)};
+   const actuel=(await api("/rest/v1/fiches?select=*&lieu=not.like.hj-*")).find(x=>x.lieu===l.id), neuf={...(actuel?.infos||i)};
    for(const k in infos)if(empreinte(infos[k])!==empreinte(i[k]))neuf[k]=infos[k];
    await api("/rest/v1/fiches","POST",{lieu:l.id,infos:neuf},"resolution=merge-duplicates");
    fiches[l.id]={...f,...actuel,lieu:l.id,infos:neuf};lister();culture(l);return true;
@@ -1059,7 +1064,7 @@ function fiche(l){
   if(brut&&!site)return dire("Adresse du site non reconnue.");
   if(insta&&!/^[A-Za-z0-9._]{1,30}$/.test(insta))return dire("Nom de compte Instagram non reconnu.");
   try{
-   const actuel=(await api("/rest/v1/fiches?select=*")).find(x=>x.lieu===l.id);
+   const actuel=(await api("/rest/v1/fiches?select=*&lieu=not.like.hj-*")).find(x=>x.lieu===l.id);
    const infos={...(actuel?.infos||f.infos),site,siteTexte:q(".wt").value.trim(),insta,instaTexte:q(".it").value.trim()};
    await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");
    fiches[l.id]={...f,...actuel,lieu:l.id,infos};ouvert=l.id;lister();l.m.getPopup().update();l.m.getPopup().getElement().querySelector(".m").textContent="Liens enregistrés.";
@@ -1294,11 +1299,12 @@ function montrer(){
   const q_=x.donnees, lots=q_&&LISTES[q_.liste]?q_.entrees||(q_.entree?[q_.entree]:null):null, prop=Array.isArray(lots)&&lots.length?q_:null;
   if(prop){d.querySelector("p").insertAdjacentHTML("afterend",lots.map(m=>`<div class="motif"><strong>${esc(m.statut?m.statut+" : ":"")}${esc(m.type)}</strong>${suiteAffaire(m)}${listeSources(m)}</div>`).join(""));if(x.statut!=="Traité")bouton("Vérifier et publier",()=>formulaire(prop.liste,lots[0],{signalement:x.id,affaires:lots}))}
   const pg=SAISIES[x.donnees?.page]?x.donnees:null;
+  if(x.donnees?.hommage&&x.statut!=="Traité"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.donnees.photo))bouton("✓ Publier la photo",async()=>{await publierPhoto(x.donnees.photo,String(x.donnees.legende||"").slice(0,120));hj=null;await maj("signalements","PATCH",{statut:"Traité"});dessinerPage()});
   if(pg?.avant)try{d.querySelector("p").insertAdjacentHTML("afterend",differences(pg.avant,pg.entree).map(([n,a,b])=>`<div class="motif"><strong>${n}</strong><p><small>Avant :</small> ${esc(a)||"—"}</p><p><small>Proposé :</small> ${esc(b)||"—"}</p></div>`).join(""))}catch(e){}
   if(pg&&x.statut!=="Traité")bouton("Relire et publier",()=>saisir(pg.page,pg.entree,{signalement:x.id,ancien:pg.avant}));
   const q=prop||pg?null:x.donnees;
   if(q)d.querySelector("p").insertAdjacentHTML("afterend",`${periode(q.date,q.dateFin)?`<small>${periode(q.date,q.dateFin)}</small>`:""}${affiche(q.artistes,q.heure,true)}`);
-  if(q&&/^data:image\/jpeg/.test(q.photo)){const im=document.createElement("img");im.src=q.photo;im.alt="";im.width=96;d.querySelector("p").after(im)}
+  if(q&&/^data:image\/jpeg/.test(q.photo)){const im=document.createElement("img");im.src=q.photo;im.alt="";im.width=q.hommage?240:96;d.querySelector("p").after(im)}
   if(q&&l&&x.statut!=="Traité")bouton("✓ Publier au programme",async()=>{
    const f=fiches[l.id]||{}, infos={...f.infos,prog:[...(f.infos?.prog||[]),q]};
    await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();
@@ -1486,7 +1492,7 @@ const TOTAUX={2026:{n:156,maj:"2026-12-30"},2025:{n:173},2024:{n:142},2023:{n:13
 const FICHIERS={2026:"e20bf024-f5fb-429f-b8d0-d49c936f1ced",2025:"7559336f-86ce-4df3-b1dd-166b9ae0e312",2024:"2cce039d-ab84-423e-b6cf-881bb33d8364",2023:"1baf3c9c-de0d-4f2b-960a-79bec28927e9",2022:"cfb50ca0-57be-442d-a123-9434687f2dbf"};
 const page=()=>$("page"), infosDe=c=>fiches[c]?.infos||{};
 async function majPage(cle,modif){
- const actuel=(await api("/rest/v1/fiches?select=*")).find(x=>x.lieu===cle);
+ const actuel=(await api("/rest/v1/fiches?select=*&lieu=not.like.hj-*")).find(x=>x.lieu===cle);
  const f={lieu:cle,infos:modif(actuel?.infos||{})};
  await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches[cle]=f;
 }
@@ -1520,7 +1526,7 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
  :sorte==="femme"?`${texte("Ce que vous avez vécu",8)}${quand}${ou("Lieu ou quartier (facultatif)")}<label>Qui est l’agresseur, ou les agresseurs ? (facultatif)<input id="pag_" maxlength="200" placeholder="Ex. : un ex-conjoint, un collègue, des inconnus…" value="${esc(prec.agresseurs)}"></label><p><small>Sans nom ni prénom, ni détail qui permettrait de reconnaître la personne.</small></p><label>Avez-vous porté plainte ? (facultatif)<select id="ppl">${choix(["Je préfère ne pas répondre",...Object.keys(PLAINTES)],prec.plainte)}</select></label><div id="psuite" ${prec.plainte==="Oui"?"":"hidden"}><label>Qu’est devenue votre plainte ?<select id="pdv">${choix(["Je préfère ne pas répondre",...DEVENIRS],prec.devenir)}</select></label><label>Précisions (facultatif)<textarea id="pdp" rows="3" maxlength="600">${esc(prec.precisions)}</textarea></label></div>`
  :`<label>Nom de la lutte<input id="pno" maxlength="60" value="${esc(prec.nom)}"></label><label>Résumé en une phrase<input id="pre" maxlength="160" value="${esc(prec.resume)}"></label>${texte("Texte de la page (une ligne commençant par ## devient un titre)",10)}<h4>Liens et ressources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`;
  mini(`<h2>${proposition?"Proposer une modification":ancien?"Modifier":jeton?"Ajouter":"Proposer"+(sorte==="arrestation"?" de compter":"")} ${proposition?"":s.titre}</h2>
- ${jeton?"":`<p><small>Aucun nom ni e-mail ne vous est demandé. Relecture avant publication. Ne citez ni nom ni prénom d’une personne mise en cause.</small></p>`}
+ ${jeton?"":`<p><small>Aucun nom ni e-mail ne vous est demandé. Relecture avant publication. ${sorte==="femme"?"Pour des raisons purement juridiques, ne citez aucune information personnelle permettant d’identifier un tiers mis en cause, bien que nous soutenons la mise en place, au niveau européen, d’une base de données ouverte au public répertoriant tous les agresseurs sexistes et sexuels condamnés.":"Ne citez ni nom ni prénom d’une personne mise en cause."}</small></p>`}
  ${champs}${proposition?`<label>Expliquez votre modification (facultatif)<textarea id="pmo" rows="3" maxlength="1200"></textarea></label>`:""}<button id="pok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
  if($("ppl"))$("ppl").onchange=()=>$("psuite").hidden=$("ppl").value!=="Oui";
  if($("pbl")){(prec.nom?blessuresDe(prec):[{}]).forEach(blocBlessure);$("pautre").onclick=()=>blocBlessure().scrollIntoView({block:"start"})}
@@ -1626,12 +1632,18 @@ function pageFeminisme(){
  if(!ans.includes(annee))annee=ans[0];
  const nb=a=>tot[a]?.n??noms[a]?.length??"–";
  const serie=[...ans].reverse(), max=Math.max(1,...serie.map(x=>+nb(x)||0)), temo=recents(i.temoignages||[]);
- return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Féminisme</h1><p>Ici, la parole des femmes est écoutée. Et celles qui ont été tuées ne sont pas oubliées.</p></div></div>
+ return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Féminisme</h1><p>Ce lieu est un espace d’expression libre et anonyme dédié à la parole des victimes et celle de leurs proches. Prendre la parole est un acte précieux, nécessaire et courageux, alors elle mérite d’être entendue, prise en compte et protégée. Vous n’êtes pas seul.e.s. Nous vous croyons, nous vous soutenons.</p></div></div>
  <div class="vcorps">
+ <section class="bloc hommage"><h4 class="rubrique">En hommage</h4><h2>🌸 Jeanne Pacault</h2>
+  <p>Graphiste tourangelle de 21 ans, Jeanne a été retrouvée morte chez elle, à Tours, le 3 mai 2026. Une enquête pour « homicide par conjoint » a été ouverte.</p>
+  <p>Sa meilleure amie a fondé le collectif <b>Petite Fleur</b> pour lui rendre hommage, en écho aux fleurs que Jeanne avait tatouées.</p>
+  <a class="insta" href="https://www.instagram.com/petite.fleurrrrr/" target="_blank" rel="noopener noreferrer">Suivre @petite.fleurrrrr sur Instagram ↗</a>
+  <h4 class="rubrique">Tags et stickers pour Jeanne</h4><div id="hjphotos" aria-live="polite"><p class="vide">Chargement des photos…</p></div>
+  <button type="button" class="go" data-hj="ajout">📷 ${jeton?"Ajouter":"Proposer"} des photos</button></section>
  <section class="bloc urgence"><h4 class="rubrique">Besoin d’aide ?</h4>
   <a class="appel fort" href="tel:3919"><b>3919</b><span>Violences Femmes Info<small>Anonyme et gratuit</small></span><i>📞</i></a>
   <div class="duo"><a class="appel" href="tel:17"><b>17</b><span>Urgence<small>ou le 112</small></span></a><a class="appel" href="sms:114"><b>114</b><span>Par SMS<small>sans parler</small></span></a></div></section>
- <h2>Elles témoignent</h2><p class="intro">Racontez ce que vous avez vécu, avec vos propres mots et à votre rythme. Aucun nom ni e-mail ne vous est demandé.</p>
+ <h2>Vos témoignages</h2><p class="intro">Racontez ce que vous avez vécu, avec vos propres mots et à votre rythme. Aucun nom ni e-mail ne vous est demandé.</p>
  <button type="button" class="go" data-ajout="femme">✍️ Déposer un témoignage anonyme</button>
  ${temo.map(([x,k])=>temoignage(x,"femme",k)).join("")||'<p class="bloc vide">Aucun témoignage publié pour le moment.</p>'}
  <small class="juri">Récits personnels, sans valeur juridique.</small>
@@ -1642,6 +1654,46 @@ function pageFeminisme(){
   <small>Touchez une année pour afficher les noms. La barre ${an} ne couvre pas encore toute l’année. Décompte <a href="https://www.noustoutes.org/comprendre-les-chiffres/mur-de-femmages-${an}/" target="_blank" rel="noopener noreferrer">#NousToutes / Inter Orga Féminicides</a>.</small>
   ${jeton?'<button type="button" id="ptot">Mettre à jour un total</button>':""}</section>
  <h2>Les victimes en ${annee}</h2><label class="bascule"><input type="checkbox" id="f37" ${seul37?"checked":""}> Indre-et-Loire seulement</label><div id="victimes"><p>Chargement de la liste…</p></div></div>`;
+}
+let hj=null, hjSuite=false;
+async function chargerHommage(plus){
+ try{
+  if(!hj||plus){const l=await api(`/rest/v1/fiches?select=lieu,infos&lieu=like.hj-*&infos->>photo=not.is.null&order=lieu.desc&limit=12&offset=${plus&&hj?hj.length:0}`);
+   const neuves=l.filter(x=>x.lieu.startsWith("hj-")&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.infos?.photo));
+   hj=plus&&hj?[...hj,...neuves]:neuves;hjSuite=l.length===12}
+  ecrireHommage();
+ }catch(e){if($("hjphotos"))$("hjphotos").innerHTML='<p class="vide">Photos indisponibles pour le moment.</p>'}
+}
+function ecrireHommage(){
+ const b=$("hjphotos");if(!b||!hj)return;
+ b.innerHTML=hj.length?`<div class="defile">${hj.map((x,k)=>`<figure><button type="button" data-hj="voir" data-k="${k}" aria-label="Agrandir la photo"><img src="${x.infos.photo}" alt="${esc(x.infos.legende||"Tag ou sticker en hommage à Jeanne")}"></button>${x.infos.legende?`<figcaption>${esc(x.infos.legende)}</figcaption>`:""}${jeton?`<button type="button" data-hj="sup" data-k="${k}">Retirer</button>`:""}</figure>`).join("")}${hjSuite?'<button type="button" class="suite" data-hj="plus">Voir plus</button>':""}</div>${hj.length>1?'<div class="fleches"><button type="button" data-hj="prec" aria-label="Photo précédente">‹</button><small>Faites glisser pour voir les photos</small><button type="button" data-hj="suiv" aria-label="Photo suivante">›</button></div>':""}`:'<p class="vide">Aucune photo pour le moment. Vous avez croisé un tag ou un sticker ? Partagez-le.</p>';
+}
+async function preparer(f){
+ for(const max of [1000,800,640,480]){const d=await reduire(f,max);if(d.length<220000)return d}
+ throw "image trop lourde";
+}
+const publierPhoto=(photo,legende,n=0)=>api("/rest/v1/fiches","POST",{lieu:"hj-"+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6),infos:{photo,legende}},"resolution=merge-duplicates");
+function ajouterPhotos(){
+ mini(`<h2>${jeton?"Ajouter":"Proposer"} des photos</h2><p><small>Tags et stickers dédiés à Jeanne. Évitez les visages, plaques et noms de personnes.${jeton?"":" Les photos sont relues avant d’apparaître."}</small></p>
+ <label>Vos photos (6 maximum)<input id="hjf" type="file" accept="image/*" multiple></label><label>Lieu ou légende (facultatif)<input id="hjl" maxlength="120" placeholder="Ex. : sticker vu aux Halles"></label>
+ <label class="ligne"><input type="checkbox" id="hjok"> J’ai pris ces photos, ou j’ai l’accord de leur auteur.</label><button id="hjgo" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
+ $("hjgo").onclick=async()=>{
+  const f=[...$("hjf").files], legende=$("hjl").value.trim(), dire=t=>$("am").textContent=t;
+  if(!f.length)return dire("Choisissez au moins une photo.");
+  if(f.length>6)return dire("6 photos maximum à la fois.");
+  if(!$("hjok").checked)return dire("Cochez la case d’autorisation.");
+  $("hjgo").disabled=true;let n=0;
+  try{
+   for(const x of f){
+    dire(`Envoi ${n+1} sur ${f.length}…`);const photo=await preparer(x);
+    if(jeton)await publierPhoto(photo,legende,n);
+    else await api("/rest/v1/signalements","POST",{lieu:"__page",nom:"Hommage à Jeanne",type:"Page : photo hommage",recit:legende||"Photo proposée",donnees:{hommage:true,photo,legende}});
+    n++;
+   }
+   dire(jeton?"Photos publiées.":"Merci, vos photos sont envoyées aux modérateurs.");
+  }catch(e){dire(`${n} photo(s) envoyée(s). Échec ensuite : ${e}`);$("hjgo").disabled=false}
+  if(jeton&&n){hj=null;chargerHommage()}
+ };
 }
 function ecrireNoms(){
  const boite=$("victimes"), l=noms[annee];if(!boite||!l)return;
@@ -1667,7 +1719,7 @@ function dessinerPage(){
  page().classList.toggle("vp",nom==="violences"||nom==="feminisme");page().classList.toggle("fem",nom==="feminisme");
  $("pagec").innerHTML=vues[nom]()+`<p class="modoligne">${jeton?"Connecté en modérateur : les boutons « Modifier » et « Retirer » sont affichés.":'<button type="button" class="lienbtn" id="pconnexion">Connexion modérateur</button>'}</p>`;
  if(!page().open)page().showModal();
- if(nom==="feminisme")chargerNoms(annee);
+ if(nom==="feminisme"){chargerNoms(annee);if(hj)ecrireHommage();else chargerHommage()}
 }
 async function ouvrirPage(){
  const haut=page().open;dessinerPage();if(!page().open)return;
@@ -1690,6 +1742,16 @@ page().addEventListener("click",async e=>{
   return $("ago").onclick=async()=>{const t=$("at").value.trim();if(!t)return;try{await api("/rest/v1/signalements","POST",{lieu:"__page",nom:String(x.nom).slice(0,190),type:"Page : correction demandée",recit:t});$("am").textContent="Envoyé, merci.";$("ago").disabled=true}catch(err){$("am").textContent="Envoi impossible : "+err}};
  }
  if(d.prop){const x=(infosDe("__violences").victimes||[])[d.prop];if(x)saisir("victime",x,{proposition:x});return}
+ if(d.hj){
+  if(d.hj==="ajout")return ajouterPhotos();
+  if(d.hj==="plus")return chargerHommage(true);
+  if(d.hj==="prec"||d.hj==="suiv"){const z=page().querySelector(".defile");z.scrollBy({left:(d.hj==="suiv"?1:-1)*z.clientWidth*.85,behavior:"smooth"});return}
+  const x=hj?.[d.k];if(!x)return;
+  if(d.hj==="voir")return mini(`<img class="grande" src="${x.infos.photo}" alt="">${x.infos.legende?`<p>${esc(x.infos.legende)}</p>`:""}`);
+  if(!confirm("Retirer cette photo ?"))return;
+  try{await api("/rest/v1/fiches","POST",{lieu:x.lieu,infos:{}},"resolution=merge-duplicates");hj.splice(d.k,1);ecrireHommage()}catch(err){alert("Échec : "+err)}
+  return;
+ }
  if(d.an){annee=+d.an;const y=page().scrollTop;dessinerPage();page().scrollTop=y;return}
  if(d.ajout)return saisir(d.ajout);
  if(b.id==="ptot"){
@@ -1727,7 +1789,7 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
   lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:genre(e.tags),sous:sousOSM(e.tags),pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
   const bruts=lieux;lieux=[];bruts.forEach(creer);
   try{(await api("/rest/v1/lieux_modifs?select=*")).forEach(appliquer)}catch(e){}
-  try{(await api("/rest/v1/fiches?select=*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie","Soutien affiché à la guerre à Gaza 🇵🇸":"Soutien moral et/ou économique au génocide en Palestine"})[x.type]||x.type);fiches[f.lieu]=f})}
+  try{(await api("/rest/v1/fiches?select=*&lieu=not.like.hj-*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie","Soutien affiché à la guerre à Gaza 🇵🇸":"Soutien moral et/ou économique au génocide en Palestine"})[x.type]||x.type);fiches[f.lieu]=f})}
   catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
   await chargerVotes();
   lister();
