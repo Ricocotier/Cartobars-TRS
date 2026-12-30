@@ -72,16 +72,17 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 .p .fait.avere{border:0;border-left:5px solid #b3122f;border-radius:10px;background:#fdeef0}.fait.avere>b{color:#b3122f;text-transform:uppercase}
 .badges{float:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin:0 0 4px 8px;max-width:55%}
 .jud{display:inline-block;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:900;color:#fff;text-align:right}
-.jud.cours{background:#1565a8}.jud.classee{background:#6b7280}.jud.cond{background:#15181f}
+.jud.cours{background:#1565a8}.jud.examen{background:#b45309}.jud.classee{background:#6b7280}.jud.cond{background:#15181f}
 .compteurs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.compteurs .jud{font-size:12px;padding:4px 9px}
 .suites{margin:6px 0;font-size:12px}
-.filtresl #fstat{grid-column:1/-1}.filtresl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.filtresl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
 #lq{margin-top:10px}
 .lettre{margin:14px 0 4px}
 .entree{border:1px solid var(--l);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .entree>header{all:unset;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.entree>header b{font-size:15px;text-transform:uppercase}
 .metier{font-size:11px;background:#eef0f4;border-radius:20px;padding:2px 9px}
 .motif{border-top:1px solid var(--l);margin-top:8px;padding-top:8px;font-size:13px}.motif small{display:block}.motif p{margin:4px 0}
+.affaire{border:1px solid var(--l);border-radius:14px;margin:8px 0;padding:6px 10px 10px;min-width:0}.affaire .lret_{display:block;margin-top:10px}.titraff{margin:14px 0 0;font-size:14px}.nbaff{color:var(--g)}
 .lienbtn{all:unset;text-decoration:underline;cursor:pointer;font-size:11px;color:var(--g)}
 .entree>.lienbtn{display:block;margin-top:8px}
 .srcs{overflow-wrap:anywhere}.srcs a{color:#1565a8}
@@ -330,7 +331,7 @@ html,body{overscroll-behavior:none}
 <datalist id="styles"></datalist>
 <dialog id="listes"><button class="x2">✕</button><h2>Listes</h2><div id="longlets" class="puces"></div>
  <input id="lq" type="search" placeholder="Chercher un nom" aria-label="Chercher un nom">
- <div class="filtresl"><select id="fcat" aria-label="Catégorie"></select><select id="ftype" aria-label="Motif"></select><select id="fstat" aria-label="Nature"><option value="">Mis en cause et condamnés</option><option>Mis en cause</option><option>Condamné</option></select></div>
+ <div class="filtresl"><select id="fcat" aria-label="Catégorie"></select><select id="ftype" aria-label="Motif"></select><select id="fstat" aria-label="Nature"><option value="">Tous les statuts</option><option>Mis en cause</option><option>Mise en examen</option><option>Condamné</option></select><select id="fpl" aria-label="Plainte"><option value="">Plaintes</option><option value="cours">Plainte en cours</option><option value="classée">Classée sans suite</option></select></div>
  <label id="lmienne" class="ligne"><input id="fmienne" type="checkbox"> Afficher seulement ma liste (enregistrée sur cet appareil)</label>
  <button type="button" id="lajout" class="go"></button>
  <div id="lres"></div>
@@ -519,7 +520,10 @@ const trouves=titre=>{
  const t=mots(titre), exclus=fiches.__artistes?.infos?.exclus||[];
  return entrees("artiste").filter(m=>nomsDe(m).some(n=>t.includes(mots(n)))&&!exclus.includes(t+"|"+identite("artiste",m)));
 };
-const etiquette=m=>`<span class="tag ${m.statut==="Condamné"?"avere":"rumeur"}">${esc(m.nom)}${m.metier?" ("+esc(m.metier.toLowerCase())+")":""} · ${esc(m.statut)} : ${esc(m.type)}</span>${m.peine?`<small>Peine : ${esc(m.peine)}</small>`:""}${listeSources(m)}`;
+const classeStatut=s=>s==="Condamné"?"cond":s==="Mise en examen"?"examen":"cours";
+const etatPlainte=m=>m.plainte==="classée"?"Plainte classée sans suite":m.plainte==="cours"?"Plainte en cours":"";
+const suiteAffaire=m=>`${m.peine?`<small>Peine : ${esc(m.peine)}</small>`:""}${etatPlainte(m)?`<small><b>${etatPlainte(m)}</b></small>`:""}${m.maj?`<small>Mis à jour le ${jour(m.maj)}</small>`:""}`;
+const etiquette=m=>`<span class="tag ${m.statut==="Condamné"?"avere":"rumeur"}">${esc(m.nom)}${m.metier?" ("+esc(m.metier.toLowerCase())+")":""} · ${esc(m.statut)} : ${esc(m.type)}</span>${suiteAffaire(m)}${listeSources(m)}`;
 const mentions=titre=>trouves(titre).map(m=>`<span class="mention">${etiquette(m)}<small>Repéré par le nom. ${jeton?`<button type="button" class="lienbtn" data-hom="${esc(mots(titre)+"|"+identite("artiste",m))}">Ce n’est pas la même personne</button>`:`<button type="button" class="lienbtn" data-erreur="${esc(m.nom)}">Signaler une erreur</button>`}</small></span>`).join("");
 // on repart toujours de la version enregistrée avant d'écrire
 async function majListe(k,modif){
@@ -598,42 +602,66 @@ document.addEventListener("click",e=>{
 },true);
 const marques_=(sel,fav)=>`${fav?'<i class="mc">♥</i>':""}${sel?'<i class="ms">★</i>':""}`;
 const iconeEv=g=>L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""} ${g.every(e=>e.annule)?"off":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}${g.some(e=>favs.has("e|"+e.id))?'<i class="mc">♥</i>':""}</span>`,className:"ico",iconSize:[38,38]});
-function formulaire(k,prec={},{ancien,apres,signalement}={}){
- const c=LISTES[k], a=k==="artiste", opt=l=>[...new Set(l)].map(x=>`<option value="${esc(x)}">`).join("");
- mini(`<h2>${ancien?"Modifier":jeton?"Ajouter":"Proposer"} ${a?"un artiste":"une marque ou une entreprise"}</h2>
+// une « affaire » = un fait ou un motif, avec son statut et ses sources
+function blocAffaire(k,m={}){
+ const a=k==="artiste", d=document.createElement("fieldset");d.className="affaire";
+ d.innerHTML=`<label>${a?"Nature des faits":"Motif"}<input class="lt_" maxlength="120" list="lmot" value="${esc(m.type)}" placeholder="Choisir ou écrire"></label>
+ ${a?`<label>Statut<select class="ls_">${["Mis en cause","Mise en examen","Condamné"].map(s=>`<option ${m.statut===s?"selected":""}>${s}</option>`).join("")}</select></label>
+ <label>Plainte<select class="lpl_"><option value="">Pas de plainte connue</option><option value="cours" ${m.plainte==="cours"?"selected":""}>Plainte en cours</option><option value="classée" ${m.plainte==="classée"?"selected":""}>Classée sans suite</option></select></label>
+ <label class="bpeine">Peine prononcée<input class="lp_" maxlength="200" value="${esc(m.peine)}"></label>
+ <label>Dernière mise à jour<input class="lm_" type="date" value="${esc(m.maj)}"></label>`:`<label>Alternatives conseillées (facultatif)<input class="lp_" maxlength="200" value="${esc(m.alternatives)}"></label>`}
+ <label>Précisions et dates (facultatif)<textarea class="ld_" rows="3" maxlength="800">${esc(m.detail)}</textarea></label>
+ <h4>Sources (au moins une)</h4><div class="lsz"></div><button type="button" class="lplus_">＋ Ajouter une source</button>
+ <button type="button" class="lret_">Retirer ${a?"cette affaire":"ce motif"}</button>`;
+ const zone=d.querySelector(".lsz"), s=sourcesDe(m);(s.length?s:[{}]).forEach(x=>ligneSource(zone,x));
+ d.querySelector(".lplus_").onclick=()=>ligneSource(zone);
+ d.querySelector(".lret_").onclick=()=>{if($("laff").children.length>1)d.remove();else $("am").textContent="Il faut au moins un élément (pour tout supprimer, utilisez « Retirer » dans la liste)."};
+ const st=d.querySelector(".ls_");
+ if(st){const voir=()=>d.querySelector(".bpeine").hidden=st.value!=="Condamné";st.onchange=voir;voir()}
+ $("laff").append(d);return d;
+}
+function formulaire(k,prec={},{anciens,apres,signalement,affaires}={}){
+ const c=LISTES[k], a=k==="artiste", opt=l=>[...new Set(l.filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("");
+ mini(`<h2>${anciens?"Modifier":jeton?"Ajouter":"Proposer"} ${a?"un artiste":"une marque ou une entreprise"}</h2>
  ${jeton?"":"<p><small>Les modérateurs vérifient les sources avant toute publication.</small></p>"}
  <label>${a?"Nom exact de l’artiste":"Marque ou entreprise"}<input id="ln" maxlength="100" list="lnoms" value="${esc(prec.nom)}"></label><datalist id="lnoms">${opt(entrees(k).map(m=>m.nom))}</datalist>
- <label>${c.catNom}<input id="lc" maxlength="50" list="lcats" value="${esc(prec[c.cat])}" placeholder="Choisir ou écrire"></label><datalist id="lcats">${opt([...c.cats,...entrees(k).map(m=>m[c.cat]).filter(Boolean)])}</datalist>
- ${a?`<label>Autres noms ou orthographes (séparés par des virgules)<input id="la" maxlength="200" value="${esc(prec.alias)}"></label><label>Nature<select id="ls"><option>Mis en cause</option><option ${prec.statut==="Condamné"?"selected":""}>Condamné</option></select></label>`:""}
- <label>${a?"Nature des faits":"Motif"}<input id="lt" maxlength="120" list="lmot" value="${esc(prec.type)}" placeholder="Choisir ou écrire"></label><datalist id="lmot">${opt([...c.motifs,...entrees(k).map(m=>m.type)])}</datalist>
- ${a?`<label>Peine, si condamnation<input id="lp" maxlength="200" value="${esc(prec.peine)}"></label>`:`<label>Alternatives conseillées (facultatif)<input id="lp" maxlength="200" value="${esc(prec.alternatives)}"></label>`}
- <label>Précisions et dates (facultatif)<textarea id="ld" rows="3" maxlength="800">${esc(prec.detail)}</textarea></label>
- <h4>Sources (au moins une)</h4><div id="lsz"></div><button type="button" id="lplus">＋ Ajouter une source</button>
+ <label>${c.catNom}<input id="lc" maxlength="50" list="lcats" value="${esc(prec[c.cat])}" placeholder="Choisir ou écrire"></label><datalist id="lcats">${opt([...c.cats,...entrees(k).map(m=>m[c.cat])])}</datalist>
+ ${a?`<label>Autres noms ou orthographes (séparés par des virgules)<input id="la" maxlength="200" value="${esc(prec.alias)}"></label>`:""}
+ <datalist id="lmot">${opt([...c.motifs,...entrees(k).map(m=>m.type)])}</datalist>
+ <h3 class="titraff">${a?"Mises en cause et condamnations":"Motifs"}</h3><div id="laff"></div>
+ <button type="button" id="lautre">＋ Ajouter ${a?"une autre affaire":"un autre motif"}</button>
  <button id="lok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
- const s=sourcesDe(prec);(s.length?s:[{}]).forEach(x=>ligneSource($("lsz"),x));
- $("lplus").onclick=()=>ligneSource($("lsz"));
+ (affaires?.length?affaires:[{}]).forEach(m=>blocAffaire(k,m));
+ $("lautre").onclick=()=>blocAffaire(k).scrollIntoView({block:"start"});
  // un nom déjà connu reprend sa catégorie, pour ne pas créer de doublon
  $("ln").onchange=()=>{const m=entrees(k).find(m=>mots(m.nom)===mots($("ln").value));if(m){if(!$("lc").value)$("lc").value=m[c.cat]||"";if($("la")&&!$("la").value)$("la").value=m.alias||""}};
  $("lok").onclick=async()=>{
-  const v=id=>$(id)?$(id).value.trim():"", sources=[];
-  for(const d of $("lsz").querySelectorAll(".ls")){
-   let t=d.querySelector(".st_").value.trim(), u=d.querySelector(".su_").value.trim();
-   if(!u&&/^(https?:\/\/|www\.)\S+$/i.test(t)){u=t;t=""}
-   if(u&&!adresse(u))return $("am").textContent="Lien de source non reconnu : "+u;
-   if(t||u)sources.push({texte:t,url:adresse(u)});
+  const nom=$("ln").value.trim(), cat=$("lc").value.trim(), alias=$("la")?.value.trim()||"", stop=t=>{$("am").textContent=t};
+  if(!nom)return stop("Le nom est obligatoire.");
+  if(a&&!cat)return stop("Indiquez l’art ou le métier, pour éviter les confusions entre homonymes.");
+  const nouvelles=[];
+  for(const [n,b] of [...$("laff").children].entries()){
+   const v=s=>b.querySelector(s)?.value.trim()||"", sources=[];
+   for(const d of b.querySelectorAll(".ls")){
+    let t=d.querySelector(".st_").value.trim(), u=d.querySelector(".su_").value.trim();
+    if(!u&&/^(https?:\/\/|www\.)\S+$/i.test(t)){u=t;t=""}
+    if(u&&!adresse(u))return stop("Lien de source non reconnu : "+u);
+    if(t||u)sources.push({texte:t,url:adresse(u)});
+   }
+   const m={nom,[c.cat]:cat,type:v(".lt_"),detail:v(".ld_"),sources};
+   if(a)Object.assign(m,{alias,statut:v(".ls_"),plainte:v(".lpl_"),maj:v(".lm_")||new Date().toLocaleDateString("sv"),peine:v(".ls_")==="Condamné"?v(".lp_"):""});else m.alternatives=v(".lp_");
+   if(!m.type||!sources.length)return stop(`${a?"Affaire":"Motif"} n° ${n+1} : ${a?"la nature des faits":"le motif"} et au moins une source sont obligatoires.`);
+   nouvelles.push(m);
   }
-  const m={nom:v("ln"),[c.cat]:v("lc"),type:v("lt"),detail:v("ld"),sources};
-  if(a)Object.assign(m,{alias:v("la"),statut:v("ls"),peine:v("ls")==="Condamné"?v("lp"):""});else m.alternatives=v("lp");
-  if(!m.nom||!m.type||!sources.length)return $("am").textContent="Le nom, "+(a?"la nature des faits":"le motif")+" et au moins une source sont obligatoires.";
-  if(a&&!m.metier)return $("am").textContent="Indiquez l’art ou le métier, pour éviter les confusions entre homonymes.";
   $("lok").disabled=true;
   try{
    if(jeton){
-    await majListe(k,i=>({...i,liste:[...i.liste.filter(x=>!ancien||JSON.stringify(x)!==JSON.stringify(ancien)),m]}));
+    const avant=(anciens||[]).map(x=>JSON.stringify(x));
+    await majListe(k,i=>({...i,liste:[...i.liste.filter(x=>!avant.includes(JSON.stringify(x))),...nouvelles]}));
     if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
     $("mini").close();rafraichirListes();apres?.();if(signalement)attente();alert("Publié dans la liste.");
    }else{
-    await api("/rest/v1/signalements","POST",{lieu:"__liste",nom:m.nom,type:a?"Liste artistes":"Liste boycott",recit:`${a?m.statut+" : ":""}${m.type}. ${m.detail}`.slice(0,1500),donnees:{liste:k,entree:m}});
+    await api("/rest/v1/signalements","POST",{lieu:"__liste",nom,type:a?"Liste artistes":"Liste boycott",recit:nouvelles.map(m=>`${a?m.statut+" : ":""}${m.type}. ${m.detail}`).join("\n").slice(0,1500),donnees:{liste:k,entrees:nouvelles}});
     $("am").textContent="Envoyé aux modérateurs, merci.";
    }
   }catch(e){$("lok").disabled=false;$("am").textContent="Échec : "+e}
@@ -647,19 +675,19 @@ function rafraichirListes(){
  const choix=(id,titre,valeurs)=>{const e=$(id), v=e.value;e.innerHTML=`<option value="">${titre}</option>`+[...new Set(valeurs.filter(Boolean))].sort((x,y)=>x.localeCompare(y,"fr")).map(x=>`<option>${esc(x)}</option>`).join("");e.value=v;if(e.selectedIndex<0)e.value=""};
  choix("fcat",a?"Tous les arts":"Secteurs",tout.map(m=>m[c.cat]));
  choix("ftype",a?"Tous les faits":"Tous les motifs",tout.map(m=>m.type));
- $("fstat").hidden=!a;$("lpresume").hidden=!a;$("lmienne").hidden=a;$("lajout").textContent=(jeton?"＋ Ajouter ":"＋ Proposer ")+(a?"un artiste":"une marque");
+ $("fstat").hidden=$("fpl").hidden=!a;$("lpresume").hidden=!a;$("lmienne").hidden=a;$("lajout").textContent=(jeton?"＋ Ajouter ":"＋ Proposer ")+(a?"un artiste":"une marque");
  const q=mots($("lq").value).trim(), groupes=new Map();
  tout.forEach(m=>{const id=identite(k,m);groupes.has(id)?groupes.get(id).push(m):groupes.set(id,[m])});
  const vus=[...groupes].filter(([id,g])=>(!q||g.some(m=>nomsDe(m).some(n=>mots(n).includes(q))))
    &&(!$("fcat").value||g[0][c.cat]===$("fcat").value)&&(!$("ftype").value||g.some(m=>m.type===$("ftype").value))
-   &&(!a||!$("fstat").value||g.some(m=>m.statut===$("fstat").value))&&(a||!$("fmienne").checked||mesBoycotts.has(id)))
+   &&(!a||g.some(m=>(!$("fstat").value||m.statut===$("fstat").value)&&(!$("fpl").value||m.plainte===$("fpl").value)))&&(a||!$("fmienne").checked||mesBoycotts.has(id)))
   .sort((x,y)=>x[1][0].nom.localeCompare(y[1][0].nom,"fr",{sensitivity:"base"}));
  let lettre="";
  $("lres").innerHTML=vus.map(([id,g])=>{
   const l=mots(g[0].nom).trim().charAt(0).toUpperCase(), tete=l!==lettre?`<h4 class="lettre">${esc(lettre=l)}</h4>`:"";
   return `${tete}<article class="entree"><header><b>${esc(g[0].nom)}</b>${g[0][c.cat]?`<span class="metier">${esc(g[0][c.cat])}</span>`:""}</header>
-  ${g.map(m=>`<div class="motif">${a?`<span class="jud ${m.statut==="Condamné"?"cond":"cours"}">${esc(m.statut)}</span> `:""}<strong>${esc(m.type)}</strong>${m.peine?`<small>Peine : ${esc(m.peine)}</small>`:""}${m.detail?`<p>${esc(m.detail)}</p>`:""}${m.alternatives?`<small>Alternatives : ${esc(m.alternatives)}</small>`:""}${listeSources(m)}${jeton?`<button type="button" data-mod="${tout.indexOf(m)}">Modifier</button> <button type="button" data-suppr="${tout.indexOf(m)}">Retirer</button>`:""}</div>`).join("")}
-  <button type="button" class="lienbtn" data-plus="${tout.indexOf(g[0])}">${jeton?"Ajouter":"Proposer"} ${a?"une mise en cause ou une condamnation":"un autre motif"}</button>
+  ${a&&g.length>1?`<small class="nbaff">${g.length} affaires</small>`:""}${g.map(m=>`<div class="motif">${a?`<span class="jud ${classeStatut(m.statut)}">${esc(m.statut)}</span> `:""}<strong>${esc(m.type)}</strong>${a?suiteAffaire(m):""}${m.detail?`<p>${esc(m.detail)}</p>`:""}${m.alternatives?`<small>Alternatives : ${esc(m.alternatives)}</small>`:""}${listeSources(m)}${jeton?`<button type="button" data-suppr="${tout.indexOf(m)}">Retirer</button>`:""}</div>`).join("")}
+  ${jeton?`<button type="button" data-mod="${tout.indexOf(g[0])}">Modifier</button> `:""}<button type="button" class="lienbtn" data-plus="${tout.indexOf(g[0])}">${jeton?"Ajouter":"Proposer"} ${a?"une mise en cause ou une condamnation":"un autre motif"}</button>
   ${a?"":`<label class="ligne"><input type="checkbox" data-mien="${esc(id)}" ${mesBoycotts.has(id)?"checked":""}> Je la boycotte</label>`}</article>`;
  }).join("")||`<p>${tout.length?"Aucun résultat.":"La liste est vide pour le moment."}</p>`;
 }
@@ -1196,8 +1224,8 @@ function montrer(){
   const p=/Position : ([-\d.]+), ([-\d.]+)/.exec(x.recit);
   if(l||p)bouton("Voir le lieu",()=>{$("boite").close();if(l){l.m.addTo(map);aller(l)}else map.setView([+p[1],+p[2]],18)});
   if(vue==="Artistes")bouton("Créer une étiquette",()=>editerArtiste(x.nom));
-  const prop=x.donnees?.entree&&LISTES[x.donnees.liste]?x.donnees:null;
-  if(prop){d.querySelector("p").insertAdjacentHTML("afterend",listeSources(prop.entree));if(x.statut!=="Traité")bouton("Vérifier et publier",()=>formulaire(prop.liste,prop.entree,{signalement:x.id}))}
+  const q_=x.donnees, lots=q_&&LISTES[q_.liste]?q_.entrees||(q_.entree?[q_.entree]:null):null, prop=Array.isArray(lots)&&lots.length?q_:null;
+  if(prop){d.querySelector("p").insertAdjacentHTML("afterend",lots.map(m=>`<div class="motif"><strong>${esc(m.statut?m.statut+" : ":"")}${esc(m.type)}</strong>${suiteAffaire(m)}${listeSources(m)}</div>`).join(""));if(x.statut!=="Traité")bouton("Vérifier et publier",()=>formulaire(prop.liste,lots[0],{signalement:x.id,affaires:lots}))}
   const q=prop?null:x.donnees;
   if(q)d.querySelector("p").insertAdjacentHTML("afterend",`${periode(q.date,q.dateFin)?`<small>${periode(q.date,q.dateFin)}</small>`:""}${affiche(q.artistes,q.heure,true)}`);
   if(q&&/^data:image\/jpeg/.test(q.photo)){const im=document.createElement("img");im.src=q.photo;im.alt="";im.width=96;d.querySelector("p").after(im)}
@@ -1218,13 +1246,13 @@ function montrer(){
 }
 
 $("blistes").onclick=()=>{rafraichirListes();$("listes").showModal()};
-["lq","fcat","ftype","fstat","fmienne"].forEach(id=>$(id).addEventListener(id==="lq"?"input":"change",rafraichirListes));
+["lq","fcat","ftype","fstat","fpl","fmienne"].forEach(id=>$(id).addEventListener(id==="lq"?"input":"change",rafraichirListes));
 $("lajout").onclick=()=>formulaire(onglet);
 document.addEventListener("click",async e=>{
  const b=e.target.closest("[data-onglet],[data-mod],[data-suppr],[data-plus],[data-hom],[data-erreur]");if(!b)return;
  const d=b.dataset, k=onglet;
- if(d.onglet){onglet=d.onglet;["lq","fcat","ftype","fstat"].forEach(id=>$(id).value="");return rafraichirListes()}
- if(d.mod){const m=entrees(k)[d.mod];return formulaire(k,m,{ancien:m})}
+ if(d.onglet){onglet=d.onglet;["lq","fcat","ftype","fstat","fpl"].forEach(id=>$(id).value="");return rafraichirListes()}
+ if(d.mod){const m=entrees(k)[d.mod], g=entrees(k).filter(x=>identite(k,x)===identite(k,m));return formulaire(k,m,{anciens:g,affaires:g})}
  if(d.plus){const m=entrees(k)[d.plus];return formulaire(k,{nom:m.nom,[LISTES[k].cat]:m[LISTES[k].cat],alias:m.alias})}
  if(d.erreur){
   mini(`<h2>Signaler une erreur</h2><p>${esc(d.erreur)}</p><label>Qu’est-ce qui est faux (homonyme, information dépassée…) ?<textarea id="at" rows="4" maxlength="1200"></textarea></label><button id="ago" class="go">Envoyer aux modérateurs</button><p id="am" role="status"></p>`);
