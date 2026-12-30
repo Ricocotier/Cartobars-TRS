@@ -287,7 +287,20 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 .jud.g0{background:#6b7280}.jud.g1{background:#64748b}.jud.g2{background:#b45309}.jud.g3{background:#c2410c}.jud.g4{background:#b3122f}.jud.g5{background:#15181f}
 .chiffres4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.chiffres4 div{background:#f4f5f8;border-radius:12px;padding:10px 2px;text-align:center}.chiffres4 b{display:block;font-size:24px}.chiffres4 span{font-size:11px;color:var(--g)}
 .temoin{background:#f6f4fc;border:1px solid #e4def5;border-radius:16px;padding:12px;margin:10px 0}.temoin small{display:block;color:var(--g)}.temoin .recit{line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
-.victime{background:#fff}
+.victime{--c:#6b7280;background:#fff;border:1px solid var(--l);border-top:5px solid var(--c);border-radius:16px;margin:14px 0;box-shadow:0 2px 10px #14161c0f;overflow:hidden}
+.victime.g1{--c:#64748b}.victime.g2{--c:#b45309}.victime.g3{--c:#c2410c}.victime.g4{--c:#b3122f}.victime.g5{--c:#15181f}
+.victime>header{all:unset;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px 0}
+.victime h3{margin:0;font-size:17px;font-weight:900;overflow-wrap:anywhere}.victime .age{font-size:13px;color:var(--g)}
+.victime .niveau{background:var(--c);color:#fff;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;text-align:center;max-width:46%}
+.faitsv{list-style:none;padding:0 14px;margin:8px 0 0;font-size:12px;color:var(--g)}.faitsv i{display:inline-block;width:22px;font-style:normal}.faitsv li{margin:2px 0}
+.victime .blessures{list-style:none;margin:12px 14px 0;padding:0}
+.victime .blessures li{--c:#6b7280;border-left:3px solid var(--c);background:#f7f8fa;border-radius:0 10px 10px 0;padding:8px 10px;margin-bottom:6px}
+.victime .blessures .g1{--c:#64748b}.victime .blessures .g2{--c:#b45309}.victime .blessures .g3{--c:#c2410c}.victime .blessures .g4{--c:#b3122f}.victime .blessures .g5{--c:#15181f}
+.victime .blessures b{display:block;font-size:13px}.victime .blessures small{display:block;color:var(--c);font-weight:600;font-size:11px}
+.victime .blessures p{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.victime .blessures span{background:#fff;border:1px solid var(--l);border-radius:20px;padding:1px 8px;font-size:11px}
+.recitv{margin:10px 14px 0;font-size:13px;line-height:1.55}
+.victime footer{border-top:1px solid var(--l);margin-top:12px;padding:8px 14px 10px;font-size:12px}.victime footer .outils{margin-top:6px}
+.victime footer:not(:has(*)){display:none}
 .outils{margin-top:8px}
 .corps{border:1px solid var(--l);border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin:8px 0}.corps label{margin:2px 0!important}.corps input{margin-right:6px}
 .aidef{background:#fdeef0;border-radius:12px;padding:10px}
@@ -471,6 +484,9 @@ function ligneSource(boite,s={}){
  d.innerHTML=`<input class="st_" maxlength="120" placeholder="Texte affiché (ex. La Nouvelle République)" value="${esc(s.texte)}"><input class="su_" maxlength="500" placeholder="Lien (facultatif)" value="${esc(s.url)}"><button type="button">Retirer cette source</button>`;
  d.querySelector("button").onclick=()=>d.remove();boite.append(d);
 }
+// compare deux fiches sans tenir compte de l'ordre des champs (la base le change)
+const empreinte=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+const sansUn=(l,x)=>{const k=l.findIndex(y=>empreinte(y)===empreinte(x));return k<0?l:l.filter((y,n)=>n!==k)};
 const aujourdhui=()=>new Date().toLocaleDateString("sv");
 let brouillons={}, aSignaler=null, ouvert=null, marques=[], reperes=[], posEv=null;
 function ouverture(f){
@@ -673,8 +689,8 @@ function formulaire(k,prec={},{anciens,apres,signalement,affaires}={}){
   $("lok").disabled=true;
   try{
    if(jeton){
-    const avant=(anciens||[]).map(x=>JSON.stringify(x));
-    await majListe(k,i=>({...i,liste:[...i.liste.filter(x=>!avant.includes(JSON.stringify(x))),...nouvelles]}));
+    const avant=(anciens||[]).map(empreinte);
+    await majListe(k,i=>({...i,liste:[...i.liste.filter(x=>!avant.includes(empreinte(x))),...nouvelles]}));
     if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
     $("mini").close();rafraichirListes();apres?.();if(signalement)attente();alert("Publié dans la liste.");
    }else{
@@ -803,7 +819,7 @@ function culture(l,scene){
   try{
    // on repart de la version la plus récente, pour n'écraser que ce qui vient d'être modifié
    const actuel=(await api("/rest/v1/fiches?select=*")).find(x=>x.lieu===l.id), neuf={...(actuel?.infos||i)};
-   for(const k in infos)if(JSON.stringify(infos[k])!==JSON.stringify(i[k]))neuf[k]=infos[k];
+   for(const k in infos)if(empreinte(infos[k])!==empreinte(i[k]))neuf[k]=infos[k];
    await api("/rest/v1/fiches","POST",{lieu:l.id,infos:neuf},"resolution=merge-duplicates");
    fiches[l.id]={...f,...actuel,lieu:l.id,infos:neuf};lister();culture(l);return true;
   }catch(e){dire("Échec : "+e);alert("Non enregistré : "+e+(String(e).startsWith("401")?"\nReconnectez-vous : votre saisie est conservée tant que la page reste ouverte.":""));return false}
@@ -1278,7 +1294,7 @@ document.addEventListener("click",async e=>{
   return $("ago").onclick=async()=>{const t=$("at").value.trim();if(!t)return;try{await api("/rest/v1/signalements","POST",{lieu:"__liste",nom:d.erreur,type:"Liste : erreur signalée",recit:t});$("am").textContent="Envoyé, merci.";$("ago").disabled=true}catch(x){$("am").textContent="Envoi impossible : "+x}};
  }
  try{
-  if(d.suppr){const m=entrees(k)[d.suppr];if(!confirm("Retirer « "+m.nom+" : "+m.type+" » de la liste ?"))return;await majListe(k,i=>({...i,liste:i.liste.filter(x=>JSON.stringify(x)!==JSON.stringify(m))}));rafraichirListes()}
+  if(d.suppr){const m=entrees(k)[d.suppr];if(!confirm("Retirer « "+m.nom+" : "+m.type+" » de la liste ?"))return;await majListe(k,i=>({...i,liste:sansUn(i.liste,m)}));rafraichirListes()}
   if(d.hom){if(!confirm("Ne plus afficher cette étiquette pour ce titre ?"))return;await majListe("artiste",i=>({...i,exclus:[...(i.exclus||[]),d.hom]}));b.closest(".mention").remove()}
  }catch(x){alert("Échec : "+x)}
 });
@@ -1470,8 +1486,8 @@ function saisir(sorte,prec={},{ancien,signalement}={}){
   $("pok").disabled=true;
   try{
    if(jeton){
-    const avant=ancien&&JSON.stringify(ancien);
-    await majPage(s.cle,i=>{const l=[...(i[s.champ]||[])], k=l.findIndex(x=>JSON.stringify(x)===avant);k<0?l.push(e):l[k]=e;return {...i,[s.champ]:l}});
+    const avant=ancien&&empreinte(ancien);
+    await majPage(s.cle,i=>{const l=[...(i[s.champ]||[])], k=l.findIndex(x=>empreinte(x)===avant);k<0?l.push(e):l[k]=e;return {...i,[s.champ]:l}});
     if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
     $("mini").close();dessinerPage();if(signalement)attente();alert("Publié.");
    }else{
@@ -1494,13 +1510,22 @@ function pageLutte(id){
  if(!x)return `<h1>Lutte introuvable</h1><p><a href="#luttes">Voir toutes les luttes</a></p>`;
  return `<a href="#luttes">‹ Toutes les luttes</a><h1>${esc(x.nom)}</h1><p class="chapo">${esc(x.resume)}</p>${paragraphes(x.texte)}${listeSources(x)}${outils("lutte",k)}`;
 }
+function carteVictime(x,k){
+ const g=graviteMax(x), faits=[x.date&&["📅",jour(x.date)],x.lieu&&["📍",x.lieu],x.corps&&x.corps!=="Non précisé"&&["🛡️",x.corps]].filter(Boolean);
+ return `<article class="victime ${classeGravite(g)}">
+ <header><div><h3>${esc(x.nom)}</h3>${x.age?`<span class="age">${esc(x.age)} ans</span>`:""}</div><span class="niveau">${esc(g)}</span></header>
+ ${faits.length?`<ul class="faitsv">${faits.map(([i,t])=>`<li><i aria-hidden="true">${i}</i>${esc(t)}</li>`).join("")}</ul>`:""}
+ <ul class="blessures">${blessuresDe(x).map(b=>`<li class="${classeGravite(b.gravite)}"><b>${esc(b.description||"Blessure non décrite")}</b><small>${esc(b.gravite)}</small>${b.armes?.length?`<p>${b.armes.map(a=>`<span>${esc(a)}</span>`).join("")}</p>`:""}</li>`).join("")}</ul>
+ ${x.texte?`<p class="recitv">${esc(x.texte).replace(/\n/g,"<br>")}</p>`:""}
+ <footer>${listeSources(x)}${outils("victime",k)}</footer></article>`;
+}
 let filtreCorps="";
 function pageViolences(){
  const i=infosDe("__violences"), v=i.victimes||[], t=i.temoignages||[];
  return `<a href="#luttes">‹ Toutes les luttes</a><h1>Violences policières</h1><p class="chapo">Personnes blessées, éborgnées, amputées ou tuées à cause de la police pendant des manifestations à Tours.</p>
  <div class="chiffres4">${[...GRAVITES].reverse().map(g=>`<div class="${classeGravite(g)}"><b>${v.filter(x=>graviteMax(x)===g).length}</b><span>${g}</span></div>`).join("")}</div>
  <small class="juri">${v.length} personne${v.length>1?"s":""} recensée${v.length>1?"s":""}. Chacune compte une seule fois, à son niveau de gravité le plus élevé.</small>
- <h2>Les personnes</h2>${recents(v).map(([x,k])=>`<article class="temoin victime"><span class="jud ${classeGravite(graviteMax(x))}">${esc(graviteMax(x))}</span> <b>${esc(x.nom)}</b>${x.age?`, ${esc(x.age)} ans`:""}<small>${[x.date&&jour(x.date),x.lieu,x.corps!=="Non précisé"&&x.corps].filter(Boolean).map(esc).join(" · ")}</small><ul class="blessures">${blessuresDe(x).map(b=>`<li><b>${esc(b.description||"Blessure non décrite")}</b> <span class="metier">${esc(b.gravite)}</span>${b.armes?.length?`<small>Arme${b.armes.length>1?"s":""} : ${b.armes.map(esc).join(", ")}</small>`:""}</li>`).join("")}</ul>${x.texte?`<p>${esc(x.texte)}</p>`:""}${listeSources(x)}${outils("victime",k)}</article>`).join("")||"<p>Aucune personne recensée pour le moment.</p>"}
+ <h2>Les personnes</h2>${recents(v).map(([x,k])=>carteVictime(x,k)).join("")||"<p>Aucune personne recensée pour le moment.</p>"}
  <button type="button" class="go" data-ajout="victime">${jeton?"＋ Ajouter":"＋ Signaler"} une personne blessée ou tuée</button>
  <h2>Témoignages</h2><button type="button" class="go" data-ajout="police">✍️ Témoigner de ce que j’ai vu ou subi</button>
  <select id="fco" aria-label="Filtrer par corps"><option value="">Tous les corps</option>${CORPS.map(c=>`<option ${c===filtreCorps?"selected":""}>${c}</option>`).join("")}</select>
@@ -1574,7 +1599,7 @@ page().addEventListener("click",async e=>{
  const s=SAISIES[sorte], x=(infosDe(s.cle)[s.champ]||[])[d.k];if(!x)return;
  if(d.ed)return saisir(sorte,x,{ancien:x});
  if(!confirm("Retirer définitivement de la page ?"))return;
- try{await majPage(s.cle,i=>({...i,[s.champ]:(i[s.champ]||[]).filter(y=>JSON.stringify(y)!==JSON.stringify(x))}));dessinerPage()}catch(err){alert("Échec : "+err)}
+ try{await majPage(s.cle,i=>({...i,[s.champ]:sansUn(i[s.champ]||[],x)}));dessinerPage()}catch(err){alert("Échec : "+err)}
 });
 ouvrirPage();
 
