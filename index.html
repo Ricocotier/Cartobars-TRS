@@ -75,6 +75,15 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
 .jud.cours{background:#1565a8}.jud.classee{background:#6b7280}.jud.cond{background:#15181f}
 .compteurs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.compteurs .jud{font-size:12px;padding:4px 9px}
 .suites{margin:6px 0;font-size:12px}
+.filtresl #fstat{grid-column:1/-1}.filtresl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#lq{margin-top:10px}
+.lettre{margin:14px 0 4px}
+.entree{border:1px solid var(--l);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.entree>header{all:unset;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.entree>header b{font-size:15px;text-transform:uppercase}
+.metier{font-size:11px;background:#eef0f4;border-radius:20px;padding:2px 9px}
+.motif{border-top:1px solid var(--l);margin-top:8px;padding-top:8px;font-size:13px}.motif small{display:block}.motif p{margin:4px 0}
+.lienbtn{all:unset;text-decoration:underline;cursor:pointer;font-size:11px;color:var(--g)}
+.entree>.lienbtn{display:block;margin-top:8px}
 .srcs{overflow-wrap:anywhere}.srcs a{color:#1565a8}
 .juri{display:block;font-size:10px;color:var(--g);line-height:1.35;margin:4px 0 8px}
 .liens{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -270,7 +279,7 @@ html,body{overscroll-behavior:none}
 </style>
 </head>
 <body>
-<header><b>CARTOSAFE - TOURS</b><button id="toggle">Liste</button><button id="bprop">📣 Proposer manif / événement</button><button id="bagenda">Agenda</button><button id="binfos">Aide & secours</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
+<header><b>CARTOSAFE - TOURS</b><button id="toggle">Liste</button><button id="bprop">📣 Proposer manif / événement</button><button id="bagenda">Agenda</button><button id="blistes">Listes</button><button id="binfos">Aide & secours</button><button id="login">Modérateurs</button><button id="signaler">Signaler</button></header>
 <dialog id="connexion">
  <button id="fermer" type="button" aria-label="Fermer">✕</button>
  <h2>Espace modérateurs</h2>
@@ -319,6 +328,13 @@ html,body{overscroll-behavior:none}
  <p><small>En danger : 17 ou 112 (SMS au 114).</small></p></dialog>
 <dialog id="boite"><button class="x2">✕</button><h2>Signalements</h2><div id="bfiltres" class="puces"></div><div id="bliste"></div></dialog>
 <datalist id="styles"></datalist>
+<dialog id="listes"><button class="x2">✕</button><h2>Listes</h2><div id="longlets" class="puces"></div>
+ <input id="lq" type="search" placeholder="Chercher un nom" aria-label="Chercher un nom">
+ <div class="filtresl"><select id="fcat" aria-label="Catégorie"></select><select id="ftype" aria-label="Motif"></select><select id="fstat" aria-label="Nature"><option value="">Mis en cause et condamnés</option><option>Mis en cause</option><option>Condamné</option></select></div>
+ <label id="lmienne" class="ligne"><input id="fmienne" type="checkbox"> Afficher seulement ma liste (enregistrée sur cet appareil)</label>
+ <button type="button" id="lajout" class="go"></button>
+ <div id="lres"></div>
+ <small id="lpresume" class="juri">Une mise en cause n’est pas une condamnation : toute personne est présumée innocente tant qu’elle n’a pas été jugée coupable. Une erreur ou une demande de droit de réponse ? Utilisez « Signaler ».</small></dialog>
 <dialog id="mini"><button class="x2">✕</button><div id="minic"></div></dialog>
 <div id="corps">
 <aside>
@@ -455,7 +471,7 @@ async function reperer(){
  });
  reperes=groupes.map(g=>{const m=L.marker([g[0].lat,g[0].lon],{zIndexOffset:1000,icon:iconeEv(g)}).bindPopup(g.map(e=>{
   const d=new Date(e.jour+"T12:00");
-  return `<article class="evc ${e.genre==="Événement"?"fete":""}">${e.annule?'<p class="tag avere">ANNULÉ</p>':""}<header><div class="cal"><b>${d.getDate()}</b>${d.toLocaleDateString("fr-FR",{month:"short"})}</div><div><small>${e.genre==="Événement"?"🎉 Événement":"📢 Manifestation"}</small><h3>${esc(e.titre)}</h3></div></header><span class="jj">${quandDans(e.jour,finde(e))}</span><p>🕒 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p>${periode(e.jour,e.jour_fin)?`<p>📅 ${periode(e.jour,e.jour_fin)}</p>`:""}${e.style&&e.genre!=="Manifestation"?`<span class="tag style bas">${esc(e.style)}</span>`:""}<p>📍 ${esc([e.adresse,ville([e.lat,e.lon])].filter((x,i,t)=>x&&(!i||!String(t[0]).includes(x))).join(", "))}</p>${e.details?`<p class="det">${esc(e.details)}</p>`:""}${affiche(e.artistes,e.heure)}${e.genre==="Manifestation"?boutonAide(e.id):""}${coeur("e|"+e.id)}</article>`}).join(""),{maxWidth:innerWidth<=700?240:320,minWidth:innerWidth<=700?220:260,maxHeight:innerWidth<=700?260:380}).addTo(map);m.g=g;return m});
+  return `<article class="evc ${e.genre==="Événement"?"fete":""}">${e.annule?'<p class="tag avere">ANNULÉ</p>':""}<header><div class="cal"><b>${d.getDate()}</b>${d.toLocaleDateString("fr-FR",{month:"short"})}</div><div><small>${e.genre==="Événement"?"🎉 Événement":"📢 Manifestation"}</small><h3>${esc(e.titre)}</h3></div></header>${e.genre==="Événement"?mentions(e.titre):""}<span class="jj">${quandDans(e.jour,finde(e))}</span><p>🕒 ${long(e.jour)}${e.heure?" · "+esc(e.heure):""}</p>${periode(e.jour,e.jour_fin)?`<p>📅 ${periode(e.jour,e.jour_fin)}</p>`:""}${e.style&&e.genre!=="Manifestation"?`<span class="tag style bas">${esc(e.style)}</span>`:""}<p>📍 ${esc([e.adresse,ville([e.lat,e.lon])].filter((x,i,t)=>x&&(!i||!String(t[0]).includes(x))).join(", "))}</p>${e.details?`<p class="det">${esc(e.details)}</p>`:""}${affiche(e.artistes,e.heure)}${e.genre==="Manifestation"?boutonAide(e.id):""}${coeur("e|"+e.id)}</article>`}).join(""),{maxWidth:innerWidth<=700?240:320,minWidth:innerWidth<=700?220:260,maxHeight:innerWidth<=700?260:380}).addTo(map);m.g=g;return m});
 }
 function placer(dialogue,suite){
  $(dialogue).close();document.querySelector("aside").classList.remove("open");
@@ -492,9 +508,25 @@ const programmable=l=>!cinema(l)&&(["culture","festival","bar","restaurant","gui
 const grand=l=>l.cat==="culture"||l.cat==="festival";
 const compte=f=>{const n=(f.infos?.prog||[]).filter(p=>finp(p)>=aujourdhui()&&!p.annule).length;return n?`<span class="nbev">📅 ${n} événement${n>1?"s":""} à venir</span>`:`<span class="nbev zero">Aucun événement programmé ou à venir</span>`};
 const REPROCHES=["Agression sexuelle","Viol","Violences sexistes ou conjugales","Agression physique","Propos racistes","Propos sexistes","Misogynie","Harcèlement","Pédocriminalité","Antisémitisme","Islamophobie","Homophobie ou transphobie","Proximité avec l’extrême-droite","Soutien moral et/ou économique au génocide en Palestine","Autre"];
-const mots=s=>" "+String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()+" ";
-const liste=()=>fiches.__artistes?.infos?.liste||[];
-const mentions=titre=>liste().filter(m=>mots(titre).includes(mots(m.nom))).map(m=>`<span class="mention"><span class="tag ${m.statut==="Condamné"?"avere":"rumeur"}">${esc(m.nom)} · ${esc(m.statut)} : ${esc(m.type)}</span><small>Source : ${/^https?:\/\//.test(m.source)?`<a href="${esc(m.source)}" target="_blank" rel="noopener noreferrer">lien</a>`:esc(m.source)}</small></span>`).join("");
+const mots=s=>" "+String(s).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()+" ";
+const LISTES={
+ artiste:{cle:"__artistes",onglet:"Artistes",cat:"metier",catNom:"Art / métier",cats:["Chanteur·euse","Rappeur·euse","DJ / producteur·ice","Musicien·ne","Groupe","Acteur·ice","Humoriste","Réalisateur·ice","Écrivain·e","Danseur·euse","Plasticien·ne","Photographe","Influenceur·euse"],motifs:REPROCHES},
+ boycott:{cle:"__boycott",onglet:"Marques à boycotter",cat:"secteur",catNom:"Secteur",cats:["Alimentation","Boissons","Habillement","Cosmétiques","Grande distribution","Médias et édition","Numérique","Énergie","Transports","Banque et assurance","Loisirs et culture"],motifs:["Soutien moral et/ou économique au génocide en Palestine","Groupe Bolloré","Groupe Pinault","Financement de l’extrême-droite","Conditions de travail","Violences sexistes ou sexuelles","Discriminations","Atteintes à l’environnement","Autre"]}};
+const entrees=k=>fiches[LISTES[k].cle]?.infos?.liste||[];
+const identite=(k,m)=>mots(m.nom)+"|"+(m[LISTES[k].cat]||"");
+const nomsDe=m=>[m.nom,...(m.alias||"").split(",")].map(n=>n.trim()).filter(Boolean);
+const trouves=titre=>{
+ const t=mots(titre), exclus=fiches.__artistes?.infos?.exclus||[];
+ return entrees("artiste").filter(m=>nomsDe(m).some(n=>t.includes(mots(n)))&&!exclus.includes(t+"|"+identite("artiste",m)));
+};
+const etiquette=m=>`<span class="tag ${m.statut==="Condamné"?"avere":"rumeur"}">${esc(m.nom)}${m.metier?" ("+esc(m.metier.toLowerCase())+")":""} · ${esc(m.statut)} : ${esc(m.type)}</span>${m.peine?`<small>Peine : ${esc(m.peine)}</small>`:""}${listeSources(m)}`;
+const mentions=titre=>trouves(titre).map(m=>`<span class="mention">${etiquette(m)}<small>Repéré par le nom. ${jeton?`<button type="button" class="lienbtn" data-hom="${esc(mots(titre)+"|"+identite("artiste",m))}">Ce n’est pas la même personne</button>`:`<button type="button" class="lienbtn" data-erreur="${esc(m.nom)}">Signaler une erreur</button>`}</small></span>`).join("");
+// on repart toujours de la version enregistrée avant d'écrire
+async function majListe(k,modif){
+ const cle=LISTES[k].cle, actuel=(await api("/rest/v1/fiches?select=*")).find(x=>x.lieu===cle);
+ const f={lieu:cle,infos:modif({liste:[],...(actuel?.infos||{})})};
+ await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches[cle]=f;
+}
 function mini(html){$("minic").innerHTML=html;if(!$("mini").open)$("mini").showModal()}
 function signalerArtiste(l,p){
  mini(`<h2>Signaler un comportement</h2><p>${esc(p.titre)}</p><label>Nom de l’artiste concerné<input id="an" maxlength="100" value="${esc(p.titre)}"></label><label>Ce qui s’est passé, quand, et vos sources<textarea id="at" rows="5" maxlength="1300"></textarea></label><button id="ago" class="go">Envoyer aux modérateurs</button><p id="am" role="status"></p>`);
@@ -504,20 +536,7 @@ function signalerArtiste(l,p){
   catch(e){$("am").textContent="Envoi impossible : "+e}
  };
 }
-function editerArtiste(titre,apres){
- const nom=titre.trim(), ici=liste().filter(m=>mots(nom).includes(mots(m.nom)));
- mini(`<h2>Étiquettes d’artiste</h2>${ici.map((m,k)=>`<p>${esc(m.nom)} · ${esc(m.statut)} : ${esc(m.type)} <button data-k="${k}">Retirer</button></p>`).join("")}
- <label>Nom exact de l’artiste<input id="an" maxlength="100" value="${esc(nom)}"></label><label>Nature<select id="as"><option>Mis en cause</option><option>Condamné</option></select></label><label>Fait<select id="ay">${[...new Set([...REPROCHES,...liste().map(m=>m.type)])].map(r=>`<option>${esc(r)}</option>`).join("")}</select></label><label>Ou nouveau type d’étiquette<input id="an2" maxlength="60"></label><label>Source (obligatoire)<input id="ao" maxlength="300" placeholder="Article, jugement, lien…"></label><button id="ago" class="go">Publier l’étiquette</button><p id="am" role="status"></p>`);
- const sauver=async l=>{
-  const f={lieu:"__artistes",infos:{liste:l}};
-  try{await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches.__artistes=f;apres?.();editerArtiste(nom,apres)}catch(e){$("am").textContent="Échec : "+e}
- };
- $("minic").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>confirm("Retirer cette étiquette ?")&&sauver(liste().filter(m=>m!==ici[b.dataset.k])));
- $("ago").onclick=()=>{
-  const m={nom:$("an").value.trim(),statut:$("as").value,type:$("an2").value.trim()||$("ay").value,source:$("ao").value.trim()};
-  if(!m.nom||!m.source)return $("am").textContent="Le nom et la source sont obligatoires.";
-  sauver([...liste(),m]);
- };
+function editerArtiste(titre,apres){formulaire("artiste",{nom:titre.trim()},{apres})
 }
 function proposerProg(l){
  const scenes=(fiches[l.id]?.infos?.scenes||[]).map(s=>s.nom);majStyles();
@@ -579,6 +598,71 @@ document.addEventListener("click",e=>{
 },true);
 const marques_=(sel,fav)=>`${fav?'<i class="mc">♥</i>':""}${sel?'<i class="ms">★</i>':""}`;
 const iconeEv=g=>L.divIcon({html:`<span class="evt ${g.every(e=>e.genre==="Événement")?"fete":""} ${g.every(e=>e.annule)?"off":""}">${g.some(e=>e.genre==="Manifestation")?"📢":""}${g.some(e=>e.genre==="Événement")?"🎉":""}${g.length>1?`<b>${g.length}</b>`:""}${g.some(e=>favs.has("e|"+e.id))?'<i class="mc">♥</i>':""}</span>`,className:"ico",iconSize:[38,38]});
+function formulaire(k,prec={},{ancien,apres,signalement}={}){
+ const c=LISTES[k], a=k==="artiste", opt=l=>[...new Set(l)].map(x=>`<option value="${esc(x)}">`).join("");
+ mini(`<h2>${ancien?"Modifier":jeton?"Ajouter":"Proposer"} ${a?"un artiste":"une marque ou une entreprise"}</h2>
+ ${jeton?"":"<p><small>Les modérateurs vérifient les sources avant toute publication.</small></p>"}
+ <label>${a?"Nom exact de l’artiste":"Marque ou entreprise"}<input id="ln" maxlength="100" list="lnoms" value="${esc(prec.nom)}"></label><datalist id="lnoms">${opt(entrees(k).map(m=>m.nom))}</datalist>
+ <label>${c.catNom}<input id="lc" maxlength="50" list="lcats" value="${esc(prec[c.cat])}" placeholder="Choisir ou écrire"></label><datalist id="lcats">${opt([...c.cats,...entrees(k).map(m=>m[c.cat]).filter(Boolean)])}</datalist>
+ ${a?`<label>Autres noms ou orthographes (séparés par des virgules)<input id="la" maxlength="200" value="${esc(prec.alias)}"></label><label>Nature<select id="ls"><option>Mis en cause</option><option ${prec.statut==="Condamné"?"selected":""}>Condamné</option></select></label>`:""}
+ <label>${a?"Nature des faits":"Motif"}<input id="lt" maxlength="120" list="lmot" value="${esc(prec.type)}" placeholder="Choisir ou écrire"></label><datalist id="lmot">${opt([...c.motifs,...entrees(k).map(m=>m.type)])}</datalist>
+ ${a?`<label>Peine, si condamnation<input id="lp" maxlength="200" value="${esc(prec.peine)}"></label>`:`<label>Alternatives conseillées (facultatif)<input id="lp" maxlength="200" value="${esc(prec.alternatives)}"></label>`}
+ <label>Précisions et dates (facultatif)<textarea id="ld" rows="3" maxlength="800">${esc(prec.detail)}</textarea></label>
+ <h4>Sources (au moins une)</h4><div id="lsz"></div><button type="button" id="lplus">＋ Ajouter une source</button>
+ <button id="lok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
+ const s=sourcesDe(prec);(s.length?s:[{}]).forEach(x=>ligneSource($("lsz"),x));
+ $("lplus").onclick=()=>ligneSource($("lsz"));
+ // un nom déjà connu reprend sa catégorie, pour ne pas créer de doublon
+ $("ln").onchange=()=>{const m=entrees(k).find(m=>mots(m.nom)===mots($("ln").value));if(m){if(!$("lc").value)$("lc").value=m[c.cat]||"";if($("la")&&!$("la").value)$("la").value=m.alias||""}};
+ $("lok").onclick=async()=>{
+  const v=id=>$(id)?$(id).value.trim():"", sources=[];
+  for(const d of $("lsz").querySelectorAll(".ls")){
+   let t=d.querySelector(".st_").value.trim(), u=d.querySelector(".su_").value.trim();
+   if(!u&&/^(https?:\/\/|www\.)\S+$/i.test(t)){u=t;t=""}
+   if(u&&!adresse(u))return $("am").textContent="Lien de source non reconnu : "+u;
+   if(t||u)sources.push({texte:t,url:adresse(u)});
+  }
+  const m={nom:v("ln"),[c.cat]:v("lc"),type:v("lt"),detail:v("ld"),sources};
+  if(a)Object.assign(m,{alias:v("la"),statut:v("ls"),peine:v("ls")==="Condamné"?v("lp"):""});else m.alternatives=v("lp");
+  if(!m.nom||!m.type||!sources.length)return $("am").textContent="Le nom, "+(a?"la nature des faits":"le motif")+" et au moins une source sont obligatoires.";
+  if(a&&!m.metier)return $("am").textContent="Indiquez l’art ou le métier, pour éviter les confusions entre homonymes.";
+  $("lok").disabled=true;
+  try{
+   if(jeton){
+    await majListe(k,i=>({...i,liste:[...i.liste.filter(x=>!ancien||JSON.stringify(x)!==JSON.stringify(ancien)),m]}));
+    if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
+    $("mini").close();rafraichirListes();apres?.();if(signalement)attente();alert("Publié dans la liste.");
+   }else{
+    await api("/rest/v1/signalements","POST",{lieu:"__liste",nom:m.nom,type:a?"Liste artistes":"Liste boycott",recit:`${a?m.statut+" : ":""}${m.type}. ${m.detail}`.slice(0,1500),donnees:{liste:k,entree:m}});
+    $("am").textContent="Envoyé aux modérateurs, merci.";
+   }
+  }catch(e){$("lok").disabled=false;$("am").textContent="Échec : "+e}
+ };
+}
+let onglet="artiste";
+const mesBoycotts=new Set((()=>{try{return JSON.parse(localStorage.boycott||"[]")}catch(e){return []}})());
+function rafraichirListes(){
+ const k=onglet, c=LISTES[k], a=k==="artiste", tout=entrees(k);
+ $("longlets").innerHTML=Object.entries(LISTES).map(([n,x])=>`<button type="button" data-onglet="${n}" class="${n===k?"on":""}">${x.onglet}</button>`).join("");
+ const choix=(id,titre,valeurs)=>{const e=$(id), v=e.value;e.innerHTML=`<option value="">${titre}</option>`+[...new Set(valeurs.filter(Boolean))].sort((x,y)=>x.localeCompare(y,"fr")).map(x=>`<option>${esc(x)}</option>`).join("");e.value=v;if(e.selectedIndex<0)e.value=""};
+ choix("fcat",a?"Tous les arts":"Secteurs",tout.map(m=>m[c.cat]));
+ choix("ftype",a?"Tous les faits":"Tous les motifs",tout.map(m=>m.type));
+ $("fstat").hidden=!a;$("lpresume").hidden=!a;$("lmienne").hidden=a;$("lajout").textContent=(jeton?"＋ Ajouter ":"＋ Proposer ")+(a?"un artiste":"une marque");
+ const q=mots($("lq").value).trim(), groupes=new Map();
+ tout.forEach(m=>{const id=identite(k,m);groupes.has(id)?groupes.get(id).push(m):groupes.set(id,[m])});
+ const vus=[...groupes].filter(([id,g])=>(!q||g.some(m=>nomsDe(m).some(n=>mots(n).includes(q))))
+   &&(!$("fcat").value||g[0][c.cat]===$("fcat").value)&&(!$("ftype").value||g.some(m=>m.type===$("ftype").value))
+   &&(!a||!$("fstat").value||g.some(m=>m.statut===$("fstat").value))&&(a||!$("fmienne").checked||mesBoycotts.has(id)))
+  .sort((x,y)=>x[1][0].nom.localeCompare(y[1][0].nom,"fr",{sensitivity:"base"}));
+ let lettre="";
+ $("lres").innerHTML=vus.map(([id,g])=>{
+  const l=mots(g[0].nom).trim().charAt(0).toUpperCase(), tete=l!==lettre?`<h4 class="lettre">${esc(lettre=l)}</h4>`:"";
+  return `${tete}<article class="entree"><header><b>${esc(g[0].nom)}</b>${g[0][c.cat]?`<span class="metier">${esc(g[0][c.cat])}</span>`:""}</header>
+  ${g.map(m=>`<div class="motif">${a?`<span class="jud ${m.statut==="Condamné"?"cond":"cours"}">${esc(m.statut)}</span> `:""}<strong>${esc(m.type)}</strong>${m.peine?`<small>Peine : ${esc(m.peine)}</small>`:""}${m.detail?`<p>${esc(m.detail)}</p>`:""}${m.alternatives?`<small>Alternatives : ${esc(m.alternatives)}</small>`:""}${listeSources(m)}${jeton?`<button type="button" data-mod="${tout.indexOf(m)}">Modifier</button> <button type="button" data-suppr="${tout.indexOf(m)}">Retirer</button>`:""}</div>`).join("")}
+  <button type="button" class="lienbtn" data-plus="${tout.indexOf(g[0])}">${jeton?"Ajouter":"Proposer"} ${a?"une mise en cause ou une condamnation":"un autre motif"}</button>
+  ${a?"":`<label class="ligne"><input type="checkbox" data-mien="${esc(id)}" ${mesBoycotts.has(id)?"checked":""}> Je la boycotte</label>`}</article>`;
+ }).join("")||`<p>${tout.length?"Aucun résultat.":"La liste est vide pour le moment."}</p>`;
+}
 const boutonAide=id=>`<button type="button" class="aidemanif" data-aide="${id}">🛟 En cas de problème</button>`;
 const AIDE_MANIF=`## Blessure
 Appelez le 15 ou le 112 (114 par SMS). Si la tête, le cou ou le dos sont touchés, ne déplacez pas la personne, sauf danger immédiat.
@@ -1078,7 +1162,7 @@ function lister(){
 }
 
 let vue="Faits", recus=[], avis=[];
-const famille=t=>/^Artiste/.test(t)?"Artistes":/^Programmation/.test(t)?"Programmations":/^Lieu|^Modification|^Changement/.test(t)?"Lieux":/^Proposition/.test(t)?"Propositions":/^Accès|^Complet/.test(t)?"Accès et concerts":"Faits";
+const famille=t=>/^Liste/.test(t)?"Listes":/^Artiste/.test(t)?"Artistes":/^Programmation/.test(t)?"Programmations":/^Lieu|^Modification|^Changement/.test(t)?"Lieux":/^Proposition/.test(t)?"Propositions":/^Accès|^Complet/.test(t)?"Accès et concerts":"Faits";
 async function attente(){
  try{
   recus=await api("/rest/v1/signalements?select=*&order=cree.desc");
@@ -1099,7 +1183,7 @@ setInterval(()=>jeton&&attente(),120000);
 function montrer(){
  const liste=v=>v==="Témoignages"?avis:recus.filter(x=>v==="Traités"?x.statut==="Traité":x.statut!=="Traité"&&famille(x.type)===v);
  $("bfiltres").innerHTML="";
- ["Faits","Artistes","Programmations","Lieux","Accès et concerts","Propositions","Témoignages","Traités"].forEach(v=>{
+ ["Faits","Artistes","Listes","Programmations","Lieux","Accès et concerts","Propositions","Témoignages","Traités"].forEach(v=>{
   const b=document.createElement("button");b.textContent=`${v} (${liste(v).length})`;b.className=v===vue?"on":"";
   b.onclick=()=>{vue=v;montrer()};$("bfiltres").append(b);
  });
@@ -1112,7 +1196,9 @@ function montrer(){
   const p=/Position : ([-\d.]+), ([-\d.]+)/.exec(x.recit);
   if(l||p)bouton("Voir le lieu",()=>{$("boite").close();if(l){l.m.addTo(map);aller(l)}else map.setView([+p[1],+p[2]],18)});
   if(vue==="Artistes")bouton("Créer une étiquette",()=>editerArtiste(x.nom));
-  const q=x.donnees;
+  const prop=x.donnees?.entree&&LISTES[x.donnees.liste]?x.donnees:null;
+  if(prop){d.querySelector("p").insertAdjacentHTML("afterend",listeSources(prop.entree));if(x.statut!=="Traité")bouton("Vérifier et publier",()=>formulaire(prop.liste,prop.entree,{signalement:x.id}))}
+  const q=prop?null:x.donnees;
   if(q)d.querySelector("p").insertAdjacentHTML("afterend",`${periode(q.date,q.dateFin)?`<small>${periode(q.date,q.dateFin)}</small>`:""}${affiche(q.artistes,q.heure,true)}`);
   if(q&&/^data:image\/jpeg/.test(q.photo)){const im=document.createElement("img");im.src=q.photo;im.alt="";im.width=96;d.querySelector("p").after(im)}
   if(q&&l&&x.statut!=="Traité")bouton("✓ Publier au programme",async()=>{
@@ -1131,6 +1217,29 @@ function montrer(){
  });
 }
 
+$("blistes").onclick=()=>{rafraichirListes();$("listes").showModal()};
+["lq","fcat","ftype","fstat","fmienne"].forEach(id=>$(id).addEventListener(id==="lq"?"input":"change",rafraichirListes));
+$("lajout").onclick=()=>formulaire(onglet);
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-onglet],[data-mod],[data-suppr],[data-plus],[data-hom],[data-erreur]");if(!b)return;
+ const d=b.dataset, k=onglet;
+ if(d.onglet){onglet=d.onglet;["lq","fcat","ftype","fstat"].forEach(id=>$(id).value="");return rafraichirListes()}
+ if(d.mod){const m=entrees(k)[d.mod];return formulaire(k,m,{ancien:m})}
+ if(d.plus){const m=entrees(k)[d.plus];return formulaire(k,{nom:m.nom,[LISTES[k].cat]:m[LISTES[k].cat],alias:m.alias})}
+ if(d.erreur){
+  mini(`<h2>Signaler une erreur</h2><p>${esc(d.erreur)}</p><label>Qu’est-ce qui est faux (homonyme, information dépassée…) ?<textarea id="at" rows="4" maxlength="1200"></textarea></label><button id="ago" class="go">Envoyer aux modérateurs</button><p id="am" role="status"></p>`);
+  return $("ago").onclick=async()=>{const t=$("at").value.trim();if(!t)return;try{await api("/rest/v1/signalements","POST",{lieu:"__liste",nom:d.erreur,type:"Liste : erreur signalée",recit:t});$("am").textContent="Envoyé, merci.";$("ago").disabled=true}catch(x){$("am").textContent="Envoi impossible : "+x}};
+ }
+ try{
+  if(d.suppr){const m=entrees(k)[d.suppr];if(!confirm("Retirer « "+m.nom+" : "+m.type+" » de la liste ?"))return;await majListe(k,i=>({...i,liste:i.liste.filter(x=>JSON.stringify(x)!==JSON.stringify(m))}));rafraichirListes()}
+  if(d.hom){if(!confirm("Ne plus afficher cette étiquette pour ce titre ?"))return;await majListe("artiste",i=>({...i,exclus:[...(i.exclus||[]),d.hom]}));b.closest(".mention").remove()}
+ }catch(x){alert("Échec : "+x)}
+});
+document.addEventListener("change",e=>{
+ const id=e.target.dataset?.mien;if(id===undefined)return;
+ e.target.checked?mesBoycotts.add(id):mesBoycotts.delete(id);try{localStorage.boycott=JSON.stringify([...mesBoycotts])}catch(x){}
+ if($("fmienne").checked)rafraichirListes();
+});
 const dlg=$("connexion"), etat=t=>$("cm").textContent=t;
 let renouvellement;
 const lire=()=>{try{return localStorage.session}catch(e){}};
