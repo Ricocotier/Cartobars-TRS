@@ -315,6 +315,9 @@ dialog.pleine.vp{padding:0;background:#f0f1f4;--j:#f2c511;--n2:#151924}
 .vs{border-top:1px solid #e6e8ec;margin-top:14px;padding-top:12px}.vs h4::before{content:"";display:inline-block;width:12px;height:3px;background:var(--j);vertical-align:middle;margin-right:8px}
 .vs p{margin:0 0 6px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.vs a{color:inherit;text-decoration:none;border-bottom:1px solid #c9ccd4}
 .victime footer{border-top:1px solid #e6e8ec;margin-top:12px;padding-top:10px}
+.proposer{display:block;width:100%;margin:0 0 10px;border:1px solid var(--n2);background:#fff;color:var(--n2);border-radius:12px;padding:10px;font-weight:700;cursor:pointer}
+.manif{border-top:1px solid #e6e8ec;padding:12px 0}.manif>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.manif h3{margin:0;font-size:14px;overflow-wrap:anywhere}.manif>div>b{font-size:24px;font-weight:900;color:#b3122f}
+.manif>i{display:block;height:6px;border-radius:3px;background:#b3122f;margin:4px 0 6px}.manif p{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere}.manif a{color:inherit}
 .corriger{all:unset;cursor:pointer;font-size:11px;color:var(--g);text-decoration:underline}
 .vp .go{background:var(--n2);color:var(--j)}.vp .go.jaune{background:var(--j);color:var(--n2)}
 .vp .temoin{margin:10px 0}
@@ -1274,7 +1277,8 @@ function montrer(){
   const q_=x.donnees, lots=q_&&LISTES[q_.liste]?q_.entrees||(q_.entree?[q_.entree]:null):null, prop=Array.isArray(lots)&&lots.length?q_:null;
   if(prop){d.querySelector("p").insertAdjacentHTML("afterend",lots.map(m=>`<div class="motif"><strong>${esc(m.statut?m.statut+" : ":"")}${esc(m.type)}</strong>${suiteAffaire(m)}${listeSources(m)}</div>`).join(""));if(x.statut!=="Traité")bouton("Vérifier et publier",()=>formulaire(prop.liste,lots[0],{signalement:x.id,affaires:lots}))}
   const pg=SAISIES[x.donnees?.page]?x.donnees:null;
-  if(pg&&x.statut!=="Traité")bouton("Relire et publier",()=>saisir(pg.page,pg.entree,{signalement:x.id}));
+  if(pg?.avant)try{d.querySelector("p").insertAdjacentHTML("afterend",differences(pg.avant,pg.entree).map(([n,a,b])=>`<div class="motif"><strong>${n}</strong><p><small>Avant :</small> ${esc(a)||"—"}</p><p><small>Proposé :</small> ${esc(b)||"—"}</p></div>`).join(""))}catch(e){}
+  if(pg&&x.statut!=="Traité")bouton("Relire et publier",()=>saisir(pg.page,pg.entree,{signalement:x.id,ancien:pg.avant}));
   const q=prop||pg?null:x.donnees;
   if(q)d.querySelector("p").insertAdjacentHTML("afterend",`${periode(q.date,q.dateFin)?`<small>${periode(q.date,q.dateFin)}</small>`:""}${affiche(q.artistes,q.heure,true)}`);
   if(q&&/^data:image\/jpeg/.test(q.photo)){const im=document.createElement("img");im.src=q.photo;im.alt="";im.width=96;d.querySelector("p").after(im)}
@@ -1468,21 +1472,29 @@ const recents=l=>l.map((x,k)=>[x,k]).sort((a,b)=>String(b[0].date||"").localeCom
 const SAISIES={
  victime:{cle:"__violences",champ:"victimes",titre:"une personne blessée ou tuée",type:"Page : victime"},
  police:{cle:"__violences",champ:"temoignages",titre:"un témoignage",type:"Page : témoignage police"},
+ arrestation:{cle:"__violences",champ:"arrestations",titre:"des interpellations",type:"Page : interpellations"},
  femme:{cle:"__feminisme",champ:"temoignages",titre:"un témoignage",type:"Page : témoignage femmes"},
  lutte:{cle:"__luttes",champ:"liste",titre:"une lutte",type:"Page : lutte"}};
 
-function saisir(sorte,prec={},{ancien,signalement}={}){
+function differences(a,b){
+ const n=x=>({...x,corps:x.corps||"Non précisé",ville:x.ville||"Tours"});a=n(a);b=n(b);
+ const champs=[["Nom","nom"],["Âge","age"],["Corps de police","corps"],["Date","date"],["Ville","ville"],["Manifestation, lieu","lieu"],["Faits rapportés","texte"],["Suites judiciaires","suites"],["Blessures","blessures",x=>blessuresDe(x).map(y=>[y.description,y.gravite,...(y.armes||[])].filter(Boolean).join(", ")).join(" ; ")],["Sources","sources",x=>sourcesDe(x).map(s=>[s.texte,s.url].filter(Boolean).join(" ")).join(" ; ")]];
+ return champs.map(([nom,k,f=x=>String(x[k]??"").replace(/\r/g,"").trim()])=>[nom,f(a),f(b)]).filter(([,x,y])=>x!==y);
+}
+
+function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
  const s=SAISIES[sorte], choix=(l,v)=>l.map(x=>`<option ${x===v?"selected":""}>${x}</option>`).join("");
  const texte=(label,lignes=6)=>`<label>${label}<textarea id="ptx" rows="${lignes}" maxlength="4000">${esc(prec.texte)}</textarea></label>`;
  const quand=`<label>Date ou période (facultatif)<input id="pda" type="${sorte==="victime"?"date":"text"}" maxlength="40" value="${esc(prec.date)}"></label>`;
  const ou=l=>`<label>${l}<input id="pli" maxlength="120" value="${esc(prec.lieu)}"></label>`;
  const champs=sorte==="victime"?`<label>Nom, prénom ou « Anonyme »<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label><label>Âge au moment des faits (facultatif)<input id="pag" type="number" min="0" max="120" inputmode="numeric" value="${esc(prec.age)}"></label><h4>Blessures et violences</h4><div id="pbl"></div><button type="button" id="pautre">＋ Ajouter une autre blessure</button><label>Corps de police, si connu<select id="pco">${choix(["Non précisé",...CORPS],prec.corps)}</select></label>${quand}<label>Ville<input id="pvi" maxlength="60" list="lvilles" value="${esc(prec.ville||"Tours")}"></label><datalist id="lvilles">${["Tours","Saint-Pierre-des-Corps","Joué-lès-Tours","Saint-Cyr-sur-Loire","La Riche","Saint-Avertin","Chambray-lès-Tours"].map(x=>`<option value="${x}">`).join("")}</datalist>${ou("Manifestation et lieu")}${texte("Faits rapportés",4)}<label>Suites judiciaires (plainte, enquête, jugement)<input id="psu" maxlength="300" value="${esc(prec.suites)}"></label><h4>Sources (au moins une)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter une source</button>`
+ :sorte==="arrestation"?`<label>Manifestation<input id="pno" maxlength="100" placeholder="Ex. : mobilisation contre la réforme des retraites" value="${esc(prec.nom)}"></label><label>Date<input id="pda" type="date" value="${esc(prec.date)}"></label>${ou("Lieu (facultatif)")}<label>Nombre de personnes interpellées<input id="pnb" type="number" min="0" max="100000" inputmode="numeric" value="${esc(prec.nombre)}"></label>${texte("Précisions (facultatif)",3)}<h4>Sources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
  :sorte==="police"?`<label>Vous témoignez de ce que vous avez…<select id="ptype"><option value="vu">vu</option><option value="subi" ${prec.sorte==="subi"?"selected":""}>subi</option></select></label><fieldset class="corps"><legend>Corps de police (si possible)</legend>${CORPS.map(c=>`<label><input type="checkbox" value="${c}" ${prec.corps?.includes(c)?"checked":""}> ${c}</label>`).join("")}</fieldset>${quand}${ou("Manifestation, lieu")}${texte("Votre témoignage")}`
  :sorte==="femme"?`${quand}${ou("Lieu ou quartier à Tours (facultatif)")}${texte("Ce que vous avez vécu",8)}`
  :`<label>Nom de la lutte<input id="pno" maxlength="60" value="${esc(prec.nom)}"></label><label>Résumé en une phrase<input id="pre" maxlength="160" value="${esc(prec.resume)}"></label>${texte("Texte de la page (une ligne commençant par ## devient un titre)",10)}<h4>Liens et ressources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`;
- mini(`<h2>${ancien?"Modifier":jeton?"Ajouter":"Proposer"} ${s.titre}</h2>
+ mini(`<h2>${proposition?"Proposer une modification":ancien?"Modifier":jeton?"Ajouter":"Proposer"+(sorte==="arrestation"?" de compter":"")} ${proposition?"":s.titre}</h2>
  ${jeton?"":`<p><small>Aucun nom ni e-mail ne vous est demandé. Relecture avant publication. Ne citez ni nom ni prénom d’une personne mise en cause.</small></p>`}
- ${champs}<button id="pok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
+ ${champs}${proposition?`<label>Expliquez votre modification (facultatif)<textarea id="pmo" rows="3" maxlength="1200"></textarea></label>`:""}<button id="pok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
  if($("pbl")){(prec.nom?blessuresDe(prec):[{}]).forEach(blocBlessure);$("pautre").onclick=()=>blocBlessure().scrollIntoView({block:"start"})}
  if($("psz")){const l=sourcesDe(prec);(l.length?l:[{}]).forEach(x=>ligneSource($("psz"),x));$("pplus").onclick=()=>ligneSource($("psz"))}
  $("pok").onclick=async()=>{
@@ -1495,18 +1507,26 @@ function saisir(sorte,prec={},{ancien,signalement}={}){
   }
   let e;
   if(sorte==="victime"){e={nom:v("pno"),age:v("pag"),blessures:lireBlessures(),corps:v("pco"),date:v("pda"),lieu:v("pli"),ville:v("pvi"),suites:v("psu"),texte:v("ptx"),sources};if(!e.nom||!sources.length)return stop("Le nom (ou « Anonyme ») et au moins une source sont obligatoires.")}
+  else if(sorte==="arrestation"){e={nom:v("pno"),date:v("pda"),lieu:v("pli"),nombre:v("pnb"),texte:v("ptx"),sources};if(!e.nom||!e.date||!/^\d+$/.test(e.nombre)||!sources.length)return stop("La manifestation, la date, le nombre et au moins une source sont obligatoires.")}
   else if(sorte==="police"){e={sorte:v("ptype"),corps:[...$("minic").querySelectorAll(".corps input:checked")].map(x=>x.value),date:v("pda"),lieu:v("pli"),texte:v("ptx")};if(!e.texte)return stop("Écrivez votre témoignage.")}
   else if(sorte==="femme"){e={date:v("pda"),lieu:v("pli"),texte:v("ptx")};if(!e.texte)return stop("Écrivez votre témoignage.")}
   else{e={id:prec.id||"l"+Date.now().toString(36),nom:v("pno"),resume:v("pre"),texte:v("ptx"),sources};if(!e.nom)return stop("Donnez un nom à la lutte.")}
+  if(proposition&&!v("pmo")&&!differences(proposition,e).length)return stop("Vous n’avez rien modifié.");
   $("pok").disabled=true;
   try{
    if(jeton){
     const avant=ancien&&empreinte(ancien);
-    await majPage(s.cle,i=>{const l=[...(i[s.champ]||[])], k=l.findIndex(x=>empreinte(x)===avant);k<0?l.push(e):l[k]=e;return {...i,[s.champ]:l}});
+    await majPage(s.cle,i=>{const l=[...(i[s.champ]||[])];let k=l.findIndex(x=>empreinte(x)===avant);
+     if(k<0&&ancien&&signalement){
+      const proches=l.map((x,n)=>[x,n]).filter(([x])=>x.nom===ancien.nom&&x.date===ancien.date&&!/^anonyme$/i.test(x.nom));
+      if(proches.length===1){if(!confirm("La fiche a été modifiée depuis cette proposition. La remplacer quand même ?"))throw "publication annulée";k=proches[0][1]}
+      else if(!confirm("La fiche d’origine est introuvable. Publier comme une nouvelle fiche ?"))throw "publication annulée";
+     }
+     k<0?l.push(e):l[k]=e;return {...i,[s.champ]:l}});
     if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
     $("mini").close();dessinerPage();if(signalement)attente();alert("Publié.");
    }else{
-    await api("/rest/v1/signalements","POST",{lieu:"__page",nom:(e.nom||"Témoignage anonyme").slice(0,190),type:s.type,recit:(e.texte||e.nom).slice(0,1500),donnees:{page:sorte,entree:e}});
+    await api("/rest/v1/signalements","POST",{lieu:"__page",nom:(e.nom||"Témoignage anonyme").slice(0,190),type:proposition?"Page : modification proposée":s.type,recit:((proposition?v("pmo")||"Modification proposée":e.texte)||e.nom).slice(0,1500),donnees:{page:sorte,entree:e,...(proposition?{avant:proposition}:{})}});
     $("am").textContent="Envoyé aux modérateurs, merci.";
    }
   }catch(x){$("pok").disabled=false;stop("Échec : "+x)}
@@ -1541,10 +1561,16 @@ function carteVictime(x,k){
  ${section("Faits rapportés",x.texte&&`<p>${esc(x.texte).replace(/\n/g,"<br>")}</p>`)}
  ${section("Suites judiciaires",x.suites&&`<p>${esc(x.suites).replace(/\n/g,"<br>")}</p>`)}
  ${section("Sources",sourcesDe(x).map(s=>`<p>${/^https?:\/\//.test(s.url)?lienExt(s.url,esc(s.texte||domaine(s.url))+" ↗"):esc(s.texte)}</p>`).join(""))}
- <footer><button type="button" class="corriger" data-corr="${k}">Demander le retrait ou la correction de cette fiche</button>${outils("victime",k)}</footer></article>`;
+ <footer>${jeton?"":`<button type="button" class="proposer" data-prop="${k}">✏️ Proposer une modification</button>`}<button type="button" class="corriger" data-corr="${k}">Demander le retrait ou la correction de cette fiche</button>${outils("victime",k)}</footer></article>`;
 }
 const compte2=(n,mot)=>`${n} ${mot}${n>1?"s":""}`;
 let filtreCorps="";
+function repression(l){
+ const total=l.reduce((s,x)=>s+(+x.nombre||0),0), max=Math.max(1,...l.map(x=>+x.nombre||0));
+ return `<h2>La répression en chiffres</h2><section class="bloc">${l.length?`<div class="cles"><div class="total"><b>${total}</b><span>${total>1?"personnes interpellées":"personne interpellée"} au total<br><small>sur ${compte2(l.length,"manifestation")} recensée${l.length>1?"s":""}</small></span></div></div>
+ <h4 class="rubrique">Par manifestation</h4>${recents(l).map(([x,k])=>`<div class="manif"><div><h3>${esc(x.nom)}</h3><b>${+x.nombre||0}</b></div><i style="width:${(+x.nombre||0)/max*100}%"></i><small>${[x.date?dateLongue(x.date):"",x.lieu].filter(Boolean).map(esc).join(" · ")}</small>${x.texte?`<p>${esc(x.texte).replace(/\n/g,"<br>")}</p>`:""}<p>${sourcesDe(x).map(s=>/^https?:\/\//.test(s.url)?lienExt(s.url,esc(s.texte||domaine(s.url))+" ↗"):esc(s.texte)).join(" · ")}</p>${outils("arrestation",k)}</div>`).join("")}`:"<p>Aucune interpellation recensée pour le moment.</p>"}</section>
+ <button type="button" class="go" data-ajout="arrestation">${jeton?"＋ Ajouter":"＋ Signaler"} des interpellations</button>`;
+}
 function pageViolences(){
  const i=infosDe("__violences"), v=i.victimes||[], t=i.temoignages||[];
  const morts=v.filter(x=>graviteMax(x)==="Décès").length, blesses=v.filter(x=>!["Décès","Violences sans blessure"].includes(graviteMax(x))).length;
@@ -1554,6 +1580,7 @@ function pageViolences(){
   <div class="total"><b>${v.length}</b><span>${v.length>1?"Victimes recensées":"Victime recensée"}</span></div>
   ${[...GRAVITES].reverse().map(g=>`<div class="${classeGravite(g)}"><b>${v.filter(x=>graviteMax(x)===g).length}</b><span>${g}</span></div>`).join("")}
  </div><small>Chaque personne compte une seule fois, à son niveau de gravité le plus élevé.</small></section>
+ ${repression(i.arrestations||[])}
  <h2>${compte2(blesses,"blessé")}${morts?", "+compte2(morts,"mort"):""}</h2>
  ${recents(v).map(([x,k])=>carteVictime(x,k)).join("")||'<p class="bloc">Aucune personne recensée pour le moment.</p>'}
  <button type="button" class="go" data-ajout="victime">${jeton?"＋ Ajouter":"＋ Signaler"} une personne blessée ou tuée</button>
@@ -1626,6 +1653,7 @@ page().addEventListener("click",async e=>{
   mini(`<h2>Retrait ou correction</h2><p>Fiche : ${esc(x.nom)}</p><label>Que faut-il retirer ou corriger ?<textarea id="at" rows="4" maxlength="1200"></textarea></label><button id="ago" class="go">Envoyer aux modérateurs</button><p id="am" role="status"></p>`);
   return $("ago").onclick=async()=>{const t=$("at").value.trim();if(!t)return;try{await api("/rest/v1/signalements","POST",{lieu:"__page",nom:String(x.nom).slice(0,190),type:"Page : correction demandée",recit:t});$("am").textContent="Envoyé, merci.";$("ago").disabled=true}catch(err){$("am").textContent="Envoi impossible : "+err}};
  }
+ if(d.prop){const x=(infosDe("__violences").victimes||[])[d.prop];if(x)saisir("victime",x,{proposition:x});return}
  if(d.an){annee=+d.an;const y=page().scrollTop;dessinerPage();page().scrollTop=y;return}
  if(d.ajout)return saisir(d.ajout);
  if(b.id==="ptot"){
