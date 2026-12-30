@@ -335,6 +335,7 @@ dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
 .histo .on{color:var(--n2)}.histo .on i{background:#b3124f}.histo .on span{background:var(--n2);color:#fff;font-weight:700}
 .bascule{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #e4dcf0;border-radius:20px;padding:7px 14px;font-size:13px}.bascule input{width:auto;margin:0}
 .fem .noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fem .noms li{background:#fff;border:1px solid #e4dcf0;border-top:3px solid #b3124f;border-radius:12px;padding:10px;font-size:13px;overflow-wrap:anywhere}.fem .noms small{font-size:11px;margin-top:3px}
+.apres{margin:10px 0;border-top:1px solid #e4def5;padding-top:8px;font-size:13px}.apres div{margin:4px 0}.apres dt{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.apres dd{margin:0;overflow-wrap:anywhere}.apres p{margin:4px 0 0}
 .noms{list-style:none;padding:0}.noms li{border-bottom:1px solid var(--l);padding:8px 0}.noms small{display:block;color:var(--g)}
 </style>
 </head>
@@ -1506,6 +1507,8 @@ function differences(a,b){
  return champs.map(([nom,k,f=x=>String(x[k]??"").replace(/\r/g,"").trim()])=>[nom,f(a),f(b)]).filter(([,x,y])=>x!==y);
 }
 
+const PLAINTES={"Oui":"Plainte déposée","Non":"Pas de plainte","Main courante seulement":"Main courante","On a refusé de prendre ma plainte":"Plainte refusée"};
+const DEVENIRS=["Enquête en cours","Sans nouvelles","Classée sans suite","Procès à venir","Condamnation","Relaxe ou acquittement","Plainte retirée"];
 function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
  const s=SAISIES[sorte], choix=(l,v)=>l.map(x=>`<option ${x===v?"selected":""}>${x}</option>`).join("");
  const texte=(label,lignes=6)=>`<label>${label}<textarea id="ptx" rows="${lignes}" maxlength="4000">${esc(prec.texte)}</textarea></label>`;
@@ -1514,11 +1517,12 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
  const champs=sorte==="victime"?`<label>Nom, prénom ou « Anonyme »<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label><label>Âge au moment des faits (facultatif)<input id="pag" type="number" min="0" max="120" inputmode="numeric" value="${esc(prec.age)}"></label><h4>Blessures et violences</h4><div id="pbl"></div><button type="button" id="pautre">＋ Ajouter une autre blessure</button><label>Corps de police, si connu<select id="pco">${choix(["Non précisé",...CORPS],prec.corps)}</select></label>${quand}<label>Ville<input id="pvi" maxlength="60" list="lvilles" value="${esc(prec.ville||"Tours")}"></label><datalist id="lvilles">${["Tours","Saint-Pierre-des-Corps","Joué-lès-Tours","Saint-Cyr-sur-Loire","La Riche","Saint-Avertin","Chambray-lès-Tours"].map(x=>`<option value="${x}">`).join("")}</datalist>${ou("Manifestation et lieu")}${texte("Faits rapportés",4)}<label>Suites judiciaires (plainte, enquête, jugement)<input id="psu" maxlength="300" value="${esc(prec.suites)}"></label><h4>Sources (au moins une)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter une source</button>`
  :sorte==="arrestation"?`<label>Manifestation<input id="pno" maxlength="100" placeholder="Ex. : mobilisation contre la réforme des retraites" value="${esc(prec.nom)}"></label><label>Date<input id="pda" type="date" value="${esc(prec.date)}"></label>${ou("Lieu (facultatif)")}<label>Nombre de personnes interpellées<input id="pnb" type="number" min="0" max="100000" inputmode="numeric" value="${esc(prec.nombre)}"></label>${texte("Précisions (facultatif)",3)}<h4>Sources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
  :sorte==="police"?`<label>Vous témoignez de ce que vous avez…<select id="ptype"><option value="vu">vu</option><option value="subi" ${prec.sorte==="subi"?"selected":""}>subi</option></select></label><fieldset class="corps"><legend>Corps de police (si possible)</legend>${CORPS.map(c=>`<label><input type="checkbox" value="${c}" ${prec.corps?.includes(c)?"checked":""}> ${c}</label>`).join("")}</fieldset>${quand}${ou("Manifestation, lieu")}${texte("Votre témoignage")}`
- :sorte==="femme"?`${quand}${ou("Lieu ou quartier à Tours (facultatif)")}${texte("Ce que vous avez vécu",8)}`
+ :sorte==="femme"?`${texte("Ce que vous avez vécu",8)}${quand}${ou("Lieu ou quartier (facultatif)")}<label>Qui est l’agresseur, ou les agresseurs ? (facultatif)<input id="pag_" maxlength="200" placeholder="Ex. : un ex-conjoint, un collègue, des inconnus…" value="${esc(prec.agresseurs)}"></label><p><small>Sans nom ni prénom, ni détail qui permettrait de reconnaître la personne.</small></p><label>Avez-vous porté plainte ? (facultatif)<select id="ppl">${choix(["Je préfère ne pas répondre",...Object.keys(PLAINTES)],prec.plainte)}</select></label><div id="psuite" ${prec.plainte==="Oui"?"":"hidden"}><label>Qu’est devenue votre plainte ?<select id="pdv">${choix(["Je préfère ne pas répondre",...DEVENIRS],prec.devenir)}</select></label><label>Précisions (facultatif)<textarea id="pdp" rows="3" maxlength="600">${esc(prec.precisions)}</textarea></label></div>`
  :`<label>Nom de la lutte<input id="pno" maxlength="60" value="${esc(prec.nom)}"></label><label>Résumé en une phrase<input id="pre" maxlength="160" value="${esc(prec.resume)}"></label>${texte("Texte de la page (une ligne commençant par ## devient un titre)",10)}<h4>Liens et ressources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`;
  mini(`<h2>${proposition?"Proposer une modification":ancien?"Modifier":jeton?"Ajouter":"Proposer"+(sorte==="arrestation"?" de compter":"")} ${proposition?"":s.titre}</h2>
  ${jeton?"":`<p><small>Aucun nom ni e-mail ne vous est demandé. Relecture avant publication. Ne citez ni nom ni prénom d’une personne mise en cause.</small></p>`}
  ${champs}${proposition?`<label>Expliquez votre modification (facultatif)<textarea id="pmo" rows="3" maxlength="1200"></textarea></label>`:""}<button id="pok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
+ if($("ppl"))$("ppl").onchange=()=>$("psuite").hidden=$("ppl").value!=="Oui";
  if($("pbl")){(prec.nom?blessuresDe(prec):[{}]).forEach(blocBlessure);$("pautre").onclick=()=>blocBlessure().scrollIntoView({block:"start"})}
  if($("psz")){const l=sourcesDe(prec);(l.length?l:[{}]).forEach(x=>ligneSource($("psz"),x));$("pplus").onclick=()=>ligneSource($("psz"))}
  $("pok").onclick=async()=>{
@@ -1533,7 +1537,9 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
   if(sorte==="victime"){e={nom:v("pno"),age:v("pag"),blessures:lireBlessures(),corps:v("pco"),date:v("pda"),lieu:v("pli"),ville:v("pvi"),suites:v("psu"),texte:v("ptx"),sources};if(!e.nom||!sources.length)return stop("Le nom (ou « Anonyme ») et au moins une source sont obligatoires.")}
   else if(sorte==="arrestation"){e={nom:v("pno"),date:v("pda"),lieu:v("pli"),nombre:v("pnb"),texte:v("ptx"),sources};if(!e.nom||!e.date||!/^\d+$/.test(e.nombre)||!sources.length)return stop("La manifestation, la date, le nombre et au moins une source sont obligatoires.")}
   else if(sorte==="police"){e={sorte:v("ptype"),corps:[...$("minic").querySelectorAll(".corps input:checked")].map(x=>x.value),date:v("pda"),lieu:v("pli"),texte:v("ptx")};if(!e.texte)return stop("Écrivez votre témoignage.")}
-  else if(sorte==="femme"){e={date:v("pda"),lieu:v("pli"),texte:v("ptx")};if(!e.texte)return stop("Écrivez votre témoignage.")}
+  else if(sorte==="femme"){
+   const rep_=id=>v(id)==="Je préfère ne pas répondre"?"":v(id), plainte=rep_("ppl"), oui=plainte==="Oui";
+   e={date:v("pda"),lieu:v("pli"),texte:v("ptx"),agresseurs:v("pag_"),plainte,devenir:oui?rep_("pdv"):"",precisions:oui?v("pdp"):""};if(!e.texte)return stop("Écrivez votre témoignage.")}
   else{e={id:prec.id||"l"+Date.now().toString(36),nom:v("pno"),resume:v("pre"),texte:v("ptx"),sources};if(!e.nom)return stop("Donnez un nom à la lutte.")}
   if(proposition&&!v("pmo")&&!differences(proposition,e).length)return stop("Vous n’avez rien modifié.");
   $("pok").disabled=true;
@@ -1558,11 +1564,11 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
 }
 
 function temoignage(t,sorte,k){
- return `<article class="temoin">${t.sorte?`<span class="jud ${t.sorte==="subi"?"cond":"cours"}">${t.sorte==="subi"?"Vécu":"Vu"}</span> `:""}${(t.corps||[]).map(c=>`<span class="metier">${esc(c)}</span>`).join(" ")}<p class="recit">${esc(t.texte).replace(/\n/g,"<br>")}</p><small>${[t.date,t.lieu].filter(Boolean).map(esc).join(" · ")}</small>${outils(sorte,k)}</article>`;
+ return `<article class="temoin">${t.sorte?`<span class="jud ${t.sorte==="subi"?"cond":"cours"}">${t.sorte==="subi"?"Vécu":"Vu"}</span> `:""}${(t.corps||[]).map(c=>`<span class="metier">${esc(c)}</span>`).join(" ")}<p class="recit">${esc(t.texte).replace(/\n/g,"<br>")}</p>${t.agresseurs||t.plainte?`<dl class="apres">${t.agresseurs?`<div><dt>Agresseur(s)</dt><dd>${esc(t.agresseurs)}</dd></div>`:""}${t.plainte?`<div><dt>Plainte</dt><dd>${esc([PLAINTES[t.plainte]||t.plainte,t.devenir].filter(Boolean).join(" · "))}${t.precisions?`<p>${esc(t.precisions).replace(/\n/g,"<br>")}</p>`:""}</dd></div>`:""}</dl>`:""}<small>${[t.date,t.lieu].filter(Boolean).map(esc).join(" · ")}</small>${outils(sorte,k)}</article>`;
 }
 function pageLuttes(){
  const l=infosDe("__luttes").liste||[], carte=(href,titre,resume,outil="")=>`<div class="lutte"><a href="${href}"><b>${esc(titre)}</b><span>${esc(resume)}</span></a>${outil}</div>`;
- return `<h1>Luttes</h1><p>Choisissez une lutte.</p><div class="luttes">${carte("#feminisme","Féminisme","Témoignages de femmes à Tours, décompte des féminicides.")}${carte("#violences","Violences policières","Personnes blessées ou tuées en manifestation, témoignages.")}${l.map((x,k)=>carte("#lutte/"+x.id,x.nom,x.resume,outils("lutte",k))).join("")}</div>${jeton?'<button type="button" class="go" data-ajout="lutte">＋ Ajouter une lutte</button>':""}`;
+ return `<h1>Luttes</h1><p>Choisissez une lutte.</p><div class="luttes">${carte("#feminisme","Féminisme","La parole des femmes et le décompte des féminicides.")}${carte("#violences","Violences policières","Personnes blessées ou tuées en manifestation, témoignages.")}${l.map((x,k)=>carte("#lutte/"+x.id,x.nom,x.resume,outils("lutte",k))).join("")}</div>${jeton?'<button type="button" class="go" data-ajout="lutte">＋ Ajouter une lutte</button>':""}`;
 }
 function pageLutte(id){
  const l=infosDe("__luttes").liste||[], k=l.findIndex(x=>x.id===id), x=l[k];
@@ -1620,12 +1626,12 @@ function pageFeminisme(){
  if(!ans.includes(annee))annee=ans[0];
  const nb=a=>tot[a]?.n??noms[a]?.length??"–";
  const serie=[...ans].reverse(), max=Math.max(1,...serie.map(x=>+nb(x)||0)), temo=recents(i.temoignages||[]);
- return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Féminisme</h1><p>Des témoignages de femmes à Tours, et le décompte des féminicides en France.</p></div></div>
+ return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Féminisme</h1><p>Ici, la parole des femmes est écoutée. Et celles qui ont été tuées ne sont pas oubliées.</p></div></div>
  <div class="vcorps">
  <section class="bloc urgence"><h4 class="rubrique">Besoin d’aide ?</h4>
   <a class="appel fort" href="tel:3919"><b>3919</b><span>Violences Femmes Info<small>Anonyme et gratuit</small></span><i>📞</i></a>
   <div class="duo"><a class="appel" href="tel:17"><b>17</b><span>Urgence<small>ou le 112</small></span></a><a class="appel" href="sms:114"><b>114</b><span>Par SMS<small>sans parler</small></span></a></div></section>
- <h2>Témoignages de femmes à Tours</h2><p class="intro">Anonymes et libres : ce que vous avez vécu, avec vos mots.</p>
+ <h2>Elles témoignent</h2><p class="intro">Racontez ce que vous avez vécu, avec vos propres mots et à votre rythme. Aucun nom ni e-mail ne vous est demandé.</p>
  <button type="button" class="go" data-ajout="femme">✍️ Déposer un témoignage anonyme</button>
  ${temo.map(([x,k])=>temoignage(x,"femme",k)).join("")||'<p class="bloc vide">Aucun témoignage publié pour le moment.</p>'}
  <small class="juri">Récits personnels, sans valeur juridique.</small>
