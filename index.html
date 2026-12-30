@@ -340,6 +340,9 @@ dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
 .insta{display:inline-block;border:1px solid #e4dcf0;border-radius:20px;padding:8px 14px;margin:2px 0 16px;font-size:13px;font-weight:700;color:var(--n2);text-decoration:none}
 .defile{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.defile figure{flex:0 0 78%;max-width:300px;margin:0;scroll-snap-align:center}.defile figure>button:first-child{all:unset;display:block;width:100%;cursor:zoom-in}.defile img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#eee}.defile figcaption{font-size:11px;color:var(--g);padding:4px 2px;overflow-wrap:anywhere}.defile .suite{flex:0 0 auto;align-self:center}
 .fleches{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.fleches button{width:36px;height:36px;border-radius:50%;border:1px solid #e4dcf0;background:#fff;font-size:20px;cursor:pointer}.fleches small{color:var(--g);font-size:11px}
+.hommage .monde{margin-top:18px}#hjcarte{height:240px;border-radius:14px;overflow:hidden;position:relative;z-index:0;isolation:isolate;background:#e8e4ef}#hjville{margin-top:8px;font-size:13px}#hjville p{margin:0 0 6px}#hjville small{color:var(--g)}
+.fleurpin{display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer}.fleurpin b{position:absolute;right:-2px;bottom:-2px;min-width:18px;border-radius:10px;background:#2b1548;color:#fff;font-size:11px;text-align:center;padding:1px 4px}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--l);background:#fff;padding:10px 6px;font:inherit;font-size:13px;cursor:pointer}
 .grande{display:block;max-width:100%;max-height:70vh;margin:auto;border-radius:12px}
 .noms{list-style:none;padding:0}.noms li{border-bottom:1px solid var(--l);padding:8px 0}.noms small{display:block;color:var(--g)}
 </style>
@@ -1299,7 +1302,7 @@ function montrer(){
   const q_=x.donnees, lots=q_&&LISTES[q_.liste]?q_.entrees||(q_.entree?[q_.entree]:null):null, prop=Array.isArray(lots)&&lots.length?q_:null;
   if(prop){d.querySelector("p").insertAdjacentHTML("afterend",lots.map(m=>`<div class="motif"><strong>${esc(m.statut?m.statut+" : ":"")}${esc(m.type)}</strong>${suiteAffaire(m)}${listeSources(m)}</div>`).join(""));if(x.statut!=="Traité")bouton("Vérifier et publier",()=>formulaire(prop.liste,lots[0],{signalement:x.id,affaires:lots}))}
   const pg=SAISIES[x.donnees?.page]?x.donnees:null;
-  if(x.donnees?.hommage&&x.statut!=="Traité"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.donnees.photo))bouton("✓ Publier la photo",async()=>{await publierPhoto(x.donnees.photo,String(x.donnees.legende||"").slice(0,120));hj=null;await maj("signalements","PATCH",{statut:"Traité"});dessinerPage()});
+  if(x.donnees?.hommage&&x.statut!=="Traité"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.donnees.photo))bouton("✓ Publier la photo",async()=>{await publierPhoto(x.donnees.photo,String(x.donnees.legende||"").slice(0,120),0,villeOk(x.donnees.ville));hj=hjLieux=null;await maj("signalements","PATCH",{statut:"Traité"});dessinerPage()});
   if(pg?.avant)try{d.querySelector("p").insertAdjacentHTML("afterend",differences(pg.avant,pg.entree).map(([n,a,b])=>`<div class="motif"><strong>${n}</strong><p><small>Avant :</small> ${esc(a)||"—"}</p><p><small>Proposé :</small> ${esc(b)||"—"}</p></div>`).join(""))}catch(e){}
   if(pg&&x.statut!=="Traité")bouton("Relire et publier",()=>saisir(pg.page,pg.entree,{signalement:x.id,ancien:pg.avant}));
   const q=prop||pg?null:x.donnees;
@@ -1639,7 +1642,8 @@ function pageFeminisme(){
   <p>Sa meilleure amie a fondé le collectif <b>Petite Fleur</b> pour lui rendre hommage, en écho aux fleurs que Jeanne avait tatouées.</p>
   <a class="insta" href="https://www.instagram.com/petite.fleurrrrr/" target="_blank" rel="noopener noreferrer">Suivre @petite.fleurrrrr sur Instagram ↗</a>
   <h4 class="rubrique">Tags et stickers pour Jeanne</h4><div id="hjphotos" aria-live="polite"><p class="vide">Chargement des photos…</p></div>
-  <button type="button" class="go" data-hj="ajout">📷 ${jeton?"Ajouter":"Proposer"} des photos</button></section>
+  <button type="button" class="go" data-hj="ajout">📷 ${jeton?"Ajouter":"Proposer"} des photos</button>
+  <h4 class="rubrique monde">Les petites fleurs dans le monde</h4><div id="hjcarte" role="region" aria-label="Carte des photos par ville"></div><div id="hjville" aria-live="polite"><small>Touchez une ville pour voir ses photos.</small></div></section>
  <section class="bloc urgence"><h4 class="rubrique">Besoin d’aide ?</h4>
   <a class="appel fort" href="tel:3919"><b>3919</b><span>Violences Femmes Info<small>Anonyme et gratuit</small></span><i>📞</i></a>
   <div class="duo"><a class="appel" href="tel:17"><b>17</b><span>Urgence<small>ou le 112</small></span></a><a class="appel" href="sms:114"><b>114</b><span>Par SMS<small>sans parler</small></span></a></div></section>
@@ -1668,31 +1672,72 @@ function ecrireHommage(){
  const b=$("hjphotos");if(!b||!hj)return;
  b.innerHTML=hj.length?`<div class="defile">${hj.map((x,k)=>`<figure><button type="button" data-hj="voir" data-k="${k}" aria-label="Agrandir la photo"><img src="${x.infos.photo}" alt="${esc(x.infos.legende||"Tag ou sticker en hommage à Jeanne")}"></button>${x.infos.legende?`<figcaption>${esc(x.infos.legende)}</figcaption>`:""}${jeton?`<button type="button" data-hj="sup" data-k="${k}">Retirer</button>`:""}</figure>`).join("")}${hjSuite?'<button type="button" class="suite" data-hj="plus">Voir plus</button>':""}</div>${hj.length>1?'<div class="fleches"><button type="button" data-hj="prec" aria-label="Photo précédente">‹</button><small>Faites glisser pour voir les photos</small><button type="button" data-hj="suiv" aria-label="Photo suivante">›</button></div>':""}`:'<p class="vide">Aucune photo pour le moment. Vous avez croisé un tag ou un sticker ? Partagez-le.</p>';
 }
+const villeOk=v=>v&&typeof v.nom==="string"&&Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&Math.abs(v.lat)<=90&&Math.abs(v.lon)<=180?{nom:v.nom.slice(0,120),lat:v.lat,lon:v.lon}:null;
+let hjLieux=null, hjMap=null, hjVille=[];
+async function carteHommage(){
+ try{
+  if(!hjLieux)hjLieux=(await api("/rest/v1/fiches?select=lieu,ville:infos->ville&lieu=like.hj-*&infos->>photo=not.is.null&limit=1000")).filter(x=>x.lieu.startsWith("hj-")&&villeOk(x.ville));
+ }catch(e){hjLieux=null}
+ const boite=$("hjcarte");if(!boite)return;
+ if(hjMap){hjMap.remove();hjMap=null}
+ hjMap=L.map(boite,{scrollWheelZoom:false,worldCopyJump:true}).setView([30,5],1);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(hjMap);
+ const villes={};(hjLieux||[]).forEach(x=>{const v=villeOk(x.ville);(villes[v.nom]??={...v,ids:[]}).ids.push(x.lieu)});
+ const l=Object.values(villes);
+ l.forEach(v=>L.marker([v.lat,v.lon],{icon:L.divIcon({className:"fleurpin",html:`🌸<b>${v.ids.length}</b>`,iconSize:[40,40],iconAnchor:[20,20]}),title:v.nom,alt:`${v.nom} : ${v.ids.length} photo(s)`}).addTo(hjMap).on("click",()=>voirVille(v)));
+ if(l.length)hjMap.fitBounds(l.map(v=>[v.lat,v.lon]),{padding:[30,30],maxZoom:5,animate:false});
+ setTimeout(()=>hjMap?.invalidateSize(),50);
+}
+async function voirVille(v){
+ const b=$("hjville");if(!b)return;b.innerHTML="<small>Chargement…</small>";
+ try{
+  hjVille=(await api(`/rest/v1/fiches?select=lieu,infos&lieu=in.(${v.ids.slice(-24).join(",")})&infos->>photo=not.is.null`)).filter(x=>v.ids.includes(x.lieu)&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.infos?.photo));
+  b.innerHTML=`<p><b>${esc(v.nom)}</b> · ${compte2(v.ids.length,"photo")}</p><div class="defile">${hjVille.map((x,k)=>`<figure><button type="button" data-hj="voirv" data-k="${k}" aria-label="Agrandir la photo"><img src="${x.infos.photo}" alt="${esc(x.infos.legende||"Photo prise à "+v.nom)}"></button></figure>`).join("")}</div>`;
+ }catch(e){b.innerHTML="<small>Photos indisponibles pour le moment.</small>"}
+}
+// suggestions limitées aux communes du monde entier (Photon, données OpenStreetMap)
+function suggererVilles(champ,liste,choisir){
+ let attente_, tour=0;
+ champ.oninput=()=>{
+  choisir(null);clearTimeout(attente_);liste.innerHTML="";const t=champ.value.trim(), n=++tour;if(t.length<3)return;
+  attente_=setTimeout(async()=>{
+   try{
+    const r=await fetch("https://photon.komoot.io/api/?layer=city&lang=fr&limit=8&q="+encodeURIComponent(t));if(!r.ok)throw r.status;
+    const j=await r.json();if(n!==tour)return;
+    const vus=new Set(), l=j.features.map(f=>({nom:[...new Set([f.properties.name,f.properties.state,f.properties.country].filter(Boolean))].join(", "),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]})).filter(v=>villeOk(v)&&!vus.has(v.nom)&&vus.add(v.nom)).slice(0,6);
+    liste.innerHTML=l.length?"":"<small>Aucune commune trouvée.</small>";
+    l.forEach(v=>{const b=document.createElement("button");b.type="button";b.textContent=v.nom;b.onclick=()=>{champ.value=v.nom;liste.innerHTML="";choisir(villeOk(v))};liste.append(b)});
+   }catch(e){if(n===tour)liste.innerHTML="<small>Suggestions indisponibles, réessayez dans un instant.</small>"}
+  },350);
+ };
+}
 async function preparer(f){
  for(const max of [1000,800,640,480]){const d=await reduire(f,max);if(d.length<220000)return d}
  throw "image trop lourde";
 }
-const publierPhoto=(photo,legende,n=0)=>api("/rest/v1/fiches","POST",{lieu:"hj-"+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6),infos:{photo,legende}},"resolution=merge-duplicates");
+const publierPhoto=(photo,legende,n=0,ville=null)=>api("/rest/v1/fiches","POST",{lieu:"hj-"+Date.now().toString(36)+n+Math.random().toString(36).slice(2,6),infos:{photo,legende,...(ville?{ville}:{})}},"resolution=merge-duplicates");
 function ajouterPhotos(){
  mini(`<h2>${jeton?"Ajouter":"Proposer"} des photos</h2><p><small>Tags et stickers dédiés à Jeanne. Évitez les visages, plaques et noms de personnes.${jeton?"":" Les photos sont relues avant d’apparaître."}</small></p>
- <label>Vos photos (6 maximum)<input id="hjf" type="file" accept="image/*" multiple></label><label>Lieu ou légende (facultatif)<input id="hjl" maxlength="120" placeholder="Ex. : sticker vu aux Halles"></label>
+ <label>Vos photos (6 maximum)<input id="hjf" type="file" accept="image/*" multiple></label><label>Ville où la photo a été prise<input id="hjv" autocomplete="off" maxlength="120" placeholder="Commencez à écrire, puis choisissez"></label><div id="hjsug" class="sug"></div><label>Lieu précis ou légende (facultatif)<input id="hjl" maxlength="120" placeholder="Ex. : sticker vu aux Halles"></label>
  <label class="ligne"><input type="checkbox" id="hjok"> J’ai pris ces photos, ou j’ai l’accord de leur auteur.</label><button id="hjgo" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
+ let ville=null;suggererVilles($("hjv"),$("hjsug"),v=>ville=v);
  $("hjgo").onclick=async()=>{
   const f=[...$("hjf").files], legende=$("hjl").value.trim(), dire=t=>$("am").textContent=t;
   if(!f.length)return dire("Choisissez au moins une photo.");
   if(f.length>6)return dire("6 photos maximum à la fois.");
+  if(!ville)return dire("Choisissez une ville dans les suggestions.");
   if(!$("hjok").checked)return dire("Cochez la case d’autorisation.");
   $("hjgo").disabled=true;let n=0;
   try{
    for(const x of f){
     dire(`Envoi ${n+1} sur ${f.length}…`);const photo=await preparer(x);
-    if(jeton)await publierPhoto(photo,legende,n);
-    else await api("/rest/v1/signalements","POST",{lieu:"__page",nom:"Hommage à Jeanne",type:"Page : photo hommage",recit:legende||"Photo proposée",donnees:{hommage:true,photo,legende}});
+    if(jeton)await publierPhoto(photo,legende,n,ville);
+    else await api("/rest/v1/signalements","POST",{lieu:"__page",nom:"Hommage à Jeanne",type:"Page : photo hommage",recit:[ville.nom,legende].filter(Boolean).join(" · "),donnees:{hommage:true,photo,legende,ville}});
     n++;
    }
    dire(jeton?"Photos publiées.":"Merci, vos photos sont envoyées aux modérateurs.");
   }catch(e){dire(`${n} photo(s) envoyée(s). Échec ensuite : ${e}`);$("hjgo").disabled=false}
-  if(jeton&&n){hj=null;chargerHommage()}
+  if(jeton&&n){hj=hjLieux=null;chargerHommage();carteHommage()}
  };
 }
 function ecrireNoms(){
@@ -1716,10 +1761,11 @@ async function chargerNoms(a){
 function dessinerPage(){
  const [nom,id]=location.hash.slice(1).split("/"), vues={luttes:pageLuttes,violences:pageViolences,feminisme:pageFeminisme,lutte:()=>pageLutte(id)};
  if(!vues[nom]){if(page().open)page().close();return}
+ if(hjMap){hjMap.remove();hjMap=null}
  page().classList.toggle("vp",nom==="violences"||nom==="feminisme");page().classList.toggle("fem",nom==="feminisme");
  $("pagec").innerHTML=vues[nom]()+`<p class="modoligne">${jeton?"Connecté en modérateur : les boutons « Modifier » et « Retirer » sont affichés.":'<button type="button" class="lienbtn" id="pconnexion">Connexion modérateur</button>'}</p>`;
  if(!page().open)page().showModal();
- if(nom==="feminisme"){chargerNoms(annee);if(hj)ecrireHommage();else chargerHommage()}
+ if(nom==="feminisme"){chargerNoms(annee);if(hj)ecrireHommage();else chargerHommage();carteHommage()}
 }
 async function ouvrirPage(){
  const haut=page().open;dessinerPage();if(!page().open)return;
@@ -1743,13 +1789,14 @@ page().addEventListener("click",async e=>{
  }
  if(d.prop){const x=(infosDe("__violences").victimes||[])[d.prop];if(x)saisir("victime",x,{proposition:x});return}
  if(d.hj){
+  if(d.hj==="voirv"){const y=hjVille[d.k];if(y)mini(`<img class="grande" src="${y.infos.photo}" alt="">${[y.infos.ville?.nom,y.infos.legende].filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}`);return}
   if(d.hj==="ajout")return ajouterPhotos();
   if(d.hj==="plus")return chargerHommage(true);
   if(d.hj==="prec"||d.hj==="suiv"){const z=page().querySelector(".defile");z.scrollBy({left:(d.hj==="suiv"?1:-1)*z.clientWidth*.85,behavior:"smooth"});return}
   const x=hj?.[d.k];if(!x)return;
-  if(d.hj==="voir")return mini(`<img class="grande" src="${x.infos.photo}" alt="">${x.infos.legende?`<p>${esc(x.infos.legende)}</p>`:""}`);
+  if(d.hj==="voir")return mini(`<img class="grande" src="${x.infos.photo}" alt="">${[x.infos.ville?.nom,x.infos.legende].filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}`);
   if(!confirm("Retirer cette photo ?"))return;
-  try{await api("/rest/v1/fiches","POST",{lieu:x.lieu,infos:{}},"resolution=merge-duplicates");hj.splice(d.k,1);ecrireHommage()}catch(err){alert("Échec : "+err)}
+  try{await api("/rest/v1/fiches","POST",{lieu:x.lieu,infos:{}},"resolution=merge-duplicates");hj.splice(d.k,1);ecrireHommage();hjLieux=null;$("hjville").innerHTML="";carteHommage()}catch(err){alert("Échec : "+err)}
   return;
  }
  if(d.an){annee=+d.an;const y=page().scrollTop;dessinerPage();page().scrollTop=y;return}
