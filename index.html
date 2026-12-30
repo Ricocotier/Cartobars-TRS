@@ -283,7 +283,9 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 .pleine h1{margin:14px 0 6px;font-size:26px;font-weight:900}.pleine h2{margin:26px 0 8px}.chapo{color:var(--g)}
 .pleine .x2{float:none!important;width:auto!important;border-radius:20px!important;padding:6px 14px!important}
 .luttes{display:grid;gap:10px}.lutte{border:1px solid var(--l);border-radius:16px;padding:14px}.lutte a{display:block;text-decoration:none;color:inherit}.lutte b{display:block;font-size:18px;text-transform:uppercase}.lutte span{font-size:13px;color:var(--g)}
-.chiffres4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.chiffres4 div{background:#f4f5f8;border-radius:12px;padding:10px 2px;text-align:center}.chiffres4 b{display:block;font-size:24px}.chiffres4 span{font-size:11px;color:var(--g)}
+.blessures{padding-left:18px;margin:8px 0;font-size:13px}.blessures li{margin-bottom:4px}
+.jud.g0{background:#6b7280}.jud.g1{background:#64748b}.jud.g2{background:#b45309}.jud.g3{background:#c2410c}.jud.g4{background:#b3122f}.jud.g5{background:#15181f}
+.chiffres4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.chiffres4 div{background:#f4f5f8;border-radius:12px;padding:10px 2px;text-align:center}.chiffres4 b{display:block;font-size:24px}.chiffres4 span{font-size:11px;color:var(--g)}
 .temoin{background:#f6f4fc;border:1px solid #e4def5;border-radius:16px;padding:12px;margin:10px 0}.temoin small{display:block;color:var(--g)}.temoin .recit{line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
 .victime{background:#fff}
 .outils{margin-top:8px}
@@ -1399,7 +1401,26 @@ $("asave").onclick=async()=>{
 }));
 // ---------- Pages sans carte : luttes, violences policières, féminisme ----------
 const CORPS=["Gendarmerie","Police municipale","Police nationale","CRS","BAC","RAID","BRI","BRAV-M","Je ne sais pas"];
-const GRAVITES=["Tué·e","Amputé·e","Éborgné·e","Blessé·e"];
+// du moins grave au plus grave : l'ordre sert à retenir le niveau le plus élevé
+const GRAVITES=["Non établie","Violences sans blessure","Blessure(s) légère(s)","Blessure(s) grave(s)","Mutilation / infirmité","Décès"];
+const ARMES=["LBD 40","Grenade de désencerclement","Grenade assourdissante","Grenade lacrymogène","Gaz lacrymogène ou poivre","Matraque ou tonfa","Coups (mains, pieds)","Bouclier","Canon à eau","Pistolet à impulsion électrique","Véhicule","Arme à feu"];
+const ANCIENNES={"Tué·e":"Décès","Amputé·e":"Mutilation / infirmité","Éborgné·e":"Mutilation / infirmité"};
+const blessuresDe=v=>v.blessures?.length?v.blessures:[{description:ANCIENNES[v.gravite]&&v.gravite!=="Tué·e"?v.gravite:"",gravite:ANCIENNES[v.gravite]||"Non établie",armes:[]}];
+const graviteMax=v=>GRAVITES[Math.max(0,...blessuresDe(v).map(b=>GRAVITES.indexOf(b.gravite)))];
+const classeGravite=g=>"g"+GRAVITES.indexOf(g);
+function blocBlessure(b={}){
+ const d=document.createElement("fieldset");d.className="affaire blessure";
+ const autres=(b.armes||[]).filter(a=>!ARMES.includes(a));
+ d.innerHTML=`<label>Blessure ou violence<input class="bd_" maxlength="160" value="${esc(b.description)}" placeholder="Ex. fracture de la main, perte d’un œil"></label>
+ <label>Niveau de gravité<select class="bg_">${GRAVITES.map(g=>`<option ${g===b.gravite?"selected":""}>${g}</option>`).join("")}</select></label>
+ <fieldset class="corps"><legend>Arme(s) en cause</legend>${ARMES.map(a=>`<label><input type="checkbox" value="${esc(a)}" ${b.armes?.includes(a)?"checked":""}> ${esc(a)}</label>`).join("")}</fieldset>
+ <label>Autre arme (séparées par des virgules)<input class="ba_" maxlength="120" value="${esc(autres.join(", "))}"></label>
+ <button type="button" class="bret_">Retirer cette blessure</button>`;
+ d.querySelector(".bret_").onclick=()=>{if($("pbl").children.length>1)d.remove();else $("am").textContent="Il faut au moins une ligne (choisissez « Non établie » si besoin)."};
+ $("pbl").append(d);return d;
+}
+const lireBlessures=()=>[...$("pbl").children].map(d=>({description:d.querySelector(".bd_").value.trim(),gravite:d.querySelector(".bg_").value,
+ armes:[...[...d.querySelectorAll(".corps input:checked")].map(x=>x.value),...d.querySelector(".ba_").value.split(",").map(x=>x.trim()).filter(Boolean)]}));
 // totaux nationaux publiés par #NousToutes (modifiables par les modérateurs)
 const TOTAUX={2026:{n:156,maj:"2026-12-30"},2025:{n:173},2024:{n:142},2023:{n:136}};
 const FICHIERS={2026:"e20bf024-f5fb-429f-b8d0-d49c936f1ced",2025:"7559336f-86ce-4df3-b1dd-166b9ae0e312",2024:"2cce039d-ab84-423e-b6cf-881bb33d8364",2023:"1baf3c9c-de0d-4f2b-960a-79bec28927e9",2022:"cfb50ca0-57be-442d-a123-9434687f2dbf"};
@@ -1424,13 +1445,14 @@ function saisir(sorte,prec={},{ancien,signalement}={}){
  const texte=(label,lignes=6)=>`<label>${label}<textarea id="ptx" rows="${lignes}" maxlength="4000">${esc(prec.texte)}</textarea></label>`;
  const quand=`<label>Date ou période (facultatif)<input id="pda" type="${sorte==="victime"?"date":"text"}" maxlength="40" value="${esc(prec.date)}"></label>`;
  const ou=l=>`<label>${l}<input id="pli" maxlength="120" value="${esc(prec.lieu)}"></label>`;
- const champs=sorte==="victime"?`<label>Nom, prénom ou « Anonyme »<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label><label>Gravité<select id="pgr">${choix(GRAVITES,prec.gravite||"Blessé·e")}</select></label><label>Corps de police, si connu<select id="pco">${choix(["Non précisé",...CORPS],prec.corps)}</select></label>${quand}${ou("Manifestation et lieu")}${texte("Ce qui s’est passé",4)}<h4>Sources (au moins une)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter une source</button>`
+ const champs=sorte==="victime"?`<label>Nom, prénom ou « Anonyme »<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label><label>Âge au moment des faits (facultatif)<input id="pag" type="number" min="0" max="120" inputmode="numeric" value="${esc(prec.age)}"></label><h4>Blessures et violences</h4><div id="pbl"></div><button type="button" id="pautre">＋ Ajouter une autre blessure</button><label>Corps de police, si connu<select id="pco">${choix(["Non précisé",...CORPS],prec.corps)}</select></label>${quand}${ou("Manifestation et lieu")}${texte("Ce qui s’est passé",4)}<h4>Sources (au moins une)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter une source</button>`
  :sorte==="police"?`<label>Vous témoignez de ce que vous avez…<select id="ptype"><option value="vu">vu</option><option value="subi" ${prec.sorte==="subi"?"selected":""}>subi</option></select></label><fieldset class="corps"><legend>Corps de police (si possible)</legend>${CORPS.map(c=>`<label><input type="checkbox" value="${c}" ${prec.corps?.includes(c)?"checked":""}> ${c}</label>`).join("")}</fieldset>${quand}${ou("Manifestation, lieu")}${texte("Votre témoignage")}`
  :sorte==="femme"?`${quand}${ou("Lieu ou quartier à Tours (facultatif)")}${texte("Ce que vous avez vécu",8)}`
  :`<label>Nom de la lutte<input id="pno" maxlength="60" value="${esc(prec.nom)}"></label><label>Résumé en une phrase<input id="pre" maxlength="160" value="${esc(prec.resume)}"></label>${texte("Texte de la page (une ligne commençant par ## devient un titre)",10)}<h4>Liens et ressources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`;
  mini(`<h2>${ancien?"Modifier":jeton?"Ajouter":"Proposer"} ${s.titre}</h2>
  ${jeton?"":`<p><small>Aucun nom ni e-mail ne vous est demandé. Relecture avant publication. Ne citez ni nom ni prénom d’une personne mise en cause.</small></p>`}
  ${champs}<button id="pok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
+ if($("pbl")){(prec.nom?blessuresDe(prec):[{}]).forEach(blocBlessure);$("pautre").onclick=()=>blocBlessure().scrollIntoView({block:"start"})}
  if($("psz")){const l=sourcesDe(prec);(l.length?l:[{}]).forEach(x=>ligneSource($("psz"),x));$("pplus").onclick=()=>ligneSource($("psz"))}
  $("pok").onclick=async()=>{
   const v=id=>$(id)?.value.trim()||"", stop=t=>{$("am").textContent=t}, sources=[];
@@ -1441,7 +1463,7 @@ function saisir(sorte,prec={},{ancien,signalement}={}){
    if(t||u)sources.push({texte:t,url:adresse(u)});
   }
   let e;
-  if(sorte==="victime"){e={nom:v("pno"),gravite:v("pgr"),corps:v("pco"),date:v("pda"),lieu:v("pli"),texte:v("ptx"),sources};if(!e.nom||!sources.length)return stop("Le nom (ou « Anonyme ») et au moins une source sont obligatoires.")}
+  if(sorte==="victime"){e={nom:v("pno"),age:v("pag"),blessures:lireBlessures(),corps:v("pco"),date:v("pda"),lieu:v("pli"),texte:v("ptx"),sources};if(!e.nom||!sources.length)return stop("Le nom (ou « Anonyme ») et au moins une source sont obligatoires.")}
   else if(sorte==="police"){e={sorte:v("ptype"),corps:[...$("minic").querySelectorAll(".corps input:checked")].map(x=>x.value),date:v("pda"),lieu:v("pli"),texte:v("ptx")};if(!e.texte)return stop("Écrivez votre témoignage.")}
   else if(sorte==="femme"){e={date:v("pda"),lieu:v("pli"),texte:v("ptx")};if(!e.texte)return stop("Écrivez votre témoignage.")}
   else{e={id:prec.id||"l"+Date.now().toString(36),nom:v("pno"),resume:v("pre"),texte:v("ptx"),sources};if(!e.nom)return stop("Donnez un nom à la lutte.")}
@@ -1476,8 +1498,9 @@ let filtreCorps="";
 function pageViolences(){
  const i=infosDe("__violences"), v=i.victimes||[], t=i.temoignages||[];
  return `<a href="#luttes">‹ Toutes les luttes</a><h1>Violences policières</h1><p class="chapo">Personnes blessées, éborgnées, amputées ou tuées à cause de la police pendant des manifestations à Tours.</p>
- <div class="chiffres4">${GRAVITES.map(g=>`<div><b>${v.filter(x=>x.gravite===g).length}</b><span>${g}${v.filter(x=>x.gravite===g).length>1?"s":""}</span></div>`).join("")}</div>
- <h2>Les personnes</h2>${recents(v).map(([x,k])=>`<article class="temoin victime"><span class="jud cond">${esc(x.gravite)}</span> <b>${esc(x.nom)}</b><small>${[x.date&&jour(x.date),x.lieu,x.corps!=="Non précisé"&&x.corps].filter(Boolean).map(esc).join(" · ")}</small>${x.texte?`<p>${esc(x.texte)}</p>`:""}${listeSources(x)}${outils("victime",k)}</article>`).join("")||"<p>Aucune personne recensée pour le moment.</p>"}
+ <div class="chiffres4">${[...GRAVITES].reverse().map(g=>`<div class="${classeGravite(g)}"><b>${v.filter(x=>graviteMax(x)===g).length}</b><span>${g}</span></div>`).join("")}</div>
+ <small class="juri">${v.length} personne${v.length>1?"s":""} recensée${v.length>1?"s":""}. Chacune compte une seule fois, à son niveau de gravité le plus élevé.</small>
+ <h2>Les personnes</h2>${recents(v).map(([x,k])=>`<article class="temoin victime"><span class="jud ${classeGravite(graviteMax(x))}">${esc(graviteMax(x))}</span> <b>${esc(x.nom)}</b>${x.age?`, ${esc(x.age)} ans`:""}<small>${[x.date&&jour(x.date),x.lieu,x.corps!=="Non précisé"&&x.corps].filter(Boolean).map(esc).join(" · ")}</small><ul class="blessures">${blessuresDe(x).map(b=>`<li><b>${esc(b.description||"Blessure non décrite")}</b> <span class="metier">${esc(b.gravite)}</span>${b.armes?.length?`<small>Arme${b.armes.length>1?"s":""} : ${b.armes.map(esc).join(", ")}</small>`:""}</li>`).join("")}</ul>${x.texte?`<p>${esc(x.texte)}</p>`:""}${listeSources(x)}${outils("victime",k)}</article>`).join("")||"<p>Aucune personne recensée pour le moment.</p>"}
  <button type="button" class="go" data-ajout="victime">${jeton?"＋ Ajouter":"＋ Signaler"} une personne blessée ou tuée</button>
  <h2>Témoignages</h2><button type="button" class="go" data-ajout="police">✍️ Témoigner de ce que j’ai vu ou subi</button>
  <select id="fco" aria-label="Filtrer par corps"><option value="">Tous les corps</option>${CORPS.map(c=>`<option ${c===filtreCorps?"selected":""}>${c}</option>`).join("")}</select>
