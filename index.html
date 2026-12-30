@@ -721,7 +721,7 @@ function culture(l,scene){
    brouillons[l.id]={n,modif};
    $("uadd").disabled=true;$("uadd").textContent="Enregistrement…";
    const ok=await sauver({...i,prog:modif?tout.map(p=>p===modif?n:p):[...tout,n]});
-   if(ok){delete brouillons[l.id];const c_=[...$("cucontenu").querySelectorAll("article")].find(a=>a.querySelector("b")?.textContent===n.titre);c_?.scrollIntoView?.({block:"center"});alert("Programmation enregistrée.")}
+   if(ok){delete brouillons[l.id];culture(l);const c_=[...$("cucontenu").querySelectorAll("article")].find(a=>a.querySelector("b")?.textContent===n.titre);c_?.scrollIntoView?.({block:"center"});alert("Programmation enregistrée.")}
    else{$("uadd").disabled=false;$("uadd").textContent="Enregistrer"}
   };
   const repere=(cle,liste,defaut)=>{const nom=$("uz").value.trim()||defaut;placer("culture",([lat,lon])=>sauver({...i,[cle]:[...liste.filter(z=>cle!=="scenes"||z.nom!==nom),{nom,lat,lon}]}))};
