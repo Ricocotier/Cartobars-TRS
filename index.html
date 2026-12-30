@@ -338,11 +338,12 @@ dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
 .apres{margin:10px 0;border-top:1px solid #e4def5;padding-top:8px;font-size:13px}.apres div{margin:4px 0}.apres dt{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.apres dd{margin:0;overflow-wrap:anywhere}.apres p{margin:4px 0 0}
 .fem .hommage{border-top:4px solid #e26a9a;margin-bottom:14px}.fem .hommage h2{margin:0 0 8px;font-size:24px}.hommage p{font-size:13px;line-height:1.55;margin:0 0 8px}
 .insta{display:inline-block;border:1px solid #e4dcf0;border-radius:20px;padding:8px 14px;margin:2px 0 16px;font-size:13px;font-weight:700;color:var(--n2);text-decoration:none}
-.defile{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.defile figure{flex:0 0 78%;max-width:300px;margin:0;scroll-snap-align:center}.defile figure>button:first-child{all:unset;display:block;width:100%;cursor:zoom-in}.defile img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#eee}.defile figcaption{font-size:11px;color:var(--g);padding:4px 2px;overflow-wrap:anywhere}.defile .suite{flex:0 0 auto;align-self:center}
+.defile{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:6px}.defile figure{flex:0 0 132px;min-width:0;margin:0;scroll-snap-align:start}.defile figure>button:first-child{all:unset;display:block;width:100%;cursor:zoom-in}.defile img{display:block;width:132px;height:132px;object-fit:cover;border-radius:14px;background:#eee}.defile figcaption{font-size:11px;color:var(--g);padding:4px 2px;overflow-wrap:anywhere}.defile .suite{flex:0 0 auto;align-self:center}
 .fleches{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.fleches button{width:36px;height:36px;border-radius:50%;border:1px solid #e4dcf0;background:#fff;font-size:20px;cursor:pointer}.fleches small{color:var(--g);font-size:11px}
 .hommage .monde{margin-top:18px}#hjcarte{height:240px;border-radius:14px;overflow:hidden;position:relative;z-index:0;isolation:isolate;background:#e8e4ef}#hjville{margin-top:8px;font-size:13px}#hjville p{margin:0 0 6px}#hjville small{color:var(--g)}
 .fleurpin{display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer}.fleurpin b{position:absolute;right:-2px;bottom:-2px;min-width:18px;border-radius:10px;background:#2b1548;color:#fff;font-size:11px;text-align:center;padding:1px 4px}
 .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--l);background:#fff;padding:10px 6px;font:inherit;font-size:13px;cursor:pointer}
+.avant{margin-top:12px}.avant summary{font-weight:700;font-size:14px;cursor:pointer}.avant ul{list-style:none;margin:0;padding:0}.avant li{display:flex;justify-content:space-between;border-bottom:1px solid #ece8f3;padding:6px 0;font-size:13px}
 .grande{display:block;max-width:100%;max-height:70vh;margin:auto;border-radius:12px}
 .noms{list-style:none;padding:0}.noms li{border-bottom:1px solid var(--l);padding:8px 0}.noms small{display:block;color:var(--g)}
 </style>
@@ -1491,7 +1492,9 @@ function blocBlessure(b={}){
 const lireBlessures=()=>[...$("pbl").children].map(d=>({description:d.querySelector(".bd_").value.trim(),gravite:d.querySelector(".bg_").value,
  armes:[...[...d.querySelectorAll(".corps input:checked")].map(x=>x.value),...d.querySelector(".ba_").value.split(",").map(x=>x.trim()).filter(Boolean)]}));
 // totaux nationaux publiés par #NousToutes (modifiables par les modérateurs)
-const TOTAUX={2026:{n:156,maj:"2026-12-30"},2025:{n:173},2024:{n:142},2023:{n:136}};
+const TOTAUX={2026:{n:156,maj:"2026-12-30"},2025:{n:173},2024:{n:142},2023:{n:136},2022:{n:146}};
+// femmes tuées au sein du couple, ministère de l’Intérieur (périmètre plus restreint que #NousToutes)
+const OFFICIELS={2021:122,2020:102,2019:146,2018:121,2017:130};
 const FICHIERS={2026:"e20bf024-f5fb-429f-b8d0-d49c936f1ced",2025:"7559336f-86ce-4df3-b1dd-166b9ae0e312",2024:"2cce039d-ab84-423e-b6cf-881bb33d8364",2023:"1baf3c9c-de0d-4f2b-960a-79bec28927e9",2022:"cfb50ca0-57be-442d-a123-9434687f2dbf"};
 const page=()=>$("page"), infosDe=c=>fiches[c]?.infos||{};
 async function majPage(cle,modif){
@@ -1631,7 +1634,7 @@ function pageViolences(){
 let annee=new Date().getFullYear(), seul37=false;
 const noms={};
 function pageFeminisme(){
- const i=infosDe("__feminisme"), tot={...TOTAUX,...(i.totaux||{})}, an=new Date().getFullYear(), ans=[...new Set([an,...Object.keys(FICHIERS).map(Number),...Object.keys(tot).map(Number)])].sort((a,b)=>b-a);
+ const i=infosDe("__feminisme"), tot={...TOTAUX,...(i.totaux||{})}, an=new Date().getFullYear(), ans=[...new Set([...Object.keys(FICHIERS).map(Number),...Object.keys(tot).map(Number)])].sort((a,b)=>b-a), dern=ans[0];
  if(!ans.includes(annee))annee=ans[0];
  const nb=a=>tot[a]?.n??noms[a]?.length??"–";
  const serie=[...ans].reverse(), max=Math.max(1,...serie.map(x=>+nb(x)||0)), temo=recents(i.temoignages||[]);
@@ -1639,7 +1642,7 @@ function pageFeminisme(){
  <div class="vcorps">
  <section class="bloc hommage"><h4 class="rubrique">En hommage</h4><h2>🌸 Jeanne Pacault</h2>
   <p>Graphiste tourangelle de 21 ans, Jeanne a été retrouvée morte chez elle, à Tours, le 3 mai 2026. Une enquête pour « homicide par conjoint » a été ouverte.</p>
-  <p>Sa meilleure amie a fondé le collectif <b>Petite Fleur</b> pour lui rendre hommage, en écho aux fleurs que Jeanne avait tatouées.</p>
+  <p>Justine, sa meilleure amie, a fondé le collectif <b>Petite Fleur</b> pour lui rendre hommage, en écho aux fleurs que Jeanne avait tatouées.</p>
   <a class="insta" href="https://www.instagram.com/petite.fleurrrrr/" target="_blank" rel="noopener noreferrer">Suivre @petite.fleurrrrr sur Instagram ↗</a>
   <h4 class="rubrique">Tags et stickers pour Jeanne</h4><div id="hjphotos" aria-live="polite"><p class="vide">Chargement des photos…</p></div>
   <button type="button" class="go" data-hj="ajout">📷 ${jeton?"Ajouter":"Proposer"} des photos</button>
@@ -1652,11 +1655,14 @@ function pageFeminisme(){
  ${temo.map(([x,k])=>temoignage(x,"femme",k)).join("")||'<p class="bloc vide">Aucun témoignage publié pour le moment.</p>'}
  <small class="juri">Récits personnels, sans valeur juridique.</small>
  <h2>Féminicides en France</h2>
- <section class="bloc"><div class="annee"><b>${nb(an)}</b><span>féminicides recensés en ${an}${tot[an]?.maj?`<small>Relevé le ${jour(tot[an].maj)}</small>`:""}</span></div>
+ <section class="bloc"><div class="annee"><b>${nb(dern)}</b><span>féminicides recensés en ${dern}${tot[dern]?.maj?`<small>Relevé le ${jour(tot[dern].maj)}</small>`:""}</span></div>
   <h4 class="rubrique">Année par année</h4>
   <div class="histo">${serie.map(x=>`<button type="button" data-an="${x}" class="${x===annee?"on":""}" aria-pressed="${x===annee}" aria-label="${x} : ${nb(x)}"><b>${nb(x)}</b><i style="height:${Math.max(4,Math.round((+nb(x)||0)/max*90))}px"></i><span>${x}</span></button>`).join("")}</div>
-  <small>Touchez une année pour afficher les noms. La barre ${an} ne couvre pas encore toute l’année. Décompte <a href="https://www.noustoutes.org/comprendre-les-chiffres/mur-de-femmages-${an}/" target="_blank" rel="noopener noreferrer">#NousToutes / Inter Orga Féminicides</a>.</small>
+  <small>Touchez une année pour afficher les noms. ${dern===an?`La barre ${an} ne couvre pas encore toute l’année.`:""} Décompte <a href="https://www.noustoutes.org/comprendre-les-chiffres/mur-de-femmages-${dern}/" target="_blank" rel="noopener noreferrer">#NousToutes / Inter Orga Féminicides</a>.</small>
   ${jeton?'<button type="button" id="ptot">Mettre à jour un total</button>':""}</section>
+ <details class="bloc avant"><summary>Avant 2022</summary><p><small>Femmes tuées par leur conjoint ou ex-conjoint, chiffres du ministère de l’Intérieur. Ce périmètre est plus restreint que celui de #NousToutes : les deux séries ne se comparent pas.</small></p>
+  <ul>${Object.entries(OFFICIELS).reverse().map(([a,n])=>`<li><span>${a}</span><b>${n}</b></li>`).join("")}</ul>
+  <p><small><a href="https://www.assemblee-nationale.fr/dyn/16/questions/QANR5L16QE8397.pdf" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://www.feminicides.fr/f%C3%A9minicides-2021" target="_blank" rel="noopener noreferrer">Les victimes recensées par « Féminicides par compagnons ou ex »</a></small></p></details>
  <h2>Les victimes en ${annee}</h2><label class="bascule"><input type="checkbox" id="f37" ${seul37?"checked":""}> Indre-et-Loire seulement</label><div id="victimes"><p>Chargement de la liste…</p></div></div>`;
 }
 let hj=null, hjSuite=false;
