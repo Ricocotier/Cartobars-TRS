@@ -51,7 +51,7 @@ i.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:
  header b{font-size:14px}
  #toggle{display:block}
  header button{padding:4px 9px;font-size:12px}
- aside{display:none;position:absolute;z-index:1000;inset:0 0 auto;width:auto;max-height:80%;border-bottom:3px solid var(--j)}
+ aside{display:none;position:absolute;z-index:1100;inset:0 0 auto;width:auto;max-height:80%;border-bottom:3px solid var(--j)}
  aside.open{display:block}
 }
 .leaflet-popup-content-wrapper{border-radius:18px;box-shadow:0 12px 36px #0003}
@@ -1062,7 +1062,7 @@ function lister(){
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
   b.innerHTML=`<span class="type" style="background:${GENRES[l.cat][3]}">${GENRES[l.cat][2]} ${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
-   <b>${esc(l.nom)}</b><span class="ville">${esc(ville(l.pos))}</span>${faits.length||f.atouts?.length||f.infos?.criteres?`<span class="ic">${verts(f)}${logos(faits)}</span>${acces(f)}`:""}${l.cat==="festival"?festinfo(f):""}
+   <b>${esc(l.nom)}</b><span class="ville">${esc(ville(l.pos))}</span>${faits.length||f.atouts?.length||f.infos?.criteres?`<span class="ic">${verts(f)}${logos(faits)}</span>${acces(f)}`:""}${l.cat==="festival"?festinfo(f):""}${compteurs(faits)}
    ${programmable(l)?compte(f):""}
    <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}${bilan(l.id)}`;
   b.onclick=()=>aller(l);
