@@ -311,6 +311,15 @@ html,body{overscroll-behavior:none}
 dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0;padding:16px max(16px,calc((100% - 680px)/2)) 40px}
 .pleine h1{margin:14px 0 6px;font-size:26px;font-weight:900}.pleine h2{margin:26px 0 8px}.chapo{color:var(--g)}
 .pleine .x2{float:none!important;width:auto!important;border-radius:20px!important;padding:6px 14px!important}
+.luttes .lutte.une{background:var(--n);border-color:var(--n);color:#fff}.luttes .lutte.une span{color:#cfd1da}
+.pleine .vcorps .texte h3{margin:14px 0 4px;font-size:16px}.pleine .vcorps .texte h3:first-child{margin-top:0}.pleine .vcorps .texte h4{margin:10px 0 2px}.pleine .vcorps .texte p{margin:0 0 6px;line-height:1.55}
+.go.agir{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+.antirep summary{font-weight:900;cursor:pointer}.antirep h4{margin:12px 0 4px}.antirep ul{padding-left:18px}.antirep li{margin-bottom:4px}
+.vcorps article.bloc h3{margin:0 0 4px}.vcorps .ad-nav{margin:0 -4px;padding:10px 4px;background:#f0f1f4}.vcorps h2{scroll-margin-top:60px}.annulee{font-size:11px;background:#b3122f;color:#fff;border-radius:8px;padding:2px 7px}
+.besoins span{display:inline-block;font-size:12px;background:#f1f2f5;border-radius:20px;padding:3px 9px;margin:3px 4px 0 0}
+.filtres{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.filtres button{border-radius:20px;padding:6px 12px}.filtres button.on{background:var(--n);color:#fff;border-color:var(--n)}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.roles>div{background:#fff;border:1px solid #e4e6ec;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px}.roles i{font-style:normal;font-size:24px}.roles b{font-size:13px}.roles small{font-size:11.5px;color:var(--g);line-height:1.4}.roles a{font-size:11.5px;font-weight:700;color:#b3122f}
+.bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.parcours{padding-left:20px;margin:4px 0}
 .luttes{display:grid;gap:10px}.lutte{border:1px solid var(--l);border-radius:16px;padding:14px}.lutte a{display:block;text-decoration:none;color:inherit}.lutte b{display:block;font-size:18px;text-transform:uppercase}.lutte span{font-size:13px;color:var(--g)}
 .blessures{padding-left:18px;margin:8px 0;font-size:13px}.blessures li{margin-bottom:4px}
 .jud.g0{background:#6b7280}.jud.g1{background:#64748b}.jud.g2{background:#b45309}.jud.g3{background:#c2410c}.jud.g4{background:#b3122f}.jud.g5{background:#15181f}
@@ -1737,7 +1746,9 @@ const SAISIES={
  police:{cle:"__violences",champ:"temoignages",titre:"un témoignage",type:"Page : témoignage police"},
  arrestation:{cle:"__violences",champ:"arrestations",titre:"des interpellations",type:"Page : interpellations"},
  femme:{cle:"__feminisme",champ:"temoignages",titre:"un témoignage",type:"Page : témoignage femmes"},
- lutte:{cle:"__luttes",champ:"liste",titre:"une lutte",type:"Page : lutte"}};
+ lutte:{cle:"__luttes",champ:"liste",titre:"une lutte",type:"Page : lutte"},
+ orga:{cle:"__luttes",champ:"orga",titre:"une action en préparation",type:"Page : mobilisation à venir"},
+ bilan:{cle:"__luttes",champ:"bilans",titre:"le bilan d’une manif",type:"Page : bilan de manif"}};
 
 function differences(a,b){
  const n=x=>({...x,corps:x.corps||"Non précisé",ville:x.ville||"Tours"});a=n(a);b=n(b);
@@ -1756,6 +1767,8 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
  :sorte==="arrestation"?`<label>Manifestation<input id="pno" maxlength="100" placeholder="Ex. : mobilisation contre la réforme des retraites" value="${esc(prec.nom)}"></label><label>Date<input id="pda" type="date" value="${esc(prec.date)}"></label>${ou("Lieu (facultatif)")}<label>Nombre de personnes interpellées<input id="pnb" type="number" min="0" max="100000" inputmode="numeric" value="${esc(prec.nombre)}"></label>${texte("Précisions (facultatif)",3)}<h4>Sources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
  :sorte==="police"?`<label>Vous témoignez de ce que vous avez…<select id="ptype"><option value="vu">vu</option><option value="subi" ${prec.sorte==="subi"?"selected":""}>subi</option></select></label><fieldset class="corps"><legend>Corps de police (si possible)</legend>${CORPS.map(c=>`<label><input type="checkbox" value="${c}" ${prec.corps?.includes(c)?"checked":""}> ${c}</label>`).join("")}</fieldset>${quand}${ou("Manifestation, lieu")}${texte("Votre témoignage")}`
  :sorte==="femme"?`${texte("Ce que vous avez vécu",8)}${quand}${ou("Lieu ou quartier (facultatif)")}<label>Qui est l’agresseur, ou les agresseurs ? (facultatif)<input id="pag_" maxlength="200" placeholder="Ex. : un ex-conjoint, un collègue, des inconnus…" value="${esc(prec.agresseurs)}"></label><p><small>Sans nom ni prénom, ni détail qui permettrait de reconnaître la personne.</small></p><label>Avez-vous porté plainte ? (facultatif)<select id="ppl">${choix(["Je préfère ne pas répondre",...Object.keys(PLAINTES)],prec.plainte)}</select></label><div id="psuite" ${prec.plainte==="Oui"?"":"hidden"}><label>Qu’est devenue votre plainte ?<select id="pdv">${choix(["Je préfère ne pas répondre",...DEVENIRS],prec.devenir)}</select></label><label>Précisions (facultatif)<textarea id="pdp" rows="3" maxlength="600">${esc(prec.precisions)}</textarea></label></div>`
+ :sorte==="orga"?`<p><small>Ne publiez ni nom, ni numéro personnel, ni lieu de réunion privé.</small></p><label>Nom de l’action<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label>${quand}${ou("Lieu envisagé (facultatif)")}${texte("De quoi s’agit-il ?",5)}<fieldset class="corps"><legend>Rôles recherchés</legend>${ROLES.map(r=>`<label><input type="checkbox" value="${r[0]}" ${prec.roles?.includes(r[0])?"checked":""}> ${r[2]}</label>`).join("")}</fieldset><h4>Contact public du collectif (page, réseau, messagerie de groupe)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
+ :sorte==="bilan"?`<label>Nom de la manif<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label><label>Date<input id="pda" type="date" value="${esc(prec.date)}"></label><label>Affluence selon l’organisation<input id="paf" maxlength="40" value="${esc(prec.affluence)}"></label><label>Affluence selon la préfecture<input id="ppo" maxlength="40" value="${esc(prec.police)}"></label><label>Présence de syndicats<select id="psy">${choix(["Non précisé","Oui","Non"],prec.syndicats)}</select></label><label>Lesquels ?<input id="pls" maxlength="160" value="${esc(prec.lesquels)}"></label><label>Météo<select id="pme">${choix(METEOS,prec.meteo)}</select></label><label>Ressenti global<select id="pre_">${choix(RESSENTIS,prec.ressenti)}</select></label><label>Lieux du parcours, un par ligne<textarea id="ppa" rows="5" maxlength="1000">${esc(prec.parcours)}</textarea></label>${texte("Récit, ambiance, ce qu’il faut retenir (sans nom de personne)",5)}<h4>Sources (facultatif)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
  :`<label>Nom de la lutte<input id="pno" maxlength="60" value="${esc(prec.nom)}"></label><label>Résumé en une phrase<input id="pre" maxlength="160" value="${esc(prec.resume)}"></label>${texte("Texte de la page (une ligne commençant par ## devient un titre)",10)}<h4>Liens et ressources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`;
  mini(`<h2>${proposition?"Proposer une modification":ancien?"Modifier":jeton?"Ajouter":"Proposer"+(sorte==="arrestation"?" de compter":"")} ${proposition?"":s.titre}</h2>
  ${jeton?"":`<p><small>Aucun nom ni e-mail ne vous est demandé. Relecture avant publication. ${sorte==="femme"?"Pour des raisons purement juridiques, ne citez aucune information personnelle permettant d’identifier un tiers mis en cause, bien que nous soutenons la mise en place, au niveau européen, d’une base de données ouverte au public répertoriant tous les agresseurs sexistes et sexuels condamnés.":"Ne citez ni nom ni prénom d’une personne mise en cause."}</small></p>`}
@@ -1778,6 +1791,8 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
   else if(sorte==="femme"){
    const rep_=id=>v(id)==="Je préfère ne pas répondre"?"":v(id), plainte=rep_("ppl"), oui=plainte==="Oui";
    e={date:v("pda"),lieu:v("pli"),texte:v("ptx"),agresseurs:v("pag_"),plainte,devenir:oui?rep_("pdv"):"",precisions:oui?v("pdp"):""};if(!e.texte)return stop("Écrivez votre témoignage.")}
+  else if(sorte==="orga"){e={nom:v("pno"),date:v("pda"),lieu:v("pli"),texte:v("ptx"),roles:[...$("minic").querySelectorAll(".corps input:checked")].map(x=>x.value),sources};if(!e.nom||!e.texte)return stop("Donnez un nom et une description.")}
+  else if(sorte==="bilan"){const s_=id=>/^Non précisée?$/.test(v(id))?"":v(id);e={nom:v("pno"),date:v("pda"),affluence:v("paf"),police:v("ppo"),syndicats:s_("psy"),lesquels:v("pls"),meteo:s_("pme"),ressenti:s_("pre_"),parcours:v("ppa"),texte:v("ptx"),sources};if(!e.nom||!e.date)return stop("Le nom et la date sont obligatoires.")}
   else{e={id:prec.id||"l"+Date.now().toString(36),nom:v("pno"),resume:v("pre"),texte:v("ptx"),sources};if(!e.nom)return stop("Donnez un nom à la lutte.")}
   if(proposition&&!v("pmo")&&!differences(proposition,e).length)return stop("Vous n’avez rien modifié.");
   $("pok").disabled=true;
@@ -1804,14 +1819,147 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
 function temoignage(t,sorte,k){
  return `<article class="temoin">${t.sorte?`<span class="jud ${t.sorte==="subi"?"cond":"cours"}">${t.sorte==="subi"?"Vécu":"Vu"}</span> `:""}${(t.corps||[]).map(c=>`<span class="metier">${esc(c)}</span>`).join(" ")}<p class="recit">${esc(t.texte).replace(/\n/g,"<br>")}</p>${t.agresseurs||t.plainte?`<dl class="apres">${t.agresseurs?`<div><dt>Agresseur(s)</dt><dd>${esc(t.agresseurs)}</dd></div>`:""}${t.plainte?`<div><dt>Plainte</dt><dd>${esc([PLAINTES[t.plainte]||t.plainte,t.devenir].filter(Boolean).join(" · "))}${t.precisions?`<p>${esc(t.precisions).replace(/\n/g,"<br>")}</p>`:""}</dd></div>`:""}</dl>`:""}<small>${[t.date,t.lieu].filter(Boolean).map(esc).join(" · ")}</small>${outils(sorte,k)}</article>`;
 }
+// ---------- Pages de lutte fournies d’office (les modérateurs peuvent les réécrire) ----------
+const lien=(texte,url)=>({texte,url});
+const PAGES_BASE=[
+{id:"antifascisme",nom:"Antifascisme",resume:"Faire face à l’extrême droite, ensemble et dans la durée.",texte:`## Pourquoi cette page
+L’extrême droite s’attaque aux personnes étrangères ou perçues comme telles, aux femmes, aux personnes LGBTQIA+, aux syndicats et à la presse. L’antifascisme, c’est refuser que ces idées et ces violences s’installent dans nos rues, nos lieux de travail et nos institutions.
+
+## Agir au quotidien
+Soutenir les personnes visées. Documenter les agressions, les tags et les intimidations, avec la date et le lieu. Ne pas rester seul·e : rejoindre un collectif, un syndicat ou une association. Occuper l’espace par la culture, l’entraide et l’éducation populaire.
+
+## Victime ou témoin d’une agression
+Mettez-vous à l’abri, appelez le 17 ou le 112, faites constater les blessures par un médecin, gardez les preuves et contactez une association avant de porter plainte si vous le souhaitez.
+
+## Se protéger
+Ne publiez pas les visages, noms ou adresses des personnes qui militent avec vous.`,sources:[lien("VISA, vigilance syndicale antifasciste","https://visa-isa.org"),lien("Ligue des droits de l’Homme","https://www.ldh-france.org")]},
+{id:"racisme",nom:"Racisme",resume:"Racisme et discriminations : repérer, réagir, faire valoir ses droits.",texte:`## De quoi parle-t-on
+Des insultes et agressions, mais aussi des discriminations à l’embauche, au logement, à l’entrée d’un lieu ou lors des contrôles de police. Le racisme n’est pas une opinion : injures, provocations à la haine et discriminations sont punies par la loi.
+
+## Si vous en êtes victime
+Notez la date, le lieu, les mots exacts et les témoins. Gardez messages et captures d’écran. Vous pouvez saisir le Défenseur des droits (39 28), porter plainte et vous faire accompagner par une association.
+
+## Si vous êtes témoin
+Allez vers la personne visée et demandez-lui ce dont elle a besoin. Proposez votre témoignage écrit. N’aggravez pas le danger.
+
+## Sur la carte
+Un lieu qui refuse l’entrée ou tient des propos racistes peut être signalé depuis sa fiche.`,sources:[lien("Antidiscriminations.fr, Défenseur des droits","https://www.antidiscriminations.fr"),lien("MRAP","https://www.mrap.fr"),lien("Ligue des droits de l’Homme","https://www.ldh-france.org")]},
+{id:"anticolonialisme",nom:"Anticolonialisme",resume:"Mémoires coloniales, peuples en lutte et solidarités d’aujourd’hui.",texte:`## Pourquoi cette page
+La colonisation n’est pas qu’un chapitre clos. Elle pèse encore sur les frontières, les rapports économiques, les présences militaires, la situation de territoires comme la Kanaky (Nouvelle-Calédonie) et le racisme en France. L’anticolonialisme défend le droit des peuples à décider pour eux-mêmes.
+
+## Se souvenir
+La guerre d’Algérie (1954-1962) et la répression meurtrière de la manifestation des Algériens à Paris, le 17 octobre 1961, font partie de cette histoire longtemps tue.
+
+## Agir
+Lire et faire lire les personnes concernées, participer aux commémorations, soutenir les collectifs de solidarité internationale et interroger les traces coloniales dans nos villes (noms de rues, monuments).`,sources:[lien("Association Survie","https://survie.org")]},
+{id:"capitalisme",nom:"Capitalisme",resume:"Travail, richesses, écologie : qui décide et qui paie ?",texte:`## La critique
+Dans une économie organisée autour du profit, celles et ceux qui possèdent les entreprises et les capitaux décident pour celles et ceux qui travaillent. Cette page défend une critique de ce système : inégalités, précarité, services publics affaiblis, destruction du vivant.
+
+## Résister ici
+Se syndiquer, connaître ses droits au travail, soutenir les caisses de grève, participer aux coopératives, aux ressourceries, aux cantines et aux réseaux d’entraide.
+
+## Construire autre chose
+Les points positifs de la carte (coopératives, tarifs solidaires, lieux indépendants) sont un début d’annuaire des alternatives locales.`,sources:[lien("Attac France","https://france.attac.org"),lien("Basta!, média indépendant","https://basta.media")]},
+{id:"anarchisme",nom:"Anarchisme",resume:"S’organiser sans domination : autogestion, entraide, liberté.",texte:`## De quoi parle-t-on
+L’anarchisme refuse les dominations (État, patronat, patriarcat, racisme) et propose une société organisée par les personnes concernées elles-mêmes : libre association, fédération, mandats contrôlés et révocables. Ce n’est pas l’absence d’organisation.
+
+## En pratique
+Autogestion, assemblées ouvertes, rotation des tâches, entraide, caisses solidaires, bibliothèques et lieux collectifs.
+
+## Plusieurs courants
+Communisme libertaire, anarcho-syndicalisme, individualisme, écologie sociale ou anarcha-féminisme ne sont pas d’accord sur tout : c’est aussi une invitation à lire et à débattre.`,sources:[lien("Union communiste libertaire","https://www.unioncommunistelibertaire.org"),lien("Fédération anarchiste","https://federation-anarchiste.org")]},
+{id:"medias",nom:"Monopoles & Propagande",resume:"Quand une poignée de milliardaires possède les grands médias.",texte:`## Le constat
+En France, les principaux médias privés sont entre les mains d’un petit nombre de grandes fortunes et de groupes. En 2026, on trouve par exemple : Vincent Bolloré (CNews, Canal+, Europe 1, Le JDD), Bernard Arnault (Les Échos, Le Parisien, Paris Match), Rodolphe Saadé (BFMTV, RMC, La Provence), le groupe Bouygues (TF1, LCI), la famille Dassault (Le Figaro) et Xavier Niel, actionnaire du groupe Le Monde.
+
+## Pourquoi c’est un problème
+Qui possède peut peser sur les sujets traités, les mots employés, les personnes invitées et celles qui restent invisibles. Toutes les rédactions ne sont pas aux ordres, mais l’indépendance ne doit pas dépendre de la bonne volonté d’un propriétaire.
+
+## S’armer contre la désinformation
+Se demander qui parle, qui finance et d’où vient le chiffre. Remonter à la source. Comparer plusieurs médias. Ne pas partager sous le coup de l’émotion.
+
+## Soutenir une presse indépendante
+S’abonner, faire un don, partager, inviter des journalistes à des rencontres publiques.`,sources:[lien("Acrimed, observatoire des médias","https://www.acrimed.org"),lien("Basta!","https://basta.media"),lien("Reporterre","https://reporterre.net")]}];
+const pageBase=id=>PAGES_BASE.find(x=>x.id===id);
+
 function pageLuttes(){
- const l=infosDe("__luttes").liste||[], carte=(href,titre,resume,outil="")=>`<div class="lutte"><a href="${href}"><b>${esc(titre)}</b><span>${esc(resume)}</span></a>${outil}</div>`;
- return `<h1>Luttes</h1><p>Choisissez une lutte.</p><div class="luttes">${carte("#feminisme","Féminisme","La parole des femmes et le décompte des féminicides.")}${carte("#violences","Violences policières","Personnes blessées ou tuées en manifestation, témoignages.")}${l.map((x,k)=>carte("#lutte/"+x.id,x.nom,x.resume,outils("lutte",k))).join("")}</div>${jeton?'<button type="button" class="go" data-ajout="lutte">＋ Ajouter une lutte</button>':""}`;
+ const l=infosDe("__luttes").liste||[], carte=(href,titre,resume,outil="",cls="")=>`<div class="lutte ${cls}"><a href="${href}"><b>${esc(titre)}</b><span>${esc(resume)}</span></a>${outil}</div>`;
+ const themes=PAGES_BASE.map(b=>{const x=l.find(y=>y.id===b.id)||b;return carte("#lutte/"+b.id,x.nom,x.resume)}).join("");
+ return `<h1>Luttes</h1><p>Choisissez une lutte.</p><div class="luttes">${carte("#mobilisations","✊ Mobilisations en cours","Prochaines manifs, actions en préparation, trouver sa place, historique.","","une")}${carte("#feminisme","Féminisme","La parole des femmes et le décompte des féminicides.")}${carte("#violences","Violences policières & Antirep","Registre des victimes, témoignages, connaître ses droits face à la répression.")}${themes}${l.map((x,k)=>pageBase(x.id)?"":carte("#lutte/"+x.id,x.nom,x.resume,outils("lutte",k))).join("")}</div>${jeton?'<button type="button" class="go" data-ajout="lutte">＋ Ajouter une lutte</button>':""}`;
 }
 function pageLutte(id){
- const l=infosDe("__luttes").liste||[], k=l.findIndex(x=>x.id===id), x=l[k];
- if(!x)return `<h1>Lutte introuvable</h1><p><a href="#luttes">Voir toutes les luttes</a></p>`;
- return `<a href="#luttes">‹ Toutes les luttes</a><h1>${esc(x.nom)}</h1><p class="chapo">${esc(x.resume)}</p>${paragraphes(x.texte)}${listeSources(x)}${outils("lutte",k)}`;
+ const l=infosDe("__luttes").liste||[], k=l.findIndex(x=>x.id===id), x=l[k]||pageBase(id);
+ if(!x)return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Lutte introuvable</h1></div></div>`;
+ const mod=!jeton?"":pageBase(id)?`<div class="outils"><button type="button" data-base="${id}">Modifier cette page</button>${k>=0?` <button type="button" data-sup="lutte" data-k="${k}">Revenir au texte d’origine</button>`:""}</div>`:outils("lutte",k);
+ return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>${esc(x.nom)}</h1><p>${esc(x.resume)}</p></div></div>
+ <div class="vcorps"><section class="bloc texte">${paragraphes(x.texte)}</section>${sourcesDe(x).length?`<section class="bloc"><h4 class="rubrique">Ressources</h4>${listeSources(x)}</section>`:""}<a class="go agir" href="#mobilisations">✊ Voir les mobilisations et trouver sa place</a>${mod}</div>`;
+}
+const ANTIREP=()=>`<details class="bloc antirep"><summary>🛡️ Antirep : connaître ses droits</summary>
+ <h4>Manifester</h4><p>Aucune autorisation n’est nécessaire, mais les organisateur·ices déclarent la manifestation 3 à 15 jours avant. Participer à une manifestation non déclarée n’est pas puni en soi ; participer à une manifestation <b>interdite</b> expose à une amende.</p>
+ <h4>En garde à vue (24 h, prolongeable)</h4><ul><li>Vous pouvez <b>garder le silence</b> après avoir donné votre identité.</li><li>Demandez un·e <b>avocat·e</b> (choisi·e ou commis·e d’office), un <b>médecin</b>, un interprète si besoin.</li><li>Faites prévenir un proche et votre employeur.</li><li>Relisez avant de signer : vous pouvez refuser de signer.</li><li>Empreintes et photos : un refus peut être poursuivi, demandez conseil à votre avocat·e.</li></ul>
+ <h4>Comparution immédiate</h4><p>Vous pouvez refuser d’être jugé·e tout de suite et demander un délai pour préparer votre défense.</p>
+ <p><a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F14837" target="_blank" rel="noopener noreferrer">Garde à vue (Service Public) ↗</a> · <a href="https://www.ldh-france.org/wp-content/uploads/2026/05/Fiche-triptique-A4_Nosdroits_En-GAV_Avril-2026.pdf" target="_blank" rel="noopener noreferrer">Fiche de la LDH ↗</a></p>
+ <button type="button" class="aidemanif large" data-aide="">🛟 En manif : avocats et conseils</button></details>`;
+
+// ---------- Mobilisations en cours ----------
+const ROLES=[
+ ["medic","🚑","Street medic","Premiers soins en manif. Une formation est nécessaire.","manif"],
+ ["legal","⚖️","Observation et veille juridique","Noter les interpellations, tenir le contact avec les avocat·es.","manif"],
+ ["orga","🦺","Organisation du cortège","Accueillir, orienter, veiller au rythme et aux personnes fragiles.","manif"],
+ ["image","📷","Photo et vidéo","Documenter en protégeant les visages.","manif"],
+ ["tract","📰","Tractage et affichage","Informer autour de soi, une heure suffit.","peu"],
+ ["atelier","🎨","Banderoles et pancartes","Peindre, coudre, imprimer. Aucun talent exigé.","peu"],
+ ["cantine","🍲","Cantine et ravitaillement","Cuisiner, apporter de l’eau, tenir un stand.","peu"],
+ ["enfants","🧸","Garde d’enfants","Permettre à des parents de participer.","peu"],
+ ["caisse","💰","Caisse de grève et collectes","Donner, collecter, tenir les comptes avec transparence.","peu"],
+ ["com","💻","Rédaction, réseaux et site","Écrire, mettre en page, relayer, tenir un agenda.","distance"],
+ ["trad","🗣️","Traduction et accessibilité","Traduire, interpréter en LSF, écrire en facile à lire.","distance"],
+ ["savoir","📚","Recherche et archives","Retrouver des chiffres, raconter l’histoire des luttes.","distance"],
+ ["accueil","🤗","Accueil des nouvelles personnes","Expliquer, présenter, faire une place à chacun·e.","soin"],
+ ["ecoute","💛","Écoute et soutien","Prendre des nouvelles, organiser un débriefing après les moments durs.","soin"]];
+const FILTRES_ROLES=[["","Tout"],["peu","J’ai peu de temps"],["distance","Depuis chez moi"],["manif","Sur le terrain"],["soin","Prendre soin"]];
+const METEOS=["Non précisée","☀️ Soleil","⛅ Nuageux","🌧️ Pluie","💨 Vent","🥶 Froid","🥵 Canicule","❄️ Neige"];
+const RESSENTIS=["Non précisé","Très enthousiasmant","Plutôt positif","Mitigé","Difficile"];
+let filtreRole="", manifs=null;
+function carteBilan(x,k){
+ const l=(x.parcours||"").split("\n").map(t=>t.trim()).filter(Boolean);
+ return `<article class="bilan"><h3>${esc(x.nom)}</h3><p class="quand">${esc(x.date?dateLongue(x.date):"Date non précisée")}</p>
+ <dl><div><dt>Affluence (orga)</dt><dd>${esc(x.affluence||"?")}</dd></div><div><dt>Affluence (préfecture)</dt><dd>${esc(x.police||"?")}</dd></div><div><dt>Météo</dt><dd>${esc(x.meteo||"Non précisée")}</dd></div><div><dt>Ressenti global</dt><dd>${esc(x.ressenti||"Non précisé")}</dd></div></dl>
+ <p><b>Syndicats :</b> ${esc([x.syndicats,x.lesquels].filter(Boolean).join(" · ")||"Non précisé")}</p>
+ ${l.length?`<p><b>Parcours :</b></p><ol class="parcours">${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}
+ ${x.texte?`<p>${esc(x.texte).replace(/\n/g,"<br>")}</p>`:""}${sourcesDe(x).length?listeSources(x):""}${outils("bilan",k)}</article>`;
+}
+function pageMobilisations(){
+ const i=infosDe("__luttes"), orga=i.orga||[], bilans=recents(i.bilans||[]);
+ const cherche=id=>orga.filter(o=>o.roles?.includes(id)).length;
+ return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Mobilisations en cours</h1><p>S’informer, s’organiser et trouver sa place. Il n’y a pas qu’une façon de militer : chaque coup de main compte, au rythme de chacun·e.</p></div></div>
+ <div class="vcorps">
+ <nav class="ad-nav" aria-label="Rubriques">${[["avenir","Prochaines manifs"],["orga","En préparation"],["place","Trouver sa place"],["pratique","Infos pratiques"],["histo","Historique"]].map(([a,b])=>`<button type="button" data-aller="mo-${a}">${b}</button>`).join("")}</nav>
+ <h2 id="mo-avenir">📣 Prochaines manifs</h2><div id="mavenir"><p class="bloc vide">Chargement…</p></div>
+ <button type="button" class="go" data-manif="annoncer">＋ Annoncer une manif datée</button>
+ <h2 id="mo-orga">🛠️ En préparation</h2>${orga.map((o,k)=>`<article class="bloc"><h3>${esc(o.nom)}</h3><p class="quand">${[o.date||"Date à décider",o.lieu].filter(Boolean).map(esc).join(" · ")}</p>${o.texte?`<p>${esc(o.texte).replace(/\n/g,"<br>")}</p>`:""}${o.roles?.length?`<p class="besoins"><b>On cherche :</b> ${ROLES.filter(r=>o.roles.includes(r[0])).map(r=>`<span>${r[1]} ${r[2]}</span>`).join("")}</p>`:""}${sourcesDe(o).length?`<p><b>Rejoindre ou suivre :</b></p>${listeSources(o)}`:""}${outils("orga",k)}</article>`).join("")||'<p class="bloc vide">Rien en préparation pour le moment. Lancez une idée !</p>'}
+ <button type="button" class="go" data-ajout="orga">＋ ${jeton?"Ajouter":"Proposer"} une action en préparation</button>
+ <h2 id="mo-place">🤝 Trouver sa place</h2><p class="intro">Choisissez selon votre temps, votre énergie et vos envies. On peut changer de rôle, faire une pause et revenir.</p>
+ <div class="filtres">${FILTRES_ROLES.map(([v,t])=>`<button type="button" data-role="${v}" class="${v===filtreRole?"on":""}">${t}</button>`).join("")}</div>
+ <div class="roles">${ROLES.filter(r=>!filtreRole||r[4]===filtreRole).map(([id,e,n,d])=>`<div><i>${e}</i><b>${n}</b><small>${d}</small>${cherche(id)?`<a href="#mobilisations" data-aller="mo-orga">${compte2(cherche(id),"action")} en cherche${cherche(id)>1?"nt":""}</a>`:""}</div>`).join("")}</div>
+ <h2 id="mo-pratique">🎒 Infos pratiques</h2><section class="bloc texte"><h4>Avant</h4><p>Lire l’appel et le parcours, prévenir un proche, convenir d’un binôme et d’un point de retrouvailles, charger son téléphone et le verrouiller par un code.</p><h4>Dans le sac</h4><p>Eau, encas, traitement médical avec ordonnance, sérum physiologique, vêtements couvrants, chaussures où l’on peut marcher vite, numéro d’un·e avocat·e écrit sur la peau.</p><h4>Pendant</h4><p>Rester avec son binôme, repérer les rues de sortie, ne filmer les visages qu’avec accord.</p><h4>Après</h4><p>Vérifier que tout le monde est rentré, se reposer, en parler.</p>
+ <button type="button" class="aidemanif large" data-aide="">🛟 En cas de problème : avocats et conseils</button><p><a href="#violences">Connaître ses droits face à la répression →</a></p></section>
+ <h2 id="mo-histo">🗂️ Historique des manifs</h2><div id="mpassees"></div>
+ ${bilans.map(([x,k])=>carteBilan(x,k)).join("")||'<p class="bloc vide">Aucun bilan pour le moment.</p>'}
+ <button type="button" class="go" data-ajout="bilan">＋ ${jeton?"Ajouter":"Proposer"} le bilan d’une manif</button></div>`;
+}
+function ecrireManifs(){
+ const a=$("mavenir");if(!a||!manifs)return;
+ const auj=aujourdhui(), fin=e=>e.jour_fin>e.jour?e.jour_fin:e.jour;
+ const futures=manifs.filter(e=>fin(e)>=auj).sort((x,y)=>x.jour.localeCompare(y.jour));
+ a.innerHTML=futures.map(e=>`<article class="bloc"><h3>${esc(e.titre)}${e.annule?' <span class="annulee">Annulée</span>':""}</h3><p class="quand">${[dateLongue(e.jour),e.heure,e.adresse].filter(Boolean).map(esc).join(" · ")}</p>${e.details?`<p>${esc(e.details).replace(/\n/g,"<br>")}</p>`:""}</article>`).join("")||'<p class="bloc vide">Aucune manif annoncée pour le moment.</p>';
+ const faits=infosDe("__luttes").bilans||[], sans=manifs.filter(e=>fin(e)<auj&&!e.annule&&!faits.some(b=>b.date===e.jour)).sort((x,y)=>y.jour.localeCompare(x.jour)).slice(0,5);
+ $("mpassees").innerHTML=sans.length?`<section class="bloc"><h4 class="rubrique">Vous y étiez ? Racontez</h4>${sans.map((e,k)=>`<p>${esc(dateLongue(e.jour))} · ${esc(e.titre)} <button type="button" data-raconter="${k}">Faire le bilan</button></p>`).join("")}</section>`:"";
+ $("mpassees").querySelectorAll("[data-raconter]").forEach(b=>b.onclick=()=>{const e=sans[b.dataset.raconter];saisir("bilan",{nom:e.titre,date:e.jour,parcours:e.adresse||""})});
+}
+async function chargerManifs(){
+ ecrireManifs();
+ try{manifs=await api("/rest/v1/evenements?select=*&valide=is.true&genre=eq.Manifestation&order=jour.desc&limit=100");manifs=manifs.filter(e=>e.genre==="Manifestation"&&e.valide!==false);ecrireManifs()}
+ catch(e){if($("mavenir")&&!manifs)$("mavenir").innerHTML='<p class="bloc vide">Agenda indisponible pour le moment.</p>'}
 }
 const dateLongue=d=>/^\d{4}-\d\d-\d\d$/.test(d)?new Date(d+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):d;
 const section=(titre,contenu)=>contenu?`<section class="vs"><h4>${titre}</h4>${contenu}</section>`:"";
@@ -1842,8 +1990,9 @@ function repression(l){
 function pageViolences(){
  const i=infosDe("__violences"), v=i.victimes||[], t=i.temoignages||[];
  const morts=v.filter(x=>graviteMax(x)==="Décès").length, blesses=v.filter(x=>!["Décès","Violences sans blessure"].includes(graviteMax(x))).length;
- return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Violences policières</h1><p>Registre des personnes blessées ou tuées par la police pendant des manifestations à Tours et dans les communes voisines.</p></div></div>
+ return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Violences policières & Antirep</h1><p>Registre des personnes blessées ou tuées par la police pendant des manifestations à Tours et dans les communes voisines.</p></div></div>
  <div class="vcorps">
+ ${ANTIREP()}
  <section class="bloc"><h4 class="rubrique">Chiffres clés du registre</h4><div class="cles">
   <div class="total"><b>${v.length}</b><span>${v.length>1?"Victimes recensées":"Victime recensée"}</span></div>
   ${[...GRAVITES].reverse().map(g=>`<div class="${classeGravite(g)}"><b>${v.filter(x=>graviteMax(x)===g).length}</b><span>${g}</span></div>`).join("")}
@@ -2109,12 +2258,13 @@ async function chargerNoms(a){
  }catch(e){delete noms[a];echec()}
 }
 function dessinerPage(){
- const [nom,id]=location.hash.slice(1).split("/"), vues={luttes:pageLuttes,violences:pageViolences,feminisme:pageFeminisme,lutte:()=>pageLutte(id)};
+ const [nom,id]=location.hash.slice(1).split("/"), vues={luttes:pageLuttes,violences:pageViolences,feminisme:pageFeminisme,lutte:()=>pageLutte(id),mobilisations:pageMobilisations};
  if(!vues[nom]){if(page().open)page().close();return}
  if(hjMap){hjMap.remove();hjMap=null}
- page().classList.toggle("vp",nom==="violences"||nom==="feminisme");page().classList.toggle("fem",nom==="feminisme");
+ page().classList.toggle("vp",nom!=="luttes");page().classList.toggle("fem",nom==="feminisme");
  $("pagec").innerHTML=vues[nom]()+`<p class="modoligne">${jeton?"Connecté en modérateur : les boutons « Modifier » et « Retirer » sont affichés.":'<button type="button" class="lienbtn" id="pconnexion">Connexion modérateur</button>'}</p>`;
  if(!page().open)page().showModal();
+ if(nom==="mobilisations")chargerManifs();
  if(nom==="feminisme"){chargerNoms(annee);if(hj)ecrireHommage();else chargerHommage();carteHommage()}
 }
 async function ouvrirPage(){
@@ -2130,7 +2280,7 @@ page().addEventListener("change",e=>{
  if(e.target.id==="f37"){seul37=e.target.checked;ecrireNoms()}
 });
 page().addEventListener("click",async e=>{
- const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ const b=e.target.closest("button,a[data-aller]");if(!b)return;const d=b.dataset;
  if(b.id==="pconnexion")return $("login").click();
  if(d.corr){
   const x=(infosDe("__violences").victimes||[])[d.corr];if(!x)return;
@@ -2149,6 +2299,10 @@ page().addEventListener("click",async e=>{
   try{await api("/rest/v1/fiches","POST",{lieu:x.lieu,infos:{}},"resolution=merge-duplicates");hj.splice(d.k,1);ecrireHommage();hjLieux=null;$("hjville").innerHTML="";carteHommage()}catch(err){alert("Échec : "+err)}
   return;
  }
+ if(d.aller){e.preventDefault();$(d.aller)?.scrollIntoView({behavior:"smooth",block:"start"});return}
+ if(d.role!==undefined){filtreRole=d.role;const y=page().scrollTop;dessinerPage();page().scrollTop=y;return}
+ if(d.base){const l=(infosDe("__luttes").liste||[]).find(x=>x.id===d.base)||pageBase(d.base);return saisir("lutte",l,{ancien:l})}
+ if(d.manif){page().close();location.hash="";$("bprop").click();const g=$("eform").elements.genre;g.value="Manifestation";g.dispatchEvent(new Event("change",{bubbles:true}));return}
  if(d.an){annee=+d.an;const y=page().scrollTop;dessinerPage();page().scrollTop=y;return}
  if(d.ajout)return saisir(d.ajout);
  if(b.id==="ptot"){
