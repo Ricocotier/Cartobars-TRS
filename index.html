@@ -21,9 +21,6 @@ header #signaler{background:var(--j);border-color:var(--j);color:var(--n);font-w
 aside{width:340px;overflow:auto;background:#fff;border-right:1px solid var(--l);padding:20px}
 h1{font-size:28px;font-weight:900;line-height:1.1;margin:0 0 6px}
 aside>p{color:var(--g);margin:0 0 14px}
-#chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0;border-left:3px solid var(--j);padding-left:12px}
-#chiffres b{display:block;font-size:22px;font-weight:900;line-height:1}
-#chiffres span{color:var(--g);font-size:12px}
 #q,textarea,.p input,select{width:100%;margin:3px 0;padding:8px 10px;border:1px solid #cfd2da;border-radius:8px}
 summary{font-weight:600;padding:10px 0;cursor:pointer}
 .l{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--l);border-radius:0;padding:10px 2px}
@@ -204,12 +201,23 @@ header #bagenda.alerter,.go.alerter{background:#b3122f;border-color:#b3122f;colo
 .fdates{display:block;margin:6px 0;font-weight:600}.site{display:block;margin:6px 0;color:#1565a8;font-weight:600}
 .tag.style{background:#efe7fb;border-color:#efe7fb;color:#4b2a8a}
 .artiste b,#evs .fait b,.evc h3{text-transform:uppercase;letter-spacing:.02em}
-aside h1{font-size:24px}
-#chiffres{border:0;padding:0;gap:6px}#chiffres{grid-template-columns:repeat(6,minmax(0,1fr))}#chiffres div{grid-column:span 2}#chiffres div:nth-child(n+4){grid-column:span 3}
-#chiffres div{background:linear-gradient(160deg,#f7f8fb,#eceef3);border-radius:14px;padding:10px 6px;text-align:center}#chiffres b{font-size:22px}#chiffres span{font-size:11px}
+aside h1{font-size:26px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+aside h1 .titresafe{background:#0b5d2a;color:#fff;border-radius:9px;padding:0 8px;box-shadow:inset 0 -3px 0 #f4c20d}
+aside>p{font-size:13px;line-height:1.5}
+#chiffres{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin:14px 0 12px;padding:6px 8px;background:linear-gradient(150deg,#20263a,#12151f);border-radius:18px;color:#fff;box-shadow:0 8px 20px #12151f2e}
+#chiffres:empty{display:none}
+#chiffres div{grid-column:span 4;text-align:center;padding:9px 0 8px;min-width:0}
+#chiffres b{display:block;font-size:24px;font-weight:900;line-height:1.05}#chiffres span{display:block;font-size:11px;color:#aeb4c4;line-height:1.3}
+#chiffres .c1 b{color:#5fd98a}#chiffres .c2 b{color:#f4c20d}
+#chiffres div:nth-child(n+4){grid-column:span 3;border-top:1px solid #ffffff1c}#chiffres div:nth-child(n+4) b{font-size:17px}#chiffres div:nth-child(n+4) span{font-size:10px;letter-spacing:-.01em}
+#chiffres .c3 b,#chiffres .c6 b{color:#ff8f8f}
+#modo:not(:empty){display:flex;flex-direction:column;gap:6px;margin:8px 0}
+#modo button{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:10px 14px;border:1px solid #e4e6ec;border-radius:14px;background:#fff;font-weight:600;font-size:13px;text-align:left;cursor:pointer}#modo button::after{content:"›";font-size:18px;line-height:1;color:var(--g);margin-left:10px}#modo button:hover{background:#f7f8fb;border-color:#c9ccd6}
+#modo button.alerter{background:#b3122f;border-color:#b3122f;color:#fff}#modo button.alerter::after{color:#fff}
 #q,#tri{border:0;border-radius:24px;background:#f1f2f5;padding:11px 16px;margin:4px 0}
-#q:focus,#tri:focus{outline:2px solid var(--j);background:#fff}
+#q:focus,#tri:focus{outline:2px solid var(--j);background-color:#fff}
 #tri{font-weight:600}
+#q{padding-left:42px;background:#f1f2f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7080' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 15px 50%/17px}
 #ajout{border:2px dashed #b9bdc9;background:none;border-radius:14px;padding:11px;font-weight:600}#ajout:hover{border-color:var(--n);background:#fff8d9}
 #evs .fait{--c:#8a8f9c;background:#fff;border:1px solid #ebecf0;border-radius:14px;padding:12px 14px 12px 18px;margin-bottom:8px;position:relative}
 #evs .fait::before{content:"";position:absolute;left:7px;top:12px;bottom:12px;width:4px;border-radius:4px;background:var(--c)}
@@ -416,7 +424,7 @@ dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
 <div id="corps">
 <aside>
  <button id="poignee" type="button"><i></i><span class="f1">▲ Voir la liste des lieux</span><span class="f2">▼ Revenir à la carte</span></button>
- <h1>Où sortir SAFE à Tours ?</h1>
+ <h1>Où sortir <span class="titresafe">SAFE</span> à&nbsp;Tours&nbsp;?</h1>
  <p>Autour de Tours : consultez les fiches, partagez votre expérience et signalez ce que vous avez vu ou vécu.</p>
  <div id="demo" hidden>Base non configurée : rien n’est enregistré.</div>
  <div id="chiffres"></div>
@@ -956,7 +964,7 @@ function fiche(l){
  const anciens=hist.filter(x=>x.ancien).map(x=>esc(x.ancien)).join(", ");
  const avant=x=>proprio&&x.date&&x.date<proprio.slice(0,x.date.length)?"<small><b>Antérieur au dernier changement de propriétaires</b></small>":"";
  const bloc=(titre,cl,liste)=>liste.length?`<h4>${titre}</h4>${liste.map(x=>`<article class="fait ${cl}">${badges(x)}<b>${esc(x.type)}</b><small>Date des faits : ${esc(jour(x.date))}</small>${avant(x)}<p class="recit">${esc(x.texte)}</p>${suites(x)}${listeSources(x)}${x.reponse?`<p><b>Réponse de l’établissement :</b> ${esc(x.reponse)}</p>`:""}${jeton?`<button class="xm" data-i="${faits.indexOf(x)}">Modifier</button> <button class="x" data-i="${faits.indexOf(x)}">Retirer</button>`:""}</article>`).join("")}${cl==="avere"?"":'<small class="juri">Les témoignages n’ont aucune valeur juridique.</small>'}`:"";
- d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}<h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}${l.cat==="festival"?festinfo(f):""}${liens(f)}${compteurs(faits)}${choix_(f).map(p=>`<p class="selec">★ ${esc(p.titre)} · ${jour(p.date)}</p>`).join("")}<div class="ic">${verts(f)}${logos(faits)}</div>${acces(f)}
+ d.innerHTML=`<span class="genre">${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="motsafe">SAFE</span>':""}<h3>${esc(l.nom)}</h3><span class="ville">${esc(ville(l.pos))}</span>${anciens?`<small>Ancien nom : ${anciens}</small>`:""}${l.cat==="festival"?festinfo(f):""}${liens(f)}${compteurs(faits)}${choix_(f).map(p=>`<p class="selec">★ ${esc(p.titre)} · ${jour(p.date)}</p>`).join("")}<div class="ic">${verts(f)}${logos(faits)}</div>${acces(f)}
  ${programmable(l)?`<button class="cu go">🎟️ ${l.cat==="festival"?"Programme, accès et safe zones":grand(l)?"Programme et accès":"Programmation"}</button>${compte(f)}`:""}
  ${l.cat==="guinguette"?`<p><b>${ouverture(f)}</b></p>${jeton?`<label>Ouverte du<input class="o1" type="date" value="${f.infos?.ouverture?.du||""}"></label><label>au<input class="o2" type="date" value="${f.infos?.ouverture?.au||""}"></label><button class="ob go">Enregistrer les dates</button>`:""}`:""}
  ${jeton?`<label>Sous-catégorie<select class="sc"><option value="">Aucune</option>${[...new Set([...(SOUS[l.cat]||[]),...lieux.filter(x=>x.cat===l.cat).map(sousDe).filter(Boolean)])].sort().map(s=>`<option ${s===sousDe(l)?"selected":""}>${esc(s)}</option>`).join("")}</select></label><label>Ou nouvelle sous-catégorie<input class="sc2" maxlength="40"></label><button class="scb">Enregistrer la sous-catégorie</button>`:""}
@@ -1255,7 +1263,7 @@ function lister(){
  $("liste").innerHTML=visibles.length?"":"<p>Aucun lieu renseigné ici. Utilisez la recherche ou « Tous les lieux ».</p>";
  visibles.slice(0,combien).forEach(l=>{
   const f=F(l), faits=f.faits||[], b=document.createElement("button");b.className="l";
-  b.innerHTML=`<span class="type" style="background:${GENRES[l.cat][3]}">${GENRES[l.cat][2]} ${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="safe">SAFE</span>':""}
+  b.innerHTML=`<span class="type" style="background:${GENRES[l.cat][3]}">${GENRES[l.cat][2]} ${GENRES[l.cat][0]}${sousDe(l)?" · "+esc(sousDe(l)):""}</span>${f.surete===5&&!faits.length?'<span class="motsafe">SAFE</span>':""}
    <b>${esc(l.nom)}</b><span class="ville">${esc(ville(l.pos))}</span>${faits.length||f.atouts?.length||f.infos?.criteres?`<span class="ic">${verts(f)}${logos(faits)}</span>${acces(f)}`:""}${l.cat==="festival"?festinfo(f):""}${compteurs(faits)}
    ${programmable(l)?compte(f):""}
    <span class="notes"><span class="s${f.surete||0}">Sûreté<strong>${f.surete?f.surete+"/5":"–"}</strong></span><span>Google<strong>${f.note_google?"★ "+f.note_google:"–"}</strong></span><span>Commu.<strong>${votes[l.id]?"★ "+votes[l.id].moyenne:"–"}</strong></span></span>${votes[l.id]?`<small>${votes[l.id].nb} vote(s), dernier le ${jour(votes[l.id].dernier)}</small>`:""}${bilan(l.id)}`;
@@ -1268,7 +1276,7 @@ function lister(){
  const tous=base.flatMap(l=>F(l).faits||[]);
  const quoi=GENRES[filtre]?.[1]||(filtre==="faits"?"lieux signalés":"lieux recensés");
  zones();
- $("chiffres").innerHTML=[[base.length,quoi],[base.filter(l=>F(l).surete===5&&!F(l).faits?.length).length,"SAFE"],[base.filter(l=>F(l).faits?.length).length,"signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"témoignages"],[tous.filter(x=>x.plainte).length,"plaintes"],[tous.filter(x=>x.condamnation).length,"condamnations"]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join("");
+ $("chiffres").innerHTML=[[base.length,quoi],[base.filter(l=>F(l).surete===5&&!F(l).faits?.length).length,"SAFE"],[base.filter(l=>F(l).faits?.length).length,"signalés"],[tous.filter(x=>x.avere).length,"faits avérés"],[tous.filter(x=>!x.avere).length,"témoignages"],[tous.filter(x=>x.plainte).length,"plaintes"],[tous.filter(x=>x.condamnation).length,"condamnations"]].map(([n,t],k)=>`<div class="c${k}"><b>${n.toLocaleString("fr-FR")}</b><span>${t}</span></div>`).join("");
 }
 
 let vue="Faits", recus=[], avis=[];
