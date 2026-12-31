@@ -213,6 +213,11 @@ aside>p{font-size:13px;line-height:1.5}
 #chiffres .c3 b,#chiffres .c6 b{color:#ff8f8f}
 #modo:not(:empty){display:flex;flex-direction:column;gap:6px;margin:8px 0}
 #modo button{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:10px 14px;border:1px solid #e4e6ec;border-radius:14px;background:#fff;font-weight:600;font-size:13px;text-align:left;cursor:pointer}#modo button::after{content:"›";font-size:18px;line-height:1;color:var(--g);margin-left:10px}#modo button:hover{background:#f7f8fb;border-color:#c9ccd6}
+#modo .notif{margin-left:auto;min-width:22px;border-radius:12px;background:#b3122f;color:#fff;font-size:11px;font-weight:700;text-align:center;padding:2px 7px}
+.alerte-suivi{background:#fdeef0;border-radius:12px;padding:10px;font-weight:600;color:#8c0f26}
+.sigcarte.suivi{display:grid;grid-template-columns:62px 1fr;gap:6px 12px;align-items:center}.suivi.du{border-color:#f0b9c2}
+.suivi .compteur{text-align:center;background:#eaf6ee;color:#0b5d2a;border-radius:12px;padding:8px 2px}.suivi.du .compteur{background:#fdeef0;color:#b3122f}.suivi .compteur b{display:block;font-size:22px;font-weight:900;line-height:1}.suivi .compteur small{display:block;font-size:10px;line-height:1.2;color:inherit}
+.suivi .qui{min-width:0;overflow-wrap:anywhere}.suivi .qui small{display:block;color:var(--g)}.suivi .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.suivi .actions button{margin:0}.suivi .actions .ok{background:#0b5d2a;border-color:#0b5d2a;color:#fff;font-weight:700}
 #modo button.alerter{background:#b3122f;border-color:#b3122f;color:#fff}#modo button.alerter::after{color:#fff}
 #q,#tri{border:0;border-radius:24px;background:#f1f2f5;padding:11px 16px;margin:4px 0}
 #q:focus,#tri:focus{outline:2px solid var(--j);background-color:#fff}
@@ -655,26 +660,50 @@ function vitrine(){
   b.onclick=()=>{$("agenda").close();culture(l)};$("unel").append(b);
  });
 }
+const DELAI_SUIVI=7;
+function listesSuivi(){
+ const suivis=[], exclus=[];
+ lieux.forEach(l=>{
+  const f=fiches[l.id]||{}, i=f.infos||{};
+  if(cinema(l))return;
+  const age=i.verif?Math.max(0,Math.round((Date.parse(aujourdhui())-Date.parse(i.verif))/864e5)):null, x={l,f,age,du:age===null||age>DELAI_SUIVI};
+  if(i.suivi===false)exclus.push(x);else if(i.suivi===true||grand(l)||i.prog?.length)suivis.push(x);
+ });
+ // jamais vérifiés d’abord, puis de la vérification la plus ancienne à la plus récente
+ suivis.sort((a,b)=>(b.age??1e9)-(a.age??1e9)||a.l.nom.localeCompare(b.l.nom));
+ exclus.sort((a,b)=>a.l.nom.localeCompare(b.l.nom));
+ return {suivis,exclus};
+}
+function majSuivi(){
+ const b=$("bsuivi");if(!b)return;
+ const n=listesSuivi().suivis.filter(x=>x.du).length;
+ b.innerHTML=`<span>🗓️ Suivi des programmations</span>${n?`<span class="notif" aria-label="${n} à vérifier">${n}</span>`:""}`;
+}
+let vueSuivi="suivis";
 function suivi(){
- const age=f=>f.infos?.verif?Math.round((Date.parse(aujourdhui())-Date.parse(f.infos.verif))/864e5):999;
- const t=lieux.filter(l=>{const i=fiches[l.id]?.infos||{};return i.suivi!==false&&!cinema(l)&&(grand(l)||i.prog?.length)}).map(l=>{const f=fiches[l.id]||{};return {l,f,age:age(f),du:age(f)>=(l.cat==="festival"?30:14)}}).sort((a,b)=>b.age-a.age||a.l.nom.localeCompare(b.l.nom));
- mini(`<h2>Suivi des programmations</h2><p>${t.filter(x=>x.du).length} lieu(x) à vérifier sur ${t.length}. Rappel après 14 jours, 30 pour les festivals.</p><div id="sv"></div>`);
- t.forEach(({l,f,age,du})=>{
-  const d=document.createElement("article"), i=f.infos||{}, n=(i.prog||[]).filter(p=>finp(p)>=aujourdhui()).length;
-  d.className="sigcarte";
-  d.innerHTML=`<b>${du?"🔴":"🟢"} ${esc(l.nom)}</b><small> · ${esc(ville(l.pos))}</small><p>${age===999?"Jamais vérifié":`Vérifié le ${jour(i.verif)}`} · ${n} à venir</p>`;
-  const bouton=(t,fn)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;d.append(b," ")};
+ const {suivis,exclus}=listesSuivi(), n=suivis.filter(x=>x.du).length, liste=vueSuivi==="exclus"?exclus:suivis, haut=$("sv")?$("mini").scrollTop:0;
+ mini(`<h2>Suivi des programmations</h2><p class="${n?"alerte-suivi":""}" role="status">${n?`🔔 ${n} établissement${n>1?"s":""} à vérifier (plus de ${DELAI_SUIVI} jours ou jamais vérifié).`:"✅ Tout est à jour."}</p>
+ <div class="puces"><button type="button" data-v="suivis" class="${vueSuivi==="suivis"?"on":""}">Suivis (${suivis.length})</button><button type="button" data-v="exclus" class="${vueSuivi==="exclus"?"on":""}">Exclus (${exclus.length})</button></div><div id="sv">${liste.length?"":`<p>${vueSuivi==="exclus"?"Aucun établissement exclu.":"Aucun établissement suivi."}</p>`}</div>`);
+ $("minic").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{vueSuivi=b.dataset.v;suivi();$("mini").scrollTop=0});
+ liste.forEach(({l,f,age,du})=>{
+  const d=document.createElement("article"), i=f.infos||{}, nb=(i.prog||[]).filter(p=>finp(p)>=aujourdhui()).length, exclu=vueSuivi==="exclus";
+  d.className="sigcarte suivi"+(du&&!exclu?" du":"");
+  d.innerHTML=`<div class="compteur"><b>${age===null?"–":age}</b><small>${age===null?"jamais vérifié":age>1?"jours":"jour"}</small></div><div class="qui"><b>${esc(l.nom)}</b><small>${[ville(l.pos),nb+" à venir"].filter(Boolean).map(esc).join(" · ")}</small>${age===null?"":`<small>Vérifié le ${jour(i.verif)}</small>`}</div><div class="actions"></div>`;
+  const bouton=(t,fn,cl="")=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.className=cl;b.onclick=fn;d.querySelector(".actions").append(b)};
   const sauver=async plus=>{
-   const infos={...i,...plus};
-   try{await api("/rest/v1/fiches","POST",{lieu:l.id,infos},"resolution=merge-duplicates");fiches[l.id]={...f,lieu:l.id,infos};lister();suivi()}catch(e){alert("Échec : "+e)}
+   try{const vieux=fiches[l.id];await majPage(l.id,x=>({...x,...plus}));fiches[l.id]={...vieux,...fiches[l.id]};lister();majSuivi();suivi()}catch(e){alert("Échec : "+e)}
   };
-  if(adresse(i.site))bouton("Site web ↗",()=>open(adresse(i.site),"_blank","noopener"));
-  else bouton("Chercher ↗",()=>open("https://duckduckgo.com/?q="+encodeURIComponent(`${l.nom} ${ville(l.pos)} programmation`),"_blank","noopener"));
-  bouton("Programme",()=>{$("mini").close();culture(l)});
-  bouton("✓ Vérifié",()=>sauver({verif:aujourdhui()}));
-  bouton("Ne plus suivre",()=>confirm("Retirer ce lieu du suivi ?")&&sauver({suivi:false}));
+  if(exclu)bouton("↩ Réinclure",()=>sauver({suivi:true}),"ok");
+  else{
+   bouton("✓ Vérifié",()=>sauver({verif:aujourdhui()}),"ok");
+   bouton("Programme",()=>{$("mini").close();culture(l)});
+   if(adresse(i.site))bouton("Site ↗",()=>open(adresse(i.site),"_blank","noopener"));
+   else bouton("Chercher ↗",()=>open("https://duckduckgo.com/?q="+encodeURIComponent(`${l.nom} ${ville(l.pos)} programmation`),"_blank","noopener"));
+   bouton("Exclure",()=>sauver({suivi:false}));
+  }
   $("sv").append(d);
  });
+ $("mini").scrollTop=haut;
 }
 const favs=new Set((()=>{try{return JSON.parse(localStorage.favoris||"[]")}catch(e){return[]}})());
 const kp=(id,p)=>`p|${id}|${p.date}|${p.titre}`;
@@ -1234,6 +1263,7 @@ $("lform").onsubmit=async ev=>{
 $("lsuppr").onclick=()=>{if(confirm("Retirer ce lieu de la carte ?"))modifier({...donnees(),supprime:true})};
 let combien=20;
 function lister(){
+ majSuivi();
  const t=$("q").value.toLowerCase(), tri=$("tri").value, F=l=>fiches[l.id]||{};
  const poids=l=>(F(l).faits||[]).reduce((s,x)=>s+(x.avere?100:1),0);
  const dispo=[...new Set(lieux.filter(l=>l.cat===filtre).map(sousDe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
@@ -1294,7 +1324,7 @@ async function attente(){
  try{v=(await api(`/rest/v1/evenements?select=id&valide=is.false&or=(jour.gte.${aujourdhui()},jour_fin.gte.${aujourdhui()})`)).length}catch(e){}
  $("bagenda").textContent=v?`Agenda · ${v} à valider`:"Agenda";$("bagenda").classList.toggle("alerter",!!v);
  $("login").textContent=n+v?`Modérateur ✓ (${n+v})`:"Modérateur ✓";
- const s=document.createElement("button");s.className="go";s.textContent="🗓️ Suivi des programmations";s.onclick=suivi;$("modo").append(s);
+ const s=document.createElement("button");s.className="go";s.id="bsuivi";s.onclick=suivi;$("modo").append(s);majSuivi();
  if(v){const b=document.createElement("button");b.className="go alerter";b.textContent=`📣 Manifs / événements à valider (${v})`;b.onclick=()=>$("bagenda").click();$("modo").append(b)}
 }
 setInterval(()=>jeton&&attente(),120000);
