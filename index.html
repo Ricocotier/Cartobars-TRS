@@ -486,8 +486,21 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© co
 
 const GENRES={bar:["Bar","Bars","🍸","#6b2c91"],cafe:["Café","Cafés","☕","#6f4e37"],restaurant:["Restaurant","Restaurants","🍽️","#0b6e5f"],guinguette:["Guinguette","Guinguettes","🏮","#a85b00"],boite:["Boîte de nuit","Boîtes de nuit","🪩","#2b2f7a"],tatouage:["Tatouage","Tatouage","🖋️","#333333"],commerce:["Commerce","Commerces","🛍️","#1565a8"],coiffure:["Coiffure","Coiffure","✂️","#8a4b2f"],esthetique:["Esthétique","Esthétique","💅","#a8326e"],fitness:["Fitness","Fitness","🏋️","#0f766e"],culture:["Culture","Culture","🎭","#7a1f1f"],festival:["Festival","Festivals","🎪","#4d6b00"]};
 const CRIT=["Inclusivité","Droits LGBTQIA+","Respect des femmes","Accès PMR","Toilettes mixtes","Toilettes femmes","Toilettes PMR"];
-const SOUS={restaurant:["Traditionnel","Pizzéria","Italien","Couscous","Kebab","Libanais","Indien","Japonais","Chinois","Thaï","Vietnamien","Burger","Crêperie","Africain","Mexicain"],bar:["Bar à vins","Bar à bières","Bar à cocktails","Bar associatif"],cafe:["Salon de thé","Coffee shop","Café associatif"],commerce:["Alimentation","Grande surface","Pharmacie","Vente générale","Chocolatier","Boulangerie-pâtisserie","Boucherie","Librairie","Tabac-presse","Vêtements","Chaussures","Friperie","Fleuriste","Opticien","Bijouterie","Électronique","Décoration","Sport"],culture:["Théâtre","Cinéma","Musée","Galerie","Salle de concert"]};
+const SOUS={restaurant:["Traditionnel","Pizzéria","Italien","Couscous","Kebab","Libanais","Indien","Japonais","Chinois","Thaï","Vietnamien","Burger","Crêperie","Africain","Mexicain"],bar:["Bar à vins","Bar à bières","Bar à cocktails","Bar associatif"],cafe:["Salon de thé","Coffee shop","Café associatif"],commerce:["Alimentation","Grande surface","Pharmacie","Vente générale","Chocolatier","Boulangerie-pâtisserie","Boucherie","Librairie","Tabac-presse","Vêtements","Chaussures","Friperie","Fleuriste","Opticien","Bijouterie","Électronique","Décoration","Sport"],culture:["Théâtre","Cinéma","Musée","Galerie","Salle de concert"],fitness:["Musculation / fitness","Escalade","Foot en salle","Squash","Padel","Boxe","Arts martiaux et combat","Yoga / Pilates"]};
+// sport pratiqué dans une salle, d’après les tags OpenStreetMap (ou le nom pour le foot en salle)
+function sportDe(t){
+ const s=String(t.sport||"").toLowerCase(), n=String(t.name||"").toLowerCase();
+ if(/climbing/.test(s)||/escalade/.test(n))return "Escalade";
+ if(/squash/.test(s))return "Squash";
+ if(/padel/.test(s)||/padel/.test(n))return "Padel";
+ if(/futsal/.test(s)||/soccer/.test(s)&&(t.indoor==="yes"||/five|futsal|indoor|soccer|foot.*salle/.test(n)))return "Foot en salle";
+ if(/box|muay|savate/.test(s)||/boxe|boxing/.test(n))return "Boxe";
+ if(/martial|judo|karate|taekwondo|aikido|jiu|krav|mma|wrestling|kung_fu|kendo/.test(s)||t.amenity==="dojo")return "Arts martiaux et combat";
+ if(/yoga|pilates/.test(s))return "Yoga / Pilates";
+ return t.leisure==="fitness_centre"||/fitness/.test(s)?"Musculation / fitness":"";
+}
 function sousOSM(t){
+ if(genre(t)==="fitness")return sportDe(t);
  const c=(t.cuisine||"").split(";")[0];
  return {pizza:"Pizzéria",italian:"Italien",french:"Traditionnel",regional:"Traditionnel",couscous:"Couscous",moroccan:"Couscous",kebab:"Kebab",lebanese:"Libanais",indian:"Indien",japanese:"Japonais",sushi:"Japonais",chinese:"Chinois",thai:"Thaï",vietnamese:"Vietnamien",burger:"Burger",crepe:"Crêperie",african:"Africain",mexican:"Mexicain"}[c]
   ||{books:"Librairie",clothes:"Vêtements",second_hand:"Friperie",bakery:"Boulangerie-pâtisserie",pastry:"Boulangerie-pâtisserie",florist:"Fleuriste",convenience:"Alimentation",greengrocer:"Alimentation",deli:"Alimentation",cheese:"Alimentation",frozen_food:"Alimentation",supermarket:"Grande surface",department_store:"Vente générale",variety_store:"Vente générale",general:"Vente générale",chocolate:"Chocolatier",confectionery:"Chocolatier",butcher:"Boucherie",newsagent:"Tabac-presse",tobacco:"Tabac-presse",shoes:"Chaussures",optician:"Opticien",jewelry:"Bijouterie",electronics:"Électronique",mobile_phone:"Électronique",interior_decoration:"Décoration",sports:"Sport"}[t.shop]
@@ -498,7 +511,8 @@ function genre(t){
  if(/guinguette/i.test(t.name)&&t.amenity)return "guinguette";
  const a={restaurant:"restaurant",fast_food:"restaurant",food_court:"restaurant",ice_cream:"cafe",biergarten:"bar",bar:"bar",pub:"bar",cafe:"cafe",nightclub:"boite"}[t.amenity];
  if(a)return a;
- if(t.leisure==="fitness_centre"||t.leisure==="sports_centre"&&/fitness/.test(t.sport))return "fitness";
+ // les gymnases et stades municipaux ne sont pas des salles
+ if(t.leisure==="fitness_centre"||t.amenity==="dojo"||/^sports_(centre|hall)$/.test(t.leisure)&&sportDe(t)&&!/^(gymnase|complexe|stade|halle)/i.test(t.name))return "fitness";
  if(t.amenity==="pharmacy")return "commerce";
  if(t.shop||t.craft)return {tattoo:"tatouage",hairdresser:"coiffure",beauty:"esthetique",massage:"esthetique"}[t.shop]||"commerce";
  return "culture";
@@ -1946,10 +1960,10 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
  $("liste").textContent="Chargement…";
  try{
  try{contours=(await (await fetch("https://geo.api.gouv.fr/communes?codeDepartement=37&format=geojson&geometry=contour&fields=nom")).json()).features}catch(e){}
- const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|cafe|restaurant|nightclub|theatre|cinema|arts_centre|pharmacy|fast_food|ice_cream|biergarten|food_court|library|music_venue|events_venue|community_centre)$"]["name"](area.a);nwr["craft"]["name"](area.a);nwr["leisure"~"^(escape_game|bowling_alley|dance|fitness_centre)$"]["name"](area.a);nwr["leisure"="sports_centre"]["sport"~"fitness"]["name"](area.a);nwr["shop"]["shop"!="vacant"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
+ const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|cafe|restaurant|nightclub|theatre|cinema|arts_centre|pharmacy|fast_food|ice_cream|biergarten|food_court|library|music_venue|events_venue|community_centre)$"]["name"](area.a);nwr["craft"]["name"](area.a);nwr["leisure"~"^(escape_game|bowling_alley|dance|fitness_centre)$"]["name"](area.a);nwr["leisure"~"^(sports_centre|sports_hall)$"]["name"](area.a);nwr["amenity"="dojo"]["name"](area.a);nwr["shop"]["shop"!="vacant"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
   const j=await r.json();
-  lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:genre(e.tags),sous:sousOSM(e.tags),pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
+  lieux=j.elements.filter(e=>!/^sports_(centre|hall)$/.test(e.tags.leisure)||genre(e.tags)==="fitness").map(e=>({id:e.type+e.id,nom:e.tags.name,cat:genre(e.tags),sous:sousOSM(e.tags),pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
   const bruts=lieux;lieux=[];bruts.forEach(creer);
   try{(await api("/rest/v1/lieux_modifs?select=*")).forEach(appliquer)}catch(e){}
   try{(await api("/rest/v1/fiches?select=*&lieu=not.like.hj-*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie","Soutien affiché à la guerre à Gaza 🇵🇸":"Soutien moral et/ou économique au génocide en Palestine"})[x.type]||x.type);fiches[f.lieu]=f})}
