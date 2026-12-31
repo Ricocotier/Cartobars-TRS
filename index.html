@@ -272,6 +272,7 @@ html,body{overscroll-behavior:none}
 .rep i,.evt .mc{position:absolute;font-style:normal;font-size:13px;line-height:1;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #000}
 .rep .ms{top:-7px;right:-7px;color:#f4c20d}.rep .mc{top:-7px;left:-7px;color:#e02424}.evt .mc{top:-6px;left:-6px;color:#e02424}
 .rep .nb{top:-6px;left:-6px;background:var(--n);color:#fff;border-radius:8px;padding:1px 4px;font-size:10px;text-shadow:none}
+.rep .jx{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#151924;color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 7px;font-size:10px;font-weight:800;line-height:1.35;text-shadow:none;box-shadow:0 2px 6px #0005}.rep .jx.encours{background:#0b7a35}
 .rep .droite{top:-6px;right:-10px;display:flex;gap:1px}.droite b.s{color:#f4c20d}.droite b.c{color:#e02424}
 .fav{font-size:12px;padding:3px 10px;margin:8px 4px 0 0}.fav.oui{color:#c01c2c;border-color:#e02424;background:#fff0f1}
 #ag{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;padding:3px}#ag button{flex:0 0 auto;white-space:nowrap}
@@ -1177,9 +1178,15 @@ function ville([y,x]){
 }
 const criteres=f=>Object.entries(f.infos?.criteres||{}).filter(x=>x[1]).map(([n,v])=>`<span class="tag ${v==="oui"?"atout":"refus"}">${v==="oui"?"✓":"✕"} ${esc(n)}</span>`).join("");
 const COUL=["#7b2d8e","#8b0a1a","#e02424","#f2c200","#6cc070","#0b5d2a"];
+// « J-12 » avant le début d’un festival, « En cours » jusqu’à sa date de fin, rien après
+function compteARebours(f){
+ const d=f.infos?.dates||{}, t=aujourdhui();
+ if(!d.du||(d.au||d.du)<t)return "";
+ return d.du<=t?'<span class="jx encours">En cours</span>':`<span class="jx">J-${Math.round((Date.parse(d.du)-Date.parse(t))/864e5)}</span>`;
+}
 function icone(f,cat,id){
  const av=(f.infos?.prog||[]).filter(p=>finp(p)>=aujourdhui()&&!p.annule), n=av.length, sel=av.some(p=>p.une), fav=av.some(p=>favs.has(kp(id,p)));
- if(cat==="festival")return L.divIcon({html:`<span class="rep"><span class="fest">🎪</span>${n?`<i class="nb">${n}</i>`:""}<i class="droite">${sel?'<b class="s">★</b>':""}${fav?'<b class="c">♥</b>':""}</i></span>`,className:"ico",iconSize:[44,44],iconAnchor:[22,22]});
+ if(cat==="festival")return L.divIcon({html:`<span class="rep"><span class="fest">🎪</span>${compteARebours(f)}${n?`<i class="nb">${n}</i>`:""}<i class="droite">${sel?'<b class="s">★</b>':""}${fav?'<b class="c">♥</b>':""}</i></span>`,className:"ico",iconSize:[44,44],iconAnchor:[22,22]});
  const faits=(f.faits||[]).length, s=f.surete||0, sur=s===5&&!faits, c=s?COUL[s]:faits?COUL[0]:"#9a9fab", t=n?26:s||faits?18:12;
  const html=`<span class="rep"><span class="mk ${sur?"sfe":""}" style="width:${t}px;height:${t}px;${sur?"":"background:"+c}">${n||(sur?"✓":"")}</span>${marques_(sel,fav)}</span>`;
  return L.divIcon({html,className:"ico",iconSize:[28,28],iconAnchor:[14,14]});
