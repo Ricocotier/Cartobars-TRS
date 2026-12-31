@@ -393,7 +393,8 @@ dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
  <label class="proprio">Date du changement, exacte ou supposée<input id="ldate" maxlength="60" placeholder="ex. 03/2025, vers 2024"></label>
  <label class="pub">Précisions, sans nom de personne<textarea id="ltxt" maxlength="800"></textarea></label>
  <button class="go" type="submit">Valider</button>
- <button type="button" id="lsuppr" class="go">Supprimer ce lieu</button>
+ <button type="button" id="lclos" class="go">🚫 Fermé définitivement</button>
+ <button type="button" id="lsuppr" class="go">Supprimer ce lieu (erreur, doublon)</button>
  <button type="button" id="lfermer" class="go">Annuler</button>
  <p id="lm" role="status"></p></form></dialog>
 <dialog id="agenda"><button class="x2">✕</button><h2>Agenda</h2><details id="prop"><summary><i>📣</i><span>Proposer un appel à la manif ou un événement</span><em>›</em></summary><form id="eform">
@@ -1191,6 +1192,44 @@ function icone(f,cat,id){
  const html=`<span class="rep"><span class="mk ${sur?"sfe":""}" style="width:${t}px;height:${t}px;${sur?"":"background:"+c}">${n||(sur?"✓":"")}</span>${marques_(sel,fav)}</span>`;
  return L.divIcon({html,className:"ico",iconSize:[28,28],iconAnchor:[14,14]});
 }
+// Fermé définitivement : noté dans la fiche (rien n’est supprimé), le lieu sort de la carte et de toutes les listes.
+let fermes=[];
+const nomNu=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+function memeLieu(l,f){
+ // si OpenStreetMap recrée le point sous un autre identifiant : même nom à moins de 40 m
+ return nomNu(l.nom)===nomNu(f.nom)&&Math.hypot((l.pos[0]-f.pos[0])*111320,(l.pos[1]-f.pos[1])*111320*Math.cos(l.pos[0]*Math.PI/180))<40;
+}
+function retirerFermes(){
+ const marques=Object.entries(fiches).filter(([,f])=>f.infos?.ferme?.pos).map(([id,f])=>({id,...f.infos.ferme}));
+ lieux=lieux.filter(l=>{
+  const m=marques.find(m=>m.id===l.id)||marques.find(m=>nomNu(l.nom)&&memeLieu(l,m));
+  if(!m)return true;
+  l.m.remove();fermes.push({...l,marque:m.id});return false;
+ });
+}
+async function marquerFerme(id,ferme){
+ const vieux=fiches[id];
+ await majPage(id,i=>{const n={...i};if(ferme)n.ferme=ferme;else delete n.ferme;return n});
+ fiches[id]={faits:[],...vieux,...fiches[id]};
+}
+function listeFermes(){
+ const l=Object.entries(fiches).filter(([,f])=>f.infos?.ferme).sort((a,b)=>String(b[1].infos.ferme.date).localeCompare(a[1].infos.ferme.date));
+ mini(`<h2>Établissements fermés</h2><p><small>Masqués de la carte et des listes. Leur fiche est conservée.</small></p><div id="fe">${l.length?"":"<p>Aucun établissement fermé.</p>"}</div>`);
+ l.forEach(([id,f])=>{
+  const x=f.infos.ferme, d=document.createElement("article");d.className="sigcarte";
+  d.innerHTML=`<b>${esc(x.nom)}</b><p><small>Marqué fermé le ${jour(x.date)}</small></p>`;
+  const b=document.createElement("button");b.type="button";b.textContent="↩ Rouvrir";
+  b.onclick=async()=>{
+   b.disabled=true;
+   try{await marquerFerme(id,null);
+    const retour=fermes.filter(y=>y.marque===id);fermes=fermes.filter(y=>y.marque!==id);
+    retour.forEach(({m,marque,...y})=>creer(y));lieux.sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
+    lister();listeFermes()}
+   catch(e){alert("Échec : "+e);b.disabled=false}
+  };
+  d.append(b);$("fe").append(d);
+ });
+}
 function creer(l){
  l.m=L.marker(l.pos,{icon:icone(fiches[l.id]||{},l.cat,l.id)}).bindPopup(()=>fiche(l),{maxWidth:innerWidth<=700?250:340,minWidth:innerWidth<=700?230:270});
  l.m.on?.("popupopen",()=>{if(choisi===l.id)return;choisi=l.id;lister();document.querySelector("aside").scrollTop=0});
@@ -1216,7 +1255,7 @@ function ouvrirLieu(l){
  $("lmotif").innerHTML=(l?["Modification d’un lieu","Lieu fermé ou remplacé","Changement de propriétaires"]:["Lieu absent"]).map(t=>`<option>${t}</option>`).join("");
  $("lnom").value=l?l.nom:"";if(l)$("lcat").value=l.cat;
  document.querySelectorAll("#dlieu .pub").forEach(e=>e.hidden=!!jeton);
- $("lsuppr").hidden=!(jeton&&l);
+ $("lsuppr").hidden=$("lclos").hidden=!(jeton&&l);
  fermeture();situer();map.closePopup();$("dlieu").showModal();
 }
 $("ajout").onclick=()=>ouvrirLieu(null);
@@ -1266,6 +1305,11 @@ $("lform").onsubmit=async ev=>{
  const recit=[`Nom : ${x.nom}`,`Type : ${x.cat}`,`Position : ${position.join(", ")}`,motif==="Lieu fermé ou remplacé"?`Remplacé par : ${$("lremp").value||"non précisé"}\nMêmes gérants : ${$("lger").value}`:"",motif==="Changement de propriétaires"?`Date : ${$("ldate").value||"inconnue"}`:"",$("ltxt").value].filter(Boolean).join("\n");
  try{await api("/rest/v1/signalements","POST",{lieu:cible?cible.id:"nouveau",nom:x.nom,type:motif,recit});$("lm").textContent="Envoyé aux modérateurs, merci."}
  catch(e){$("lm").textContent="Envoi impossible : "+e}
+};
+$("lclos").onclick=async()=>{
+ const l=cible;if(!l||!confirm(`Marquer « ${l.nom} » comme fermé définitivement ? Il disparaîtra de la carte, sa fiche sera conservée.`))return;
+ try{await marquerFerme(l.id,{date:aujourdhui(),nom:l.nom,pos:l.pos});retirerFermes();lister();$("dlieu").close()}
+ catch(e){$("lm").textContent="Échec : "+e}
 };
 $("lsuppr").onclick=()=>{if(confirm("Retirer ce lieu de la carte ?"))modifier({...donnees(),supprime:true})};
 let combien=20;
@@ -1332,6 +1376,7 @@ async function attente(){
  $("bagenda").textContent=v?`Agenda · ${v} à valider`:"Agenda";$("bagenda").classList.toggle("alerter",!!v);
  $("login").textContent=n+v?`Modérateur ✓ (${n+v})`:"Modérateur ✓";
  const s=document.createElement("button");s.className="go";s.id="bsuivi";s.onclick=suivi;$("modo").append(s);majSuivi();
+  const fe=document.createElement("button");fe.className="go";fe.textContent="🚫 Établissements fermés";fe.onclick=listeFermes;$("modo").append(fe);
  if(v){const b=document.createElement("button");b.className="go alerter";b.textContent=`📣 Manifs / événements à valider (${v})`;b.onclick=()=>$("bagenda").click();$("modo").append(b)}
 }
 setInterval(()=>jeton&&attente(),120000);
@@ -1896,6 +1941,7 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
   try{(await api("/rest/v1/lieux_modifs?select=*")).forEach(appliquer)}catch(e){}
   try{(await api("/rest/v1/fiches?select=*&lieu=not.like.hj-*")).forEach(f=>{(f.faits||[]).forEach(x=>x.type=({"Racisme":"Propos racistes","Misogynie":"Sexisme, misogynie","Soutien affiché à la guerre à Gaza 🇵🇸":"Soutien moral et/ou économique au génocide en Palestine"})[x.type]||x.type);fiches[f.lieu]=f})}
   catch(e){if(e){$("demo").hidden=false;$("demo").textContent="Fiches indisponibles pour le moment."}}
+  retirerFermes();
   await chargerVotes();
   lister();
  }catch(e){$("liste").textContent="Liste des lieux indisponible. Rechargez la page dans une minute."}
