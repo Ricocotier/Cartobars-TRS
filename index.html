@@ -484,7 +484,7 @@ async function api(chemin,methode="GET",corps,prefer,deja){
 const map=L.map("map").setView([47.39,0.7],12);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
 
-const GENRES={bar:["Bar","Bars","🍸","#6b2c91"],cafe:["Café","Cafés","☕","#6f4e37"],restaurant:["Restaurant","Restaurants","🍽️","#0b6e5f"],guinguette:["Guinguette","Guinguettes","🏮","#a85b00"],boite:["Boîte de nuit","Boîtes de nuit","🪩","#2b2f7a"],tatouage:["Tatouage","Tatouage","🖋️","#333333"],commerce:["Commerce","Commerces","🛍️","#1565a8"],coiffure:["Coiffure","Coiffure","✂️","#8a4b2f"],esthetique:["Esthétique","Esthétique","💅","#a8326e"],culture:["Culture","Culture","🎭","#7a1f1f"],festival:["Festival","Festivals","🎪","#4d6b00"]};
+const GENRES={bar:["Bar","Bars","🍸","#6b2c91"],cafe:["Café","Cafés","☕","#6f4e37"],restaurant:["Restaurant","Restaurants","🍽️","#0b6e5f"],guinguette:["Guinguette","Guinguettes","🏮","#a85b00"],boite:["Boîte de nuit","Boîtes de nuit","🪩","#2b2f7a"],tatouage:["Tatouage","Tatouage","🖋️","#333333"],commerce:["Commerce","Commerces","🛍️","#1565a8"],coiffure:["Coiffure","Coiffure","✂️","#8a4b2f"],esthetique:["Esthétique","Esthétique","💅","#a8326e"],fitness:["Fitness","Fitness","🏋️","#0f766e"],culture:["Culture","Culture","🎭","#7a1f1f"],festival:["Festival","Festivals","🎪","#4d6b00"]};
 const CRIT=["Inclusivité","Droits LGBTQIA+","Respect des femmes","Accès PMR","Toilettes mixtes","Toilettes femmes","Toilettes PMR"];
 const SOUS={restaurant:["Traditionnel","Pizzéria","Italien","Couscous","Kebab","Libanais","Indien","Japonais","Chinois","Thaï","Vietnamien","Burger","Crêperie","Africain","Mexicain"],bar:["Bar à vins","Bar à bières","Bar à cocktails","Bar associatif"],cafe:["Salon de thé","Coffee shop","Café associatif"],commerce:["Alimentation","Grande surface","Pharmacie","Vente générale","Chocolatier","Boulangerie-pâtisserie","Boucherie","Librairie","Tabac-presse","Vêtements","Chaussures","Friperie","Fleuriste","Opticien","Bijouterie","Électronique","Décoration","Sport"],culture:["Théâtre","Cinéma","Musée","Galerie","Salle de concert"]};
 function sousOSM(t){
@@ -498,6 +498,7 @@ function genre(t){
  if(/guinguette/i.test(t.name)&&t.amenity)return "guinguette";
  const a={restaurant:"restaurant",fast_food:"restaurant",food_court:"restaurant",ice_cream:"cafe",biergarten:"bar",bar:"bar",pub:"bar",cafe:"cafe",nightclub:"boite"}[t.amenity];
  if(a)return a;
+ if(t.leisure==="fitness_centre"||t.leisure==="sports_centre"&&/fitness/.test(t.sport))return "fitness";
  if(t.amenity==="pharmacy")return "commerce";
  if(t.shop||t.craft)return {tattoo:"tatouage",hairdresser:"coiffure",beauty:"esthetique",massage:"esthetique"}[t.shop]||"commerce";
  return "culture";
@@ -1945,7 +1946,7 @@ if(lire())ouvrirSession("refresh_token",{refresh_token:lire()},true).catch(e=>{i
  $("liste").textContent="Chargement…";
  try{
  try{contours=(await (await fetch("https://geo.api.gouv.fr/communes?codeDepartement=37&format=geojson&geometry=contour&fields=nom")).json()).features}catch(e){}
- const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|cafe|restaurant|nightclub|theatre|cinema|arts_centre|pharmacy|fast_food|ice_cream|biergarten|food_court|library|music_venue|events_venue|community_centre)$"]["name"](area.a);nwr["craft"]["name"](area.a);nwr["leisure"~"^(escape_game|bowling_alley|dance)$"]["name"](area.a);nwr["shop"]["shop"!="vacant"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
+ const req=`[out:json][timeout:90];area["name"~"^(${COMMUNES.join("|")})$"]["admin_level"="8"]->.a;(nwr["amenity"~"^(bar|pub|cafe|restaurant|nightclub|theatre|cinema|arts_centre|pharmacy|fast_food|ice_cream|biergarten|food_court|library|music_venue|events_venue|community_centre)$"]["name"](area.a);nwr["craft"]["name"](area.a);nwr["leisure"~"^(escape_game|bowling_alley|dance|fitness_centre)$"]["name"](area.a);nwr["leisure"="sports_centre"]["sport"~"fitness"]["name"](area.a);nwr["shop"]["shop"!="vacant"]["name"](area.a);nwr["tourism"~"^(museum|gallery)$"]["name"](area.a););out center;`;
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:req})});
   const j=await r.json();
   lieux=j.elements.map(e=>({id:e.type+e.id,nom:e.tags.name,cat:genre(e.tags),sous:sousOSM(e.tags),pos:[e.lat??e.center.lat,e.lon??e.center.lon]})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
