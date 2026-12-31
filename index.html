@@ -229,11 +229,13 @@ aside>p{font-size:13px;line-height:1.5}
 #evs .fait[data-g="Manifestation"]{--c:#f2c200;background:#fffbea}
 #evs .fait[data-g="Événement"]{--c:#a78bda;background:#f8f5fd}
 #evs .fait[data-g="Programmation"]{--c:#5bbdb3;background:#f2fbfa}
+#evs .fait[data-g="Exposition"]{--c:#a58bd8;background:#f7f4fd}
 #evs .etiq{display:block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--g)}
 #evs .fait b{display:block;font-size:15px;margin:2px 0 4px}#evs .fait small{display:block;color:#4a4f5c;font-size:12.5px}
 #evs .fait p{margin:6px 0 0;color:var(--g);font-size:13px}
 #evs .fait>button{font-size:12px;margin:8px 4px 0 0;padding:3px 10px;background:#fff}
 #ag [data-g="Manifestation"]{background:#ffe45c}#ag [data-g="Événement"]{background:#eadcfb}#ag [data-g="Programmation"]{background:#d4f1ee}
+#ag [data-g="Exposition"]{background:#e9e1f8}
 #ag button.on{background:transparent;color:var(--n);outline:2px solid var(--n);font-weight:900}
 #prop{background:none;padding:0;margin:4px 0 14px}
 #prop summary{display:flex;align-items:center;gap:12px;background:var(--n);color:#fff;border-radius:16px;padding:12px 14px;text-align:left;font-weight:600;font-size:14px;box-shadow:0 6px 16px #14161c33;cursor:pointer}
@@ -403,7 +405,7 @@ dialog.pleine.vp.fem{background:#f4f1f8;--j:#c9a2ff;--n2:#2b1548}
  <label>Heure<input name="heure" type="time"></label><label>Lieu<input name="adresse" maxlength="200"></label>
  <label>Détails<textarea name="details" maxlength="800"></textarea></label>
  <button type="button" id="epos">📍 Placer sur la carte</button> <small id="ecoord">position non choisie</small>
- <div id="eart"></div><button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p><button type="button" class="aidemanif large" data-aide="">🛟 En manif : que faire en cas de problème ?</button><div class="onglets" id="ag"><button data-g="" class="on">Tout</button><button data-g="Manifestation">Manifs</button><button data-g="Événement">Événements</button><button data-g="Programmation">Spectacles / concerts</button><button data-g="une">★ Notre sélection</button><button data-g="fav">♥ Mes favoris</button></div><label><input type="checkbox" id="passes" style="width:auto"> Voir les passés</label><div id="une"><h4>★ Notre sélection</h4><div id="unel"></div></div><div id="evs"></div></dialog>
+ <div id="eart"></div><button class="go">Envoyer aux modérateurs</button></form></details><p id="em" role="status"></p><button type="button" class="aidemanif large" data-aide="">🛟 En manif : que faire en cas de problème ?</button><div class="onglets" id="ag"><button data-g="" class="on">Tout</button><button data-g="Manifestation">Manifs</button><button data-g="Événement">Événements</button><button data-g="Programmation">Spectacles / concerts</button><button data-g="Exposition">Expositions</button><button data-g="une">★ Notre sélection</button><button data-g="fav">♥ Mes favoris</button></div><label><input type="checkbox" id="passes" style="width:auto"> Voir les passés</label><div id="une"><h4>★ Notre sélection</h4><div id="unel"></div></div><div id="evs"></div></dialog>
 <dialog id="infos"><button class="x2">✕</button><h2>Aide & secours</h2><button id="aedit" hidden>Modifier cette fiche</button><div id="aform" hidden><small>Une ligne commençant par ## devient un titre.</small><textarea id="atxt" rows="16"></textarea><button id="asave" class="go">Enregistrer</button></div><div id="atexte">
  <h4>Urgences</h4><p>Police 17 · SAMU 15 · Pompiers 18 · Europe 112 · par SMS 114</p>
  <h4>Écoute et droits</h4><p>Violences Femmes Info : 3919<br>Viols Femmes Informations : 0 800 05 95 95<br>France Victimes : 116 006<br>SOS homophobie : 01 48 06 42 41<br>Discriminations, Défenseur des droits : 39 28</p>
@@ -1501,7 +1503,7 @@ function trier(){
 }
 function programmes(){
  lieux.forEach(l=>(fiches[l.id]?.infos?.prog||[]).forEach(p=>{
-  const d=document.createElement("article");d.className="fait";d.dataset.g="Programmation";if(p.une)d.dataset.une=1;d.dataset.quand=quandAgenda(p);d.dataset.fin=finp(p);
+  const d=document.createElement("article");d.className="fait";d.dataset.g=p.expo?"Exposition":"Programmation";if(p.une)d.dataset.une=1;d.dataset.quand=quandAgenda(p);d.dataset.fin=finp(p);
   d.innerHTML=`<span class="etiq">${p.expo?"Exposition":"Spectacle / concert"}</span>${p.annule?'<span class="tag avere">ANNULÉ</span>':""}<b>${esc(p.titre)}</b>${mentions(p.titre)}${horaire(p)?`<small>🕒 ${esc(horaire(p))}</small>`:""}${periode(p.date,p.dateFin)?`<small>📅 ${periode(p.date,p.dateFin)}</small>`:""}${p.style?`<span class="tag style bas">${esc(p.style)}</span>`:""}<small>📍 ${esc([l.nom,ville(l.pos)].filter(Boolean).join(", "))}</small>${affiche(p.artistes,p.heure)}${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
   d.querySelector("button").onclick=()=>{$("agenda").close();culture(l)};
   if(jeton){
