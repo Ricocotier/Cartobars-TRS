@@ -376,7 +376,9 @@ dialog#infos{width:min(680px,100vw);max-width:100vw;max-height:92dvh;padding:0;b
 .histo b{font-size:13px}.histo i{display:block;width:100%;max-width:44px;border-radius:6px 6px 2px 2px;background:#d9cdee}.histo span{font-size:11px;border-radius:20px;padding:2px 8px}
 .histo .on{color:var(--n2)}.histo .on i{background:#b3124f}.histo .on span{background:var(--n2);color:#fff;font-weight:700}
 .bascule{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #e4dcf0;border-radius:20px;padding:7px 14px;font-size:13px}.bascule input{width:auto;margin:0}
-.fem .noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fem .noms li{background:#fff;border:1px solid #e4dcf0;border-top:3px solid #b3124f;border-radius:12px;padding:10px;font-size:13px;overflow-wrap:anywhere}.fem .noms small{font-size:11px;margin-top:3px}
+.fem .noms li button{display:block;width:100%;height:100%;text-align:left;background:none;border:0;padding:10px;font:inherit;color:inherit;cursor:pointer}.fem .noms li em{display:block;margin-top:6px;font-style:normal;font-weight:700;font-size:12px;color:#8c2a55}.fem .invite{font-weight:700;font-size:13px}
+.hm article{border:1px solid #e4dcf0;border-radius:14px;padding:12px;margin-top:10px}.hm img{display:block;max-width:100%;max-height:300px;margin:8px auto;border-radius:10px}.hm .hmqui{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:0 0 6px}.hm .hmqui span{font-size:12px;background:#f4f1f8;border-radius:20px;padding:2px 10px}.hm .hmtxt{margin:6px 0;line-height:1.5;overflow-wrap:anywhere}.hm label{display:block;margin-top:10px;font-size:13px;font-weight:600}.hm input,.hm textarea{display:block;width:100%;box-sizing:border-box;font-weight:400}.hm label.ligne{display:flex;gap:8px;align-items:flex-start}.hm label.ligne input{width:auto;margin-top:3px}.hm .go{width:100%;margin-top:10px}#hmpuces{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#hmgestion{margin-top:14px;font-size:13px}
+.fem .noms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fem .noms li{background:#fff;border:1px solid #e4dcf0;border-top:3px solid #b3124f;border-radius:12px;padding:0;font-size:13px;overflow-wrap:anywhere}.fem .noms small{font-size:11px;margin-top:3px}
 .apres{margin:10px 0;border-top:1px solid #e4def5;padding-top:8px;font-size:13px}.apres div{margin:4px 0}.apres dt{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.apres dd{margin:0;overflow-wrap:anywhere}.apres p{margin:4px 0 0}
 .fem .hommage{border-top:4px solid #e26a9a;margin-bottom:14px}.fem .hommage h2{margin:0 0 8px;font-size:24px}.hommage p{font-size:13px;line-height:1.55;margin:0 0 8px}
 .insta{display:flex;align-items:center;gap:12px;margin:4px 0 18px;padding:10px 14px 10px 10px;border-radius:18px;background:linear-gradient(100deg,#833ab4,#d6246e 55%,#f77737);color:#fff;text-decoration:none;box-shadow:0 6px 18px #c1308455;transition:transform .15s,box-shadow .15s}
@@ -1524,7 +1526,9 @@ function montrer(){
   if(x.donnees?.hommage&&x.statut!=="Traité"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.donnees.photo))bouton("✓ Publier la photo",async()=>{await publierPhoto(x.donnees.photo,String(x.donnees.legende||"").slice(0,120),0,villeOk(x.donnees.ville));hj=hjLieux=null;await maj("signalements","PATCH",{statut:"Traité"});dessinerPage()});
   if(pg?.avant)try{d.querySelector("p").insertAdjacentHTML("afterend",differences(pg.avant,pg.entree).map(([n,a,b])=>`<div class="motif"><strong>${n}</strong><p><small>Avant :</small> ${esc(a)||"—"}</p><p><small>Proposé :</small> ${esc(b)||"—"}</p></div>`).join(""))}catch(e){}
   if(pg&&x.statut!=="Traité")bouton("Relire et publier",()=>saisir(pg.page,pg.entree,{signalement:x.id,ancien:pg.avant}));
-  const q=prop||pg?null:x.donnees;
+  const hommage=x.donnees?.hommageMsg||x.donnees?.retraitHommage;
+  if(hommage)moderationHommage(d,x,maj,bouton);
+  const q=prop||pg||hommage?null:x.donnees;
   if(q)d.querySelector("p").insertAdjacentHTML("afterend",`${q.expo?"<small>🖼️ Exposition</small>":""}${periode(q.date,q.dateFin)?`<small>${periode(q.date,q.dateFin)}</small>`:""}${affiche(q.artistes,q.heure,true)}`);
   if(q&&/^data:image\/jpeg/.test(q.photo)){const im=document.createElement("img");im.src=q.photo;im.alt="";im.width=q.hommage?240:96;d.querySelector("p").after(im)}
   if(q&&l&&x.statut!=="Traité")bouton("✓ Publier au programme",async()=>{
@@ -1973,7 +1977,113 @@ function ajouterPhotos(){
 function ecrireNoms(){
  const boite=$("victimes"), l=noms[annee];if(!boite||!l)return;
  const vus=l.filter(x=>!seul37||/indre.et.loire|^37\b/i.test(x.dep));
- boite.innerHTML=`<p><small>${vus.length} nom${vus.length>1?"s":""} dans le fichier publié par #NousToutes (<a href="https://www.data.gouv.fr/datasets/decompte-et-recensement-des-feminicides" target="_blank" rel="noopener noreferrer">data.gouv.fr</a>, Licence Ouverte). Il peut être en retard sur le total.</small></p><ul class="noms">${vus.map(x=>`<li><b>${esc(x.prenom||"Femme non nommée")}</b>${x.age?`, ${esc(x.age)} ans`:""}<small>${[x.date,x.lieu,x.dep].filter(Boolean).map(esc).join(" · ")}</small></li>`).join("")}</ul>`;
+ boite.innerHTML=`<p><small>${vus.length} nom${vus.length>1?"s":""} dans le fichier publié par #NousToutes (<a href="https://www.data.gouv.fr/datasets/decompte-et-recensement-des-feminicides" target="_blank" rel="noopener noreferrer">data.gouv.fr</a>, Licence Ouverte). Il peut être en retard sur le total.</small></p><p class="invite">💐 Vous l’avez connue ? Touchez sa vignette pour lui rendre hommage.</p><ul class="noms">${vus.map((x,k)=>{const n=hmComptes?.[cleVictime(x,annee)];return `<li><button type="button" data-vic="${k}"><b>${esc(x.prenom||"Femme non nommée")}</b>${x.age?`, ${esc(x.age)} ans`:""}<small>${[x.date,x.lieu,x.dep].filter(Boolean).map(esc).join(" · ")}</small>${n?`<em>💐 ${compte2(n,"message")}</em>`:""}</button></li>`}).join("")}</ul>`;
+ boite.querySelectorAll("[data-vic]").forEach(b=>b.onclick=()=>voirHommages(victimeDe(vus[b.dataset.vic],annee)));
+ if(!hmComptes)compterHommages();
+}
+// ---------- Messages en hommage aux victimes (lignes « hj-msg-… », relus avant publication) ----------
+let hmComptes=null, hmDemande=false;
+const sansAccent=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const cleVictime=(x,a)=>[a,x.date,x.dep,x.prenom||x.lieu].map(sansAccent).join("-").slice(0,120);
+const victimeDe=(x,a)=>({cle:cleVictime(x,a),nom:x.prenom||"Femme non nommée",detail:[x.age&&x.age+" ans",x.date,x.lieu,x.dep].filter(Boolean).join(" · ")});
+const imageOk=v=>typeof v==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:"";
+const liensConnus=()=>[...(infosDe("__feminisme").liens||[])].sort((a,b)=>a.localeCompare(b,"fr"));
+const listeLiens=()=>`<datalist id="hmliens">${liensConnus().map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist>`;
+const carteMessage=m=>`<p class="hmqui"><b>${esc(m.auteur||"Une personne")}</b><span>${esc(m.lien)}</span></p>${imageOk(m.image)?`<img src="${m.image}" alt="Photo jointe au message">`:""}<p class="hmtxt">${esc(m.texte).replace(/\n/g,"<br>")}</p>`;
+async function compterHommages(){
+ if(hmDemande)return;hmDemande=true;
+ try{
+  const l=await api("/rest/v1/fiches?select=lieu,victime:infos->>victime&lieu=like.hj-msg-*&infos->>victime=not.is.null&limit=1000");
+  hmComptes={};l.filter(x=>x.lieu.startsWith("hj-msg-")&&x.victime).forEach(x=>hmComptes[x.victime]=(hmComptes[x.victime]||0)+1);
+  ecrireNoms();
+ }catch(e){}
+ hmDemande=false;
+}
+const majComptes=()=>{hmComptes=null;ecrireNoms()};
+async function voirHommages(v){
+ mini(`<div class="hm"><h2>💐 ${esc(v.nom)}</h2><p><small>${esc(v.detail)}</small></p><button type="button" class="go" id="hmecrire">Laisser un message en hommage</button><div id="hmlist" aria-live="polite"><p><small>Chargement des messages…</small></p></div>
+ ${jeton?`<details id="hmgestion"><summary>Liste des liens proposés (modération)</summary><div id="hmpuces"></div><label>Ajouter un lien<input id="hmnouveau" maxlength="60" placeholder="Ex. : Amie"></label><button type="button" id="hmajout">Ajouter à la liste</button></details>`:""}</div>`);
+ $("mini").scrollTop=0;
+ $("hmecrire").onclick=()=>formHommage(v);
+ if(jeton)gererLiens();
+ let l;
+ try{l=(await api(`/rest/v1/fiches?select=lieu,infos&lieu=like.hj-msg-*&infos->>victime=eq.${v.cle}&order=lieu.asc`)).filter(x=>x.lieu.startsWith("hj-msg-")&&x.infos?.victime===v.cle)}
+ catch(e){if($("hmlist"))$("hmlist").innerHTML="<p><small>Messages indisponibles pour le moment.</small></p>";return}
+ const boite=$("hmlist");if(!boite)return;
+ boite.innerHTML=l.length?l.map((x,k)=>`<article>${carteMessage(x.infos)}<div>${jeton?`<button type="button" data-hmm="${k}">Modifier</button> <button type="button" data-hmr="${k}">Retirer</button>`:`<button type="button" class="lienbtn" data-hms="${k}">Signaler ce message</button>`}</div></article>`).join(""):"<p><small>Aucun message pour le moment.</small></p>";
+ boite.querySelectorAll("[data-hmm]").forEach(b=>b.onclick=()=>formHommage(v,l[b.dataset.hmm].infos,{lieu:l[b.dataset.hmm].lieu}));
+ boite.querySelectorAll("[data-hms]").forEach(b=>b.onclick=()=>signalerHommage(v,l[b.dataset.hms]));
+ boite.querySelectorAll("[data-hmr]").forEach(b=>b.onclick=async()=>{if(!confirm("Retirer ce message ?"))return;try{await retirerHommage(l[b.dataset.hmr].lieu);voirHommages(v)}catch(e){alert("Échec : "+e)}});
+}
+const retirerHommage=async lieu=>{await api("/rest/v1/fiches","POST",{lieu,infos:{}},"resolution=merge-duplicates");majComptes()};
+function gererLiens(){
+ const boite=$("hmpuces"), changer=async f=>{try{await majPage("__feminisme",i=>({...i,liens:f(i.liens||[])}));gererLiens()}catch(e){alert("Échec : "+e)}};
+ boite.innerHTML=liensConnus().map((t,k)=>`<button type="button" data-l="${k}" aria-label="Retirer ${esc(t)} de la liste">${esc(t)} ✕</button>`).join("")||"<small>La liste est vide. Elle se remplit à mesure que vous publiez des messages.</small>";
+ boite.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const t=liensConnus()[b.dataset.l];if(confirm(`Retirer « ${t} » de la liste proposée ?`))changer(l=>l.filter(x=>x!==t))});
+ $("hmajout").onclick=()=>{const t=$("hmnouveau").value.trim();if(!t)return;$("hmnouveau").value="";changer(l=>l.some(x=>sansAccent(x)===sansAccent(t))?l:[...l,t])};
+}
+function formHommage(v,prec={},{lieu,signalement}={}){
+ let image=imageOk(prec.image);
+ mini(`<div class="hm"><button type="button" class="lienbtn" id="hmretour">‹ Retour aux messages</button><h2>Hommage à ${esc(v.nom)}</h2>
+ ${jeton?"":"<p><small>Votre message est relu par les modérateurs avant d’être publié. Ne citez aucune personne mise en cause.</small></p>"}
+ <label>Qui êtes-vous pour elle ? (obligatoire)<input id="hml" list="hmliens" maxlength="60" placeholder="Ex. : amie, frère, collègue, voisine…" value="${esc(prec.lien)}"></label>${listeLiens()}
+ ${jeton?'<label class="ligne"><input type="checkbox" id="hmgarde" checked> Garder ce lien dans la liste proposée</label>':""}
+ <label>Votre prénom et nom (facultatif)<input id="hma" maxlength="80" value="${esc(prec.auteur)}"></label>
+ <label>Votre message : un hommage, une anecdote, la personne qu’elle était<textarea id="hmt" rows="7" maxlength="1200">${esc(prec.texte)}</textarea></label>
+ <label>Une photo (facultatif)<input id="hmf" type="file" accept="image/*"></label><div id="hmap"></div>
+ ${jeton?"":'<label class="ligne" id="hmaccord" hidden><input type="checkbox" id="hmok"> J’ai le droit de partager cette photo.</label>'}
+ <button type="button" class="go" id="hmgo">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p></div>`);
+ $("mini").scrollTop=0;
+ const apercu=()=>{$("hmap").innerHTML=image?`<img src="${image}" alt="Photo choisie"><button type="button">Retirer la photo</button>`:"";if(image)$("hmap").querySelector("button").onclick=()=>{image="";nouvelle=false;$("hmf").value="";apercu()};if($("hmaccord"))$("hmaccord").hidden=!nouvelle};
+ let nouvelle=false;apercu();
+ $("hmf").onchange=async()=>{const f=$("hmf").files[0];if(!f)return;try{image=await preparer(f);nouvelle=true;$("am").textContent="";apercu()}catch(e){$("hmf").value="";$("am").textContent="Photo illisible ou trop lourde."}};
+ $("hmretour").onclick=()=>voirHommages(v);
+ $("hmgo").onclick=async()=>{
+  const lien=$("hml").value.trim(), texte=$("hmt").value.trim(), auteur=$("hma").value.trim(), dire=t=>$("am").textContent=t;
+  if(!lien)return dire("Indiquez qui vous êtes pour elle.");
+  if(!texte)return dire("Écrivez votre message.");
+  if(nouvelle&&$("hmok")&&!$("hmok").checked)return dire("Cochez la case pour la photo.");
+  const connu=liensConnus().find(t=>sansAccent(t)===sansAccent(lien));
+  const m={message:true,victime:v.cle,nomVictime:v.nom,detailVictime:v.detail,lien:connu||lien,auteur,texte,...(image?{image}:{})};
+  $("hmgo").disabled=true;dire("Envoi…");
+  try{
+   if(jeton){
+    if($("hmgarde").checked&&!connu)await majPage("__feminisme",i=>({...i,liens:[...(i.liens||[]),lien]}));
+    await api("/rest/v1/fiches","POST",{lieu:lieu||"hj-msg-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),infos:m},"resolution=merge-duplicates");
+    if(signalement){await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});attente()}
+    majComptes();voirHommages(v);
+   }else{
+    await api("/rest/v1/signalements","POST",{lieu:"__page",nom:("Hommage à "+v.nom).slice(0,190),type:"Page : message hommage",recit:texte,donnees:{hommageMsg:m}});
+    dire("Merci. Votre message est envoyé aux modérateurs.");
+   }
+  }catch(e){$("hmgo").disabled=false;dire("Échec : "+e)}
+ };
+}
+function signalerHommage(v,x){
+ mini(`<div class="hm"><button type="button" class="lienbtn" id="hmretour">‹ Retour aux messages</button><h2>Signaler ce message</h2><article>${carteMessage(x.infos)}</article>
+ <label>Pourquoi demandez-vous son retrait ?<textarea id="hmr" rows="4" maxlength="1200"></textarea></label><label>Un contact, si vous souhaitez une réponse (facultatif)<input id="hmc" maxlength="120"></label><button type="button" class="go" id="hmgo">Envoyer aux modérateurs</button><p id="am" role="status"></p></div>`);
+ $("mini").scrollTop=0;
+ $("hmretour").onclick=()=>voirHommages(v);
+ $("hmgo").onclick=async()=>{
+  const t=$("hmr").value.trim();if(!t)return $("am").textContent="Indiquez la raison.";
+  $("hmgo").disabled=true;
+  try{await api("/rest/v1/signalements","POST",{lieu:"__page",nom:("Hommage à "+v.nom).slice(0,190),type:"Page : retrait d’hommage demandé",recit:t,contact:$("hmc").value.trim()||null,donnees:{retraitHommage:x.lieu}});$("am").textContent="Demande envoyée, merci."}
+  catch(e){$("hmgo").disabled=false;$("am").textContent="Envoi impossible : "+e}
+ };
+}
+// dans la boîte des modérateurs
+async function moderationHommage(d,x,maj,bouton){
+ const hm=x.donnees?.hommageMsg, rh=x.donnees?.retraitHommage;
+ if(hm&&/^[a-z0-9-]{3,120}$/.test(hm.victime)){
+  const v={cle:hm.victime,nom:String(hm.nomVictime||""),detail:String(hm.detailVictime||"")};
+  d.querySelector("p").insertAdjacentHTML("afterend",`<div class="hm"><article>${carteMessage(hm)}</article></div>`);d.querySelector("p").hidden=true;
+  if(x.statut!=="Traité")bouton("Relire et publier",()=>formHommage(v,hm,{signalement:x.id}));
+ }
+ if(typeof rh==="string"&&/^hj-msg-[a-z0-9]+$/.test(rh)){
+  if(x.statut!=="Traité")bouton("Retirer le message signalé",async()=>{if(!confirm("Retirer ce message ?"))return;await retirerHommage(rh);await maj("signalements","PATCH",{statut:"Traité"})});
+  try{const m=(await api("/rest/v1/fiches?select=lieu,infos&lieu=eq."+rh)).find(f=>f.lieu===rh)?.infos;
+   d.querySelector("p").insertAdjacentHTML("afterend",m?.message?`<div class="hm"><article>${carteMessage(m)}</article></div>`:"<p><small>Ce message n’est plus en ligne.</small></p>")}catch(e){}
+ }
 }
 async function chargerNoms(a){
  if(noms[a])return ecrireNoms();
