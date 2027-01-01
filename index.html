@@ -319,7 +319,7 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 .besoins span{display:inline-block;font-size:12px;background:#f1f2f5;border-radius:20px;padding:3px 9px;margin:3px 4px 0 0}
 .filtres{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.filtres button{border-radius:20px;padding:6px 12px}.filtres button.on{background:var(--n);color:#fff;border-color:var(--n)}
 .roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.roles>div{background:#fff;border:1px solid #e4e6ec;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px}.roles i{font-style:normal;font-size:24px}.roles b{font-size:13px}.roles small{font-size:11.5px;color:var(--g);line-height:1.4}.roles a{font-size:11.5px;font-weight:700;color:#b3122f}
-.bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.parcours{padding-left:20px;margin:4px 0}
+.bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div:last-child{grid-column:1/-1}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.parcours{padding-left:20px;margin:4px 0}.parcours li{margin-bottom:6px}.fin{border:1px solid #e4e6ec;border-radius:12px;padding:10px;margin-bottom:8px}.fin input{display:block;width:100%;box-sizing:border-box}
 .luttes{display:grid;gap:10px}.lutte{border:1px solid var(--l);border-radius:16px;padding:14px}.lutte a{display:block;text-decoration:none;color:inherit}.lutte b{display:block;font-size:18px;text-transform:uppercase}.lutte span{font-size:13px;color:var(--g)}
 .blessures{padding-left:18px;margin:8px 0;font-size:13px}.blessures li{margin-bottom:4px}
 .jud.g0{background:#6b7280}.jud.g1{background:#64748b}.jud.g2{background:#b45309}.jud.g3{background:#c2410c}.jud.g4{background:#b3122f}.jud.g5{background:#15181f}
@@ -1768,13 +1768,14 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
  :sorte==="police"?`<label>Vous témoignez de ce que vous avez…<select id="ptype"><option value="vu">vu</option><option value="subi" ${prec.sorte==="subi"?"selected":""}>subi</option></select></label><fieldset class="corps"><legend>Corps de police (si possible)</legend>${CORPS.map(c=>`<label><input type="checkbox" value="${c}" ${prec.corps?.includes(c)?"checked":""}> ${c}</label>`).join("")}</fieldset>${quand}${ou("Manifestation, lieu")}${texte("Votre témoignage")}`
  :sorte==="femme"?`${texte("Ce que vous avez vécu",8)}${quand}${ou("Lieu ou quartier (facultatif)")}<label>Qui est l’agresseur, ou les agresseurs ? (facultatif)<input id="pag_" maxlength="200" placeholder="Ex. : un ex-conjoint, un collègue, des inconnus…" value="${esc(prec.agresseurs)}"></label><p><small>Sans nom ni prénom, ni détail qui permettrait de reconnaître la personne.</small></p><label>Avez-vous porté plainte ? (facultatif)<select id="ppl">${choix(["Je préfère ne pas répondre",...Object.keys(PLAINTES)],prec.plainte)}</select></label><div id="psuite" ${prec.plainte==="Oui"?"":"hidden"}><label>Qu’est devenue votre plainte ?<select id="pdv">${choix(["Je préfère ne pas répondre",...DEVENIRS],prec.devenir)}</select></label><label>Précisions (facultatif)<textarea id="pdp" rows="3" maxlength="600">${esc(prec.precisions)}</textarea></label></div>`
  :sorte==="orga"?`<p><small>Ne publiez ni nom, ni numéro personnel, ni lieu de réunion privé.</small></p><label>Nom de l’action<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label>${quand}${ou("Lieu envisagé (facultatif)")}${texte("De quoi s’agit-il ?",5)}<fieldset class="corps"><legend>Rôles recherchés</legend>${ROLES.map(r=>`<label><input type="checkbox" value="${r[0]}" ${prec.roles?.includes(r[0])?"checked":""}> ${r[2]}</label>`).join("")}</fieldset><h4>Contact public du collectif (page, réseau, messagerie de groupe)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
- :sorte==="bilan"?`<label>Nom de la manif<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label><label>Date<input id="pda" type="date" value="${esc(prec.date)}"></label><label>Affluence selon l’organisation<input id="paf" maxlength="40" value="${esc(prec.affluence)}"></label><label>Affluence selon la préfecture<input id="ppo" maxlength="40" value="${esc(prec.police)}"></label><label>Présence de syndicats<select id="psy">${choix(["Non précisé","Oui","Non"],prec.syndicats)}</select></label><label>Lesquels ?<input id="pls" maxlength="160" value="${esc(prec.lesquels)}"></label><label>Météo<select id="pme">${choix(METEOS,prec.meteo)}</select></label><label>Ressenti global<select id="pre_">${choix(RESSENTIS,prec.ressenti)}</select></label><label>Lieux du parcours, un par ligne<textarea id="ppa" rows="5" maxlength="1000">${esc(prec.parcours)}</textarea></label>${texte("Récit, ambiance, ce qu’il faut retenir (sans nom de personne)",5)}<h4>Sources (facultatif)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
+ :sorte==="bilan"?`<label>Nom de la manif<input id="pno" maxlength="100" value="${esc(prec.nom)}"></label><label>Date<input id="pda" type="date" value="${esc(prec.date)}"></label><label>Affluence selon l’organisation<input id="paf" maxlength="40" value="${esc(prec.affluence)}"></label><label>Affluence selon la préfecture<input id="ppo" maxlength="40" value="${esc(prec.police)}"></label><label>Présence de syndicats<select id="psy">${choix(["Non précisé","Oui","Non"],prec.syndicats)}</select></label><label>Lesquels ?<input id="pls" maxlength="160" value="${esc(prec.lesquels)}"></label><label>Météo<select id="pme">${choix(METEOS,prec.meteo)}</select></label><label>Lieu de départ<input id="pdp" maxlength="150" value="${esc(trajet(prec).depart)}"></label><h4>Fin de manif</h4><p><small>Ajoutez une fin par cortège si la manif s’est divisée.</small></p><div id="pfins"></div><button type="button" id="pfin">＋ Ajouter une autre fin</button><datalist id="praisons">${RAISONS_FIN.map(r=>`<option value="${r}"></option>`).join("")}</datalist>${texte("Récit, ambiance, ce qu’il faut retenir (sans nom de personne)",5)}<h4>Sources (facultatif)</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`
  :`<label>Nom de la lutte<input id="pno" maxlength="60" value="${esc(prec.nom)}"></label><label>Résumé en une phrase<input id="pre" maxlength="160" value="${esc(prec.resume)}"></label>${texte("Texte de la page (une ligne commençant par ## devient un titre)",10)}<h4>Liens et ressources</h4><div id="psz"></div><button type="button" id="pplus">＋ Ajouter un lien</button>`;
  mini(`<h2>${proposition?"Proposer une modification":ancien?"Modifier":jeton?"Ajouter":"Proposer"+(sorte==="arrestation"?" de compter":"")} ${proposition?"":s.titre}</h2>
  ${jeton?"":`<p><small>Aucun nom ni e-mail ne vous est demandé. Relecture avant publication. ${sorte==="femme"?"Pour des raisons purement juridiques, ne citez aucune information personnelle permettant d’identifier un tiers mis en cause, bien que nous soutenons la mise en place, au niveau européen, d’une base de données ouverte au public répertoriant tous les agresseurs sexistes et sexuels condamnés.":"Ne citez ni nom ni prénom d’une personne mise en cause."}</small></p>`}
  ${champs}${proposition?`<label>Expliquez votre modification (facultatif)<textarea id="pmo" rows="3" maxlength="1200"></textarea></label>`:""}<button id="pok" class="go">${jeton?"Publier":"Envoyer aux modérateurs"}</button><p id="am" role="status"></p>`);
  if($("ppl"))$("ppl").onchange=()=>$("psuite").hidden=$("ppl").value!=="Oui";
  if($("pbl")){(prec.nom?blessuresDe(prec):[{}]).forEach(blocBlessure);$("pautre").onclick=()=>blocBlessure().scrollIntoView({block:"start"})}
+ if($("pfins")){const l=trajet(prec).fins;(l.length?l:[{}]).forEach(ligneFin);$("pfin").onclick=()=>ligneFin()}
  if($("psz")){const l=sourcesDe(prec);(l.length?l:[{}]).forEach(x=>ligneSource($("psz"),x));$("pplus").onclick=()=>ligneSource($("psz"))}
  $("pok").onclick=async()=>{
   const v=id=>$(id)?.value.trim()||"", stop=t=>{$("am").textContent=t}, sources=[];
@@ -1792,7 +1793,7 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
    const rep_=id=>v(id)==="Je préfère ne pas répondre"?"":v(id), plainte=rep_("ppl"), oui=plainte==="Oui";
    e={date:v("pda"),lieu:v("pli"),texte:v("ptx"),agresseurs:v("pag_"),plainte,devenir:oui?rep_("pdv"):"",precisions:oui?v("pdp"):""};if(!e.texte)return stop("Écrivez votre témoignage.")}
   else if(sorte==="orga"){e={nom:v("pno"),date:v("pda"),lieu:v("pli"),texte:v("ptx"),roles:[...$("minic").querySelectorAll(".corps input:checked")].map(x=>x.value),sources};if(!e.nom||!e.texte)return stop("Donnez un nom et une description.")}
-  else if(sorte==="bilan"){const s_=id=>/^Non précisée?$/.test(v(id))?"":v(id);e={nom:v("pno"),date:v("pda"),affluence:v("paf"),police:v("ppo"),syndicats:s_("psy"),lesquels:v("pls"),meteo:s_("pme"),ressenti:s_("pre_"),parcours:v("ppa"),texte:v("ptx"),sources};if(!e.nom||!e.date)return stop("Le nom et la date sont obligatoires.")}
+  else if(sorte==="bilan"){const s_=id=>/^Non précisée?$/.test(v(id))?"":v(id);e={nom:v("pno"),date:v("pda"),affluence:v("paf"),police:v("ppo"),syndicats:s_("psy"),lesquels:v("pls"),meteo:s_("pme"),depart:v("pdp"),fins:[...$("pfins").querySelectorAll(".fin")].map(d=>({lieu:d.querySelector(".fl").value.trim(),raison:d.querySelector(".fr").value.trim()})).filter(f=>f.lieu||f.raison),texte:v("ptx"),sources};if(!e.nom||!e.date)return stop("Le nom et la date sont obligatoires.");if(e.fins.some(f=>!f.lieu))return stop("Indiquez le lieu de chaque fin de manif.")}
   else{e={id:prec.id||"l"+Date.now().toString(36),nom:v("pno"),resume:v("pre"),texte:v("ptx"),sources};if(!e.nom)return stop("Donnez un nom à la lutte.")}
   if(proposition&&!v("pmo")&&!differences(proposition,e).length)return stop("Vous n’avez rien modifié.");
   $("pok").disabled=true;
@@ -1918,14 +1919,25 @@ const ROLES=[
  ["ecoute","💛","Écoute et soutien","Prendre des nouvelles, organiser un débriefing après les moments durs.","soin"]];
 const FILTRES_ROLES=[["","Tout"],["peu","J’ai peu de temps"],["distance","Depuis chez moi"],["manif","Sur le terrain"],["soin","Prendre soin"]];
 const METEOS=["Non précisée","☀️ Soleil","⛅ Nuageux","🌧️ Pluie","💨 Vent","🥶 Froid","🥵 Canicule","❄️ Neige"];
-const RESSENTIS=["Non précisé","Très enthousiasmant","Plutôt positif","Mitigé","Difficile"];
+const RAISONS_FIN=["Arrivée prévue du parcours","Dispersion à l’appel des organisateurs","Dispersion par les forces de l’ordre","Parcours bloqué","Dispersion spontanée","Météo"];
+// les bilans saisis avec un « parcours » sont repris : première ligne = départ, dernière = fin
+function trajet(x){
+ const l=(x.parcours||"").split("\n").map(t=>t.trim()).filter(Boolean);
+ return {depart:x.depart??l[0]??"",fins:x.fins||(l.length>1?[{lieu:l.at(-1),raison:""}]:[])};
+}
+function ligneFin(f={}){
+ const d=document.createElement("div");d.className="fin";
+ d.innerHTML=`<label>Lieu de fin<input class="fl" maxlength="150" value="${esc(f.lieu)}"></label><label>Pourquoi la manif s’est terminée là<input class="fr" list="praisons" maxlength="200" value="${esc(f.raison)}"></label><button type="button">Retirer cette fin</button>`;
+ d.querySelector("button").onclick=()=>d.remove();$("pfins").append(d);
+}
 let filtreRole="", manifs=null;
 function carteBilan(x,k){
- const l=(x.parcours||"").split("\n").map(t=>t.trim()).filter(Boolean);
+ const {depart,fins}=trajet(x);
  return `<article class="bilan"><h3>${esc(x.nom)}</h3><p class="quand">${esc(x.date?dateLongue(x.date):"Date non précisée")}</p>
- <dl><div><dt>Affluence (orga)</dt><dd>${esc(x.affluence||"?")}</dd></div><div><dt>Affluence (préfecture)</dt><dd>${esc(x.police||"?")}</dd></div><div><dt>Météo</dt><dd>${esc(x.meteo||"Non précisée")}</dd></div><div><dt>Ressenti global</dt><dd>${esc(x.ressenti||"Non précisé")}</dd></div></dl>
+ <dl><div><dt>Affluence (orga)</dt><dd>${esc(x.affluence||"?")}</dd></div><div><dt>Affluence (préfecture)</dt><dd>${esc(x.police||"?")}</dd></div><div><dt>Météo</dt><dd>${esc(x.meteo||"Non précisée")}</dd></div></dl>
  <p><b>Syndicats :</b> ${esc([x.syndicats,x.lesquels].filter(Boolean).join(" · ")||"Non précisé")}</p>
- ${l.length?`<p><b>Parcours :</b></p><ol class="parcours">${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}
+ <p><b>Départ :</b> ${esc(depart||"Non précisé")}</p>
+ ${fins.length?`<p><b>${fins.length>1?"Fins de manif (plusieurs cortèges)":"Fin de manif"} :</b></p><ul class="parcours">${fins.map(f=>`<li><b>${esc(f.lieu)}</b>${f.raison?`<br><small>${esc(f.raison)}</small>`:""}</li>`).join("")}</ul>`:"<p><b>Fin :</b> non précisée</p>"}
  ${x.texte?`<p>${esc(x.texte).replace(/\n/g,"<br>")}</p>`:""}${sourcesDe(x).length?listeSources(x):""}${outils("bilan",k)}</article>`;
 }
 function pageMobilisations(){
@@ -1954,7 +1966,7 @@ function ecrireManifs(){
  a.innerHTML=futures.map(e=>`<article class="bloc"><h3>${esc(e.titre)}${e.annule?' <span class="annulee">Annulée</span>':""}</h3><p class="quand">${[dateLongue(e.jour),e.heure,e.adresse].filter(Boolean).map(esc).join(" · ")}</p>${e.details?`<p>${esc(e.details).replace(/\n/g,"<br>")}</p>`:""}</article>`).join("")||'<p class="bloc vide">Aucune manif annoncée pour le moment.</p>';
  const faits=infosDe("__luttes").bilans||[], sans=manifs.filter(e=>fin(e)<auj&&!e.annule&&!faits.some(b=>b.date===e.jour)).sort((x,y)=>y.jour.localeCompare(x.jour)).slice(0,5);
  $("mpassees").innerHTML=sans.length?`<section class="bloc"><h4 class="rubrique">Vous y étiez ? Racontez</h4>${sans.map((e,k)=>`<p>${esc(dateLongue(e.jour))} · ${esc(e.titre)} <button type="button" data-raconter="${k}">Faire le bilan</button></p>`).join("")}</section>`:"";
- $("mpassees").querySelectorAll("[data-raconter]").forEach(b=>b.onclick=()=>{const e=sans[b.dataset.raconter];saisir("bilan",{nom:e.titre,date:e.jour,parcours:e.adresse||""})});
+ $("mpassees").querySelectorAll("[data-raconter]").forEach(b=>b.onclick=()=>{const e=sans[b.dataset.raconter];saisir("bilan",{nom:e.titre,date:e.jour,depart:e.adresse||""})});
 }
 async function chargerManifs(){
  ecrireManifs();
