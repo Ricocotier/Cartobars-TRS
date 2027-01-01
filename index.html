@@ -1946,11 +1946,11 @@ function humainManif(x,k){
  const types={};
  v.forEach(y=>blessuresDe(y).forEach(b=>{const t=[b.gravite,[b.description,(b.armes||[]).join(", ")].filter(Boolean).join(" · ")||"type non précisé"].join("|");types[t]=(types[t]||0)+Math.max(1,+y.nombre||0)}));
  const graves=[...GRAVITES].reverse().map(g=>[g,personnes(v.filter(y=>graviteMax(y)===g))]).filter(([,n])=>n);
- return `<section class="humain"><h4>🩹 Blessés et morts</h4>${v.length?`<p class="totaux"><b>${compte2(blesses,"blessé")}</b>${morts?` · <b>${compte2(morts,"mort")}</b>`:""}</p>
+ return `<section class="humain"><h4>Violences policières</h4>${v.length?`<p class="totaux"><b>${compte2(blesses,"blessé·e")}</b>${morts?` · <b>${compte2(morts,"mort·e")}</b>`:""}</p>
  <p class="graves">${graves.map(([g,n])=>`<span class="${classeGravite(g)}">${n} · ${esc(g==="Non établie"?"Gravité non établie":g)}</span>`).join("")}</p>
  <ul>${Object.entries(types).sort((a,b)=>GRAVITES.indexOf(b[0].split("|")[0])-GRAVITES.indexOf(a[0].split("|")[0])).map(([t,n])=>{const [g,d]=[t.slice(0,t.indexOf("|")),t.slice(t.indexOf("|")+1)];return `<li>${esc(d)} <small>${esc(g)}${n>1?" · × "+n:""}</small></li>`}).join("")}</ul>
- <p><a href="#violences">Voir les fiches du registre →</a></p>`:"<p><small>Aucune personne blessée ou tuée recensée dans le registre pour cette manif.</small></p>"}
- <button type="button" data-blesse="${k}">＋ Signaler un blessé ou un mort</button></section>`;
+ <p><a href="#violences">Voir les fiches du registre →</a></p>`:"<p><small>Aucune violence policière recensée dans le registre pour cette manif.</small></p>"}
+ <button type="button" data-blesse="${k}">＋ Signaler des violences policières</button></section>`;
 }
 function carteBilan(x,k){
  const {depart,fins}=trajet(x);
@@ -2054,7 +2054,7 @@ function pageViolences(){
   ${[...GRAVITES].reverse().map(g=>`<div class="${classeGravite(g)}"><b>${personnes(v.filter(x=>graviteMax(x)===g))}</b><span>${g}</span></div>`).join("")}
  </div><small>Chaque personne compte une seule fois, à son niveau de gravité le plus élevé.</small></section>
  ${repression(i.arrestations||[],infosDe("__luttes").bilans||[])}
- <h2>${compte2(blesses,"blessé")}${morts?", "+compte2(morts,"mort"):""}</h2>
+ <h2>${compte2(blesses,"blessé·e")}${morts?", "+compte2(morts,"mort·e"):""}</h2>
  ${recents(v).map(([x,k])=>carteVictime(x,k)).join("")||'<p class="bloc">Aucune personne recensée pour le moment.</p>'}
  <button type="button" class="go" data-ajout="victime">${jeton?"＋ Ajouter":"＋ Signaler"} une personne blessée ou tuée</button>
  <h2>Témoignages</h2><button type="button" class="go jaune" data-ajout="police">✍️ Témoigner de ce que j’ai vu ou subi</button>
