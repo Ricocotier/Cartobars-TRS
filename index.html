@@ -321,7 +321,8 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 .roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.roles>div{background:#fff;border:1px solid #e4e6ec;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px}.roles i{font-style:normal;font-size:24px}.roles b{font-size:13px}.roles small{font-size:11.5px;color:var(--g);line-height:1.4}.roles a{font-size:11.5px;font-weight:700;color:#b3122f}
 .bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0;text-transform:uppercase}#mavenir h3,#mpassees .titre,.note-bilan option{text-transform:uppercase}
 .mois{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}.mois button{font-size:12px;padding:7px 2px;border-radius:12px;background:#fff;color:#6b707c}.mois button.plein{color:var(--n);font-weight:900}.mois button.on{background:var(--n);color:#fff;border-color:var(--n)}.mois small{display:inline-block;background:var(--j);color:var(--n);border-radius:8px;padding:0 5px;font-size:10px}
-#cucontenu h2 .safe{float:none;display:inline-block;vertical-align:middle;margin-left:4px}.casesag{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0}.casesag label{width:auto;margin:0}.volets{margin:6px 0 10px}#cucontenu [hidden]{display:none!important}#cucontenu .surcarte{margin-top:12px}
+#cucontenu h2 .safe{float:none;display:inline-block;vertical-align:middle;margin-left:4px}.noms{list-style:none;margin:0 0 6px;padding:0}.noms li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;font-weight:600;color:#3d4250;padding:1px 0}.noms li button{width:auto;margin:0;font-size:11px;padding:2px 9px;background:#fff}.connu{display:block;color:#12602c;font-weight:700}.fartiste{display:flex;align-items:center;gap:12px}.fartiste img,.fartiste i{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#f0f1f4;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:28px}.fartiste h2{margin:0;text-transform:uppercase}.passage{border:1px solid #e4e6ec;border-radius:14px;padding:10px 12px;margin-bottom:8px}.passage b{display:block;text-transform:uppercase}.passage small{display:block;color:#4a4f5c}.passage button{margin-top:6px;font-size:12px}.passage.vieux{opacity:.6}
+.casesag{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0}.casesag label{width:auto;margin:0}.volets{margin:6px 0 10px}#cucontenu [hidden]{display:none!important}#cucontenu .surcarte{margin-top:12px}
 .note{display:block;width:100%;margin:6px 0 0;font-size:13px;font-weight:700;color:#12602c}.note.rate{color:#b3122f}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.bilan dl .arr{grid-column:1/-1}.humain{border:1px solid #f0d5da;background:#fff8f9;border-radius:14px;padding:10px 12px;margin:10px 0}.humain h4{margin:0 0 6px}.humain p{margin:4px 0}.humain .totaux{font-size:16px}.humain .graves span{display:inline-block;font-size:11px;font-weight:700;background:#fff;border:1px solid #e4c3ca;border-radius:20px;padding:3px 9px;margin:0 4px 4px 0}.humain ul{margin:4px 0;padding-left:18px;font-size:13px}.humain li small{display:block;color:var(--g)}
 .bilan dd small{display:block;font-weight:400;font-size:11.5px;color:var(--g);margin-bottom:4px}
 .trajet{list-style:none;margin:12px 0;padding:0}.trajet li{position:relative;padding:0 0 14px 30px}.trajet li::before{content:"";position:absolute;left:4px;top:3px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid #b3122f}.trajet li.depart::before{border-color:#0b5d2a}.trajet li:not(:last-child)::after{content:"";position:absolute;left:11px;top:21px;bottom:0;width:2px;background:#d9dbe3}.trajet li:last-child{padding-bottom:0}.trajet small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.trajet b{display:block;font-size:14px}.trajet span{display:inline-block;margin-top:4px;font-size:12px;background:#fdecef;color:#8a0f24;border-radius:10px;padding:3px 9px}
@@ -939,14 +940,63 @@ function affiche(liste_,debut,ouvert){
  const minuit=debut&&debut<"10:00"?debut:"10:00", rang=a=>!a.heure?"9":(a.heure<minuit?"1":"0")+a.heure;
  return `<details class="affiche" ${ouvert?"open":""}><summary>🎧 ${liste_.length} artiste${liste_.length>1?"s":""} à l’affiche</summary><div class="grille">${[...liste_].sort((a,b)=>rang(a).localeCompare(rang(b))).map(a=>`<figure>${/^(https:\/\/|data:image\/jpeg)/.test(a.photo)?`<img src="${esc(a.photo)}" alt="">`:`<i>${esc(a.nom.slice(0,1).toUpperCase())}</i>`}<figcaption><b>${esc(a.nom)}</b><span>${a.heure?esc(a.heure)+(a.fin?" – "+esc(a.fin):""):"Heure à préciser"}</span>${a.scene?`<small>${esc(a.scene)}</small>`:""}${mentions(a.nom)}</figcaption></figure>`).join("")}</div></details>`;
 }
+// ---------- Base des artistes : tout ce qui a déjà été saisi, plus ce que les modérateurs ont publié ----------
+let evsTous=[];
+const cleArtiste=n=>mots(n).trim();
+function annuaire(){
+ const t=new Map(), ajouter=a=>{const k=a?.nom&&cleArtiste(a.nom);if(!k)return;const x=t.get(k)||{nom:a.nom.trim(),photo:""};x.photo=x.photo||a.photo||"";t.set(k,x)};
+ (fiches.__annuaire?.infos?.liste||[]).forEach(ajouter);
+ Object.values(fiches).forEach(f=>(f.infos?.prog||[]).forEach(p=>(p.artistes||[]).forEach(ajouter)));
+ evsTous.filter(e=>e.valide!==false).forEach(e=>(e.artistes||[]).forEach(ajouter));
+ return t;
+}
+function suggestions(){
+ let d=$("lartistes");if(!d){d=document.createElement("datalist");d.id="lartistes";document.body.append(d)}
+ d.innerHTML=[...annuaire().values()].sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).map(a=>`<option value="${esc(a.nom)}"></option>`).join("");
+}
+// les nouveaux artistes sont gardés même si l’événement est ensuite supprimé
+async function memoriser(){
+ if(!jeton)return;
+ const garde=new Set((fiches.__annuaire?.infos?.liste||[]).map(a=>cleArtiste(a.nom))), retires=new Set(fiches.__annuaire?.infos?.retires||[]);
+ if(![...annuaire().keys()].some(k=>!garde.has(k)&&!retires.has(k)))return;
+ try{await majPage("__annuaire",i=>{const l=[...(i.liste||[])], deja=new Set(l.map(a=>cleArtiste(a.nom)));annuaire().forEach((a,k)=>{if(!deja.has(k)&&!(i.retires||[]).includes(k))l.push(a)});return {...i,liste:l}})}catch(e){}
+}
+const nomsArtistes=l=>l?.length?`<ul class="noms">${l.map(a=>`<li><span>${esc(a.nom)}</span><button type="button" data-artiste="${esc(a.nom)}">Voir l’artiste</button>${mentions(a.nom)}</li>`).join("")}</ul>`:"";
+const detailsArtistes=l=>l?.some(a=>a.photo||a.heure||a.scene);
+function voirArtiste(nom){
+ const k=cleArtiste(nom), a=annuaire().get(k)||{nom}, avec=x=>(x.artistes||[]).some(y=>cleArtiste(y.nom)===k), auj=aujourdhui(), t=[];
+ lieux.forEach(l=>(fiches[l.id]?.infos?.prog||[]).filter(p=>avec(p)||cleArtiste(p.titre)===k).forEach(p=>t.push({jour:p.date,fin:finp(p),titre:p.titre,ou:[l.nom,ville(l.pos)].filter(Boolean).join(", "),annule:p.annule,heure:p.artistes?.find(y=>cleArtiste(y.nom)===k)?.heure||p.heure,bouton:"Voir le lieu",aller:()=>culture(l)})));
+ evsTous.filter(e=>e.valide!==false&&e.genre!=="Manifestation"&&(avec(e)||cleArtiste(e.titre)===k)).forEach(e=>t.push({jour:e.jour,fin:finde(e).slice(0,10),titre:e.titre,ou:e.adresse||"Lieu à préciser",annule:e.annule,heure:e.artistes?.find(y=>cleArtiste(y.nom)===k)?.heure||e.heure,bouton:e.lat?"Voir sur la carte":"",aller:()=>{$("agenda").close();document.querySelector("aside").classList.remove("open");map.setView([e.lat,e.lon],17)}}));
+ const venir=t.filter(x=>x.fin>=auj).sort((x,y)=>x.jour.localeCompare(y.jour)), passes=t.filter(x=>x.fin<auj).sort((x,y)=>y.jour.localeCompare(x.jour)), tri=[...venir,...passes];
+ const carte=(x,n)=>`<article class="passage${x.fin<auj?" vieux":""}"><small>${esc(dateLongue(x.jour))}${x.heure?" · "+esc(x.heure):""}</small><b>${esc(x.titre)}</b>${x.annule?'<span class="tag avere">ANNULÉ</span>':""}<small>📍 ${esc(x.ou)}</small>${x.bouton?`<button type="button" data-n="${n}">${x.bouton}</button>`:""}</article>`;
+ mini(`<div class="fartiste">${/^(https:\/\/|data:image\/jpeg)/.test(a.photo)?`<img src="${esc(a.photo)}" alt="">`:"<i>🎤</i>"}<h2>${esc(a.nom)}</h2></div>${mentions(a.nom)}
+ <h4 class="rubrique">À venir</h4>${venir.map(carte).join("")||"<p>Rien d’annoncé pour l’instant.</p>"}
+ ${passes.length?`<h4 class="rubrique">Passés</h4>${passes.map((x,n)=>carte(x,venir.length+n)).join("")}`:""}
+ ${jeton&&!t.length?'<button type="button" id="artoter">Retirer cet artiste des suggestions</button>':""}`);
+ $("minic").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{$("mini").close();tri[b.dataset.n].aller()});
+ if($("artoter"))$("artoter").onclick=async()=>{
+  if(!confirm("Retirer « "+a.nom+" » des suggestions ?"))return;
+  try{await majPage("__annuaire",i=>({...i,liste:(i.liste||[]).filter(y=>cleArtiste(y.nom)!==k),retires:[...new Set([...(i.retires||[]),k])]}));suggestions();note($("artoter"),"✅ Sauvegardé.")}
+  catch(e){note($("artoter"),"Échec de l’enregistrement : "+e,false)}
+ };
+}
+document.addEventListener("click",e=>{const b=e.target.closest?.("[data-artiste]");if(b)voirArtiste(b.dataset.artiste)});
 function ligneArtiste(boite,a={},scenes=[]){
  const d=document.createElement("div");d.className="la";
  const noms=[...new Set([...scenes,a.scene].filter(Boolean))];
- d.innerHTML=`<input class="an_" placeholder="Nom de l’artiste" maxlength="100" value="${esc(a.nom)}"><label class="ph_">Photo ou visuel<input class="ap_" type="file" accept="image/*">${a.photo?"<small>Photo déjà enregistrée</small>":""}</label><label>Début<input class="ah_" type="time" value="${esc(a.heure)}"></label><label>Fin<input class="af_" type="time" value="${esc(a.fin)}"></label><label>Scène${scenes.length?`<select class="as_"><option value="">Aucune</option>${noms.map(n=>`<option ${n===a.scene?"selected":""}>${esc(n)}</option>`).join("")}</select>`:`<input class="as_" maxlength="60" value="${esc(a.scene)}">`}</label><button type="button" aria-label="Retirer cet artiste">✕</button>`;
+ d.innerHTML=`<input class="an_" list="lartistes" placeholder="Nom de l’artiste (choisir ou écrire)" maxlength="100" autocomplete="off" value="${esc(a.nom)}"><label class="ph_">Photo ou visuel<input class="ap_" type="file" accept="image/*">${a.photo?"<small>Photo déjà enregistrée</small>":""}</label><label>Début<input class="ah_" type="time" value="${esc(a.heure)}"></label><label>Fin<input class="af_" type="time" value="${esc(a.fin)}"></label><label>Scène${scenes.length?`<select class="as_"><option value="">Aucune</option>${noms.map(n=>`<option ${n===a.scene?"selected":""}>${esc(n)}</option>`).join("")}</select>`:`<input class="as_" maxlength="60" value="${esc(a.scene)}">`}</label><button type="button" aria-label="Retirer cet artiste">✕</button>`;
  d.dataset.photo=a.photo||"";d.querySelector("button").onclick=()=>d.remove();boite.append(d);
+ // un artiste déjà connu reprend sa photo
+ suggestions();let reprise=false;
+ d.querySelector(".an_").addEventListener("input",ev=>{
+  const x=annuaire().get(cleArtiste(ev.target.value));
+  if(x?.photo&&(!d.dataset.photo||reprise)){d.dataset.photo=x.photo;reprise=true}else if(!x&&reprise){d.dataset.photo="";reprise=false}
+  let m=d.querySelector(".connu");if(!m){m=document.createElement("small");m.className="connu";ev.target.after(m)}
+  m.textContent=x?"✓ Artiste déjà dans la base"+(x.photo?", photo reprise":""):"";
+ });
 }
 function champsArtistes(boite,liste_=[],scenes=[]){
- boite.innerHTML='<p><b>Artistes à l’affiche</b> (soirée, plateau…)</p><div></div><button type="button">＋ Ajouter un artiste</button>';
+ boite.innerHTML='<p><b>Artistes</b> (un par un : ils seront proposés la prochaine fois)</p><div></div><button type="button">＋ Ajouter un artiste</button>';
  const zone=boite.querySelector("div");
  (liste_||[]).forEach(a=>ligneArtiste(zone,a,scenes));
  boite.querySelector(":scope>button").onclick=()=>ligneArtiste(zone,{},scenes);
@@ -997,7 +1047,7 @@ function culture(l,scene,aModifier){
  c.innerHTML=`<h2>${esc(l.nom)}</h2><p id="um" role="status"></p>${l.cat==="festival"?festinfo(f)+liens(f):""}
  ${jeton&&l.cat==="festival"?`<details><summary>Dates et style</summary><div class="date"><label>Début<input id="fdu" type="date" value="${i.dates?.du||""}"></label><label>Fin<input id="fau" type="date" value="${i.dates?.au||""}"></label></div><label>Style<input id="fsty" list="styles" maxlength="60" value="${esc(i.style)}"></label><button id="fok" class="go">Enregistrer</button></details>`:""}
  ${sc.length?`<div class="puces"><button data-sc="" class="${scene?"":"on"}">Toutes les scènes</button>${sc.map((s,k)=>`<button data-sc="${k}" class="${s.nom===scene?"on":""}">🎤 ${esc(s.nom)}</button>`).join("")}</div>`:""}
- ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${quandDans(p.date,finp(p))}</span></h4>`:""}<article class="artiste ${p.une?"une":""}">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:p.expo?'<i>🖼️</i>':'<i>🎵</i>'}<div><b>${esc(p.titre)}</b>${mentions(p.titre)}${p.expo?'<span class="tag style bas">🖼️ Exposition</span>':""}${horaire(p)?`<small>${esc(horaire(p))}</small>`:""}${periode(p.date,p.dateFin)?`<small>${periode(p.date,p.dateFin)}</small>`:""}${p.style?`<span class="tag style bas">${esc(p.style)}</span>`:""}${p.annule?'<span class="tag avere">ANNULÉ</span>':""}${p.complet?'<span class="tag avere">SOLD OUT</span>':""}${affiche(p.artistes,p.heure,true)}${coeur(kp(l.id,p))}</div><details class="menu"><summary aria-label="Options">⋯</summary><div>${p.complet||p.annule?"":`<button data-complet="${k}">Signaler complet</button>`}<button data-abus="${k}">Signaler l’artiste</button>${jeton?`<button data-une="${k}">${p.une?"Retirer de la sélection":"★ Mettre en avant"}</button><button data-mention="${k}">Étiquettes artiste</button>`:""}${jeton?` <button data-modif="${k}">Modifier</button> <button data-annul="${k}">${p.annule?"Rétablir":"Annuler"}</button><button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></details></article>`).join("")||"<p>Programme non renseigné.</p>"}
+ ${prog.map((p,k)=>`${p.date!==jourCourant?`<h4 class="jourag">${long(jourCourant=p.date)} <span>${quandDans(p.date,finp(p))}</span></h4>`:""}<article class="artiste ${p.une?"une":""}">${/^(https:\/\/|data:image\/jpeg)/.test(p.photo)?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:p.expo?'<i>🖼️</i>':'<i>🎵</i>'}<div><b>${esc(p.titre)}</b>${nomsArtistes(p.artistes)}${mentions(p.titre)}${p.expo?'<span class="tag style bas">🖼️ Exposition</span>':""}${horaire(p)?`<small>${esc(horaire(p))}</small>`:""}${periode(p.date,p.dateFin)?`<small>${periode(p.date,p.dateFin)}</small>`:""}${p.style?`<span class="tag style bas">${esc(p.style)}</span>`:""}${p.annule?'<span class="tag avere">ANNULÉ</span>':""}${p.complet?'<span class="tag avere">SOLD OUT</span>':""}${affiche(p.artistes,p.heure,true)}${coeur(kp(l.id,p))}</div><details class="menu"><summary aria-label="Options">⋯</summary><div>${p.complet||p.annule?"":`<button data-complet="${k}">Signaler complet</button>`}<button data-abus="${k}">Signaler l’artiste</button>${jeton?`<button data-une="${k}">${p.une?"Retirer de la sélection":"★ Mettre en avant"}</button><button data-mention="${k}">Étiquettes artiste</button>`:""}${jeton?` <button data-modif="${k}">Modifier</button> <button data-annul="${k}">${p.annule?"Rétablir":"Annuler"}</button><button data-bascule="${k}">${p.complet?"En vente":"Complet"}</button> <button data-ote="${k}">Retirer</button>`:""}</div></details></article>`).join("")||"<p>Programme non renseigné.</p>"}
  <p><button class="lien" id="uprop">→ Proposer une programmation</button></p>
  ${jeton?`<details id="uf"><summary>Ajouter au programme</summary>${choixType("ux",/Musée|Galerie/.test(l.sous))}<label>Titre de la soirée ou de l’exposition, ou nom de l’artiste<input id="ut"></label><div class="date"><label>Date de début<input id="ud" type="date"></label><label>Date de fin (si différente)<input id="udf" type="date"></label><label>Début<input id="uh" type="time"></label><label>Fin<input id="ufin" type="time"></label><label>Scène<select id="us"><option value="">Aucune</option>${[...new Set([...sc.map(s=>s.nom),...tout.map(p=>p.scene).filter(Boolean)])].map(n=>`<option>${esc(n)}</option>`).join("")}</select></label></div><label>Style<input id="ust" list="styles" maxlength="60" placeholder="rock, humour…"></label><label>Photo (fichier, facultative)<input id="up" type="file" accept="image/*"></label><div id="uart"></div><button id="uadd" class="go">Enregistrer</button></details>`:""}
  <div ${grand(l)?"":"hidden"}><h4>Inclusivité et accès</h4><div class="tuiles">${CRIT.map((n,k)=>`<div class="${crit[n]||""}"><span>${n}</span>${jeton?`<select data-crit="${k}">${[["","?"],["oui","Oui"],["non","Non"]].map(([v,t])=>`<option value="${v}" ${(crit[n]||"")===v?"selected":""}>${t}</option>`).join("")}</select>`:`<b>${crit[n]==="oui"?"✓ Oui":crit[n]==="non"?"✕ Non":"?"}</b>`}</div>`).join("")}</div>
@@ -1059,7 +1109,7 @@ function culture(l,scene,aModifier){
    brouillons[l.id]={n,modif};
    $("uadd").disabled=true;$("uadd").textContent="Enregistrement…";
    const ok=await sauver({...i,prog:modif?tout.map(p=>p===modif?n:p):[...tout,n]});
-   if(ok){delete brouillons[l.id];culture(l);const c_=[...$("cucontenu").querySelectorAll("article")].find(a=>a.querySelector("b")?.textContent===n.titre);c_?.scrollIntoView?.({block:"center"});if($("uadd")){$("uf").open=true;note($("uadd"),"✅ Programmation sauvegardée.")}}
+   if(ok){delete brouillons[l.id];memoriser();culture(l);const c_=[...$("cucontenu").querySelectorAll("article")].find(a=>a.querySelector("b")?.textContent===n.titre);c_?.scrollIntoView?.({block:"center"});if($("uadd")){$("uf").open=true;note($("uadd"),"✅ Programmation sauvegardée.")}}
    else{$("uadd").disabled=false;$("uadd").textContent="Enregistrer"}
   };
   const repere=(cle,liste,defaut)=>{const nom=$("uz").value.trim()||defaut;placer("culture",([lat,lon])=>sauver({...i,[cle]:[...liste.filter(z=>cle!=="scenes"||z.nom!==nom),{nom,lat,lon}]}))};
@@ -1663,8 +1713,8 @@ function trier(){
 function programmes(){
  lieux.forEach(l=>(fiches[l.id]?.infos?.prog||[]).forEach(p=>{
   const d=document.createElement("article");d.className="fait";d.dataset.g=p.expo?"Exposition":"Programmation";if(p.une)d.dataset.une=1;d.dataset.quand=quandAgenda(p);d.dataset.fin=finp(p);
-  d.innerHTML=`<span class="etiq">${p.expo?"Exposition":"Spectacle / concert"}</span>${p.annule?'<span class="tag avere">ANNULÉ</span>':""}<b>${esc(p.titre)}</b>${mentions(p.titre)}${horaire(p)?`<small>🕒 ${esc(horaire(p))}</small>`:""}${periode(p.date,p.dateFin)?`<small>📅 ${periode(p.date,p.dateFin)}</small>`:""}${p.style?`<span class="tag style bas">${esc(p.style)}</span>`:""}<small>📍 ${esc([l.nom,ville(l.pos)].filter(Boolean).join(", "))}</small>${affiche(p.artistes,p.heure)}${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button>Voir le lieu</button>`;
-  d.querySelector("button").onclick=()=>{$("agenda").close();culture(l)};
+  d.innerHTML=`<span class="etiq">${p.expo?"Exposition":"Spectacle / concert"}</span>${p.annule?'<span class="tag avere">ANNULÉ</span>':""}<b>${esc(p.titre)}</b>${nomsArtistes(p.artistes)}${mentions(p.titre)}${horaire(p)?`<small>🕒 ${esc(horaire(p))}</small>`:""}${periode(p.date,p.dateFin)?`<small>📅 ${periode(p.date,p.dateFin)}</small>`:""}${p.style?`<span class="tag style bas">${esc(p.style)}</span>`:""}<small>📍 ${esc([l.nom,ville(l.pos)].filter(Boolean).join(", "))}</small>${detailsArtistes(p.artistes)?affiche(p.artistes,p.heure):""}${p.complet?'<span class="tag avere">SOLD OUT</span> ':""}<button class="vlieu">Voir le lieu</button>`;
+  d.querySelector(".vlieu").onclick=()=>{$("agenda").close();culture(l)};
   if(jeton){
    const m=document.createElement("button");m.textContent="Modifier";m.onclick=()=>{$("agenda").close();culture(l,undefined,p)};
    const s=document.createElement("button");s.textContent="Supprimer";s.onclick=async()=>{
@@ -1723,13 +1773,13 @@ function note(ref,texte,ok=true){
 async function agenda(){
  $("evs").textContent="Chargement…";
  try{
-  const ev=await api("/rest/v1/evenements?select=*&order=jour.desc");
-  try{(await api("/rest/v1/fiches?select=*&lieu=in.(__luttes)")).forEach(f=>fiches[f.lieu]=f)}catch(e){}
+  const ev=await api("/rest/v1/evenements?select=*&order=jour.desc");evsTous=ev;
+  try{(await api("/rest/v1/fiches?select=*&lieu=in.(__luttes,__annuaire)")).forEach(f=>fiches[f.lieu]=f)}catch(e){}
   $("evs").innerHTML='<p id="vide">Rien d’annoncé pour l’instant.</p>';
   ev.forEach(e=>{
    const d=document.createElement("article");d.className="fait";d.dataset.g=e.genre;if(e.annule)d.dataset.annule=1;d.dataset.quand=e.jour+(e.heure||"");d.dataset.fin=finde(e);
    const v=e.lat?ville([e.lat,e.lon]):"", lieu=[e.adresse,v&&!String(e.adresse).includes(v)?v:""].filter(Boolean).join(", ");
-   d.innerHTML=`<span class="etiq">${esc(e.genre)}${e.valide?"":" · à valider"}</span>${e.annule?'<span class="tag avere">ANNULÉ</span>':""}<b>${esc(e.titre)}</b><small>🕒 ${esc(e.heure||"Heure à préciser")}</small>${periode(e.jour,e.jour_fin)?`<small>📅 ${periode(e.jour,e.jour_fin)}</small>`:""}${e.style&&e.genre!=="Manifestation"?`<span class="tag style bas">${esc(e.style)}</span>`:""}<small>📍 ${esc(lieu||"Lieu à préciser")}</small>${e.details?`<p>${esc(e.details)}</p>`:""}${affiche(e.artistes,e.heure)}${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
+   d.innerHTML=`<span class="etiq">${esc(e.genre)}${e.valide?"":" · à valider"}</span>${e.annule?'<span class="tag avere">ANNULÉ</span>':""}<b>${esc(e.titre)}</b>${e.genre!=="Manifestation"?nomsArtistes(e.artistes):""}<small>🕒 ${esc(e.heure||"Heure à préciser")}</small>${periode(e.jour,e.jour_fin)?`<small>📅 ${periode(e.jour,e.jour_fin)}</small>`:""}${e.style&&e.genre!=="Manifestation"?`<span class="tag style bas">${esc(e.style)}</span>`:""}<small>📍 ${esc(lieu||"Lieu à préciser")}</small>${e.details?`<p>${esc(e.details)}</p>`:""}${(detailsArtistes(e.artistes)?affiche(e.artistes,e.heure):"")}${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
    if(e.participants&&e.genre!=="Manifestation"){const n=document.createElement("small");n.textContent="Participation : "+e.participants;d.append(n)}
    if(jeton&&e.valide&&e.jour<=aujourdhui()&&e.genre!=="Manifestation"){
     const s=document.createElement("label");s.innerHTML=`Participants (chiffre et source)<input maxlength="200" value="${esc(e.participants)}"><button type="button">Enregistrer</button>`;
@@ -1752,7 +1802,7 @@ async function agenda(){
    $("evs").append(d);
   });
  }catch(e){$("evs").innerHTML='<p id="vide" hidden></p><p>Manifs et événements indisponibles.</p>'}
- programmes();trier();vitrine();
+ programmes();trier();vitrine();suggestions();memoriser();
 }
 document.querySelectorAll("#ag button").forEach(b=>b.onclick=()=>{
  genreAg=b.dataset.g;document.querySelectorAll("#ag button").forEach(x=>x.classList.toggle("on",x===b));trier();
