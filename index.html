@@ -413,6 +413,8 @@ dialog#loupe{width:auto;max-width:96vw;max-height:94dvh;padding:0;background:non
 .hommage .appelfleur{border-left:3px solid #e26a9a;padding-left:10px;font-weight:700;color:#8c2a55}
 .grande{display:block;max-width:100%;max-height:70vh;margin:auto;border-radius:12px}
 .noms{list-style:none;padding:0}.noms li{border-bottom:1px solid var(--l);padding:8px 0}.noms small{display:block;color:var(--g)}
+#bandemobi{position:absolute;z-index:500;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;width:auto;margin:0;background:var(--n);color:#fff;border:0;border-bottom:3px solid var(--j);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:900;box-shadow:0 3px 10px #0003}#bandemobi em{font-style:normal;font-size:12px;color:var(--j)}
+@media(max-width:700px){#bandemobi{top:auto;bottom:138px}#zone:has(#sf:not([hidden])) #bandemobi{bottom:196px}}
 </style>
 </head>
 <body>
@@ -499,6 +501,7 @@ dialog#loupe{width:auto;max-width:96vw;max-height:94dvh;padding:0;background:non
 </aside>
 <div id="zone">
  <main id="map"></main>
+ <button type="button" id="bandemobi" data-page="#mobilisations"><span>✊ Mobilisations en cours</span><em>Voir ›</em></button>
  <p class="boite" id="info" role="status" hidden></p>
  <div class="boite" id="rech"><button id="lo" type="button" aria-label="Rechercher">🔍</button><input id="rq" type="search" placeholder="Adresse ou lieu…" autocomplete="off"><div id="rr"></div></div>
  <details class="boite" id="legende"><summary>Légende</summary>
@@ -2030,7 +2033,7 @@ function pageMobilisations(){
  <div class="roles">${ROLES.filter(r=>!filtreRole||r[4]===filtreRole).map(([id,e,n,d])=>`<div><i>${e}</i><b>${n}</b><small>${d}</small></div>`).join("")}</div>
  <h2 id="mo-pratique">🎒 Infos pratiques</h2><section class="bloc texte"><h4>Avant</h4><p>Lire l’appel et le parcours, prévenir un proche, convenir d’un binôme et d’un point de retrouvailles, charger son téléphone et le verrouiller par un code.</p><h4>Dans le sac</h4><p>Eau, encas, traitement médical avec ordonnance, sérum physiologique, vêtements couvrants, chaussures où l’on peut marcher vite, numéro d’un·e avocat·e écrit sur la peau.</p><h4>Pendant</h4><p>Rester avec son binôme, repérer les rues de sortie, ne filmer les visages qu’avec accord.</p><h4>Après</h4><p>Vérifier que tout le monde est rentré, se reposer, en parler.</p>
  <button type="button" class="aidemanif large" data-aide="">🛟 En cas de problème : avocats et conseils</button><p><a href="#violences">Connaître ses droits face à la répression →</a></p></section>
- <h2 id="mo-histo">🗂️ Historique des manifs</h2><div id="mpassees"></div>
+ <h2 id="mo-histo">🗂️ Historique des manifs à Tours</h2><div id="mpassees"></div>
  ${historique(bilans)}
  <button type="button" class="go" data-ajout="bilan">＋ ${jeton?"Ajouter":"Proposer"} le bilan d’une manif</button></div>`;
 }
