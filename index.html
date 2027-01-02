@@ -321,7 +321,7 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 .roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.roles>div{background:#fff;border:1px solid #e4e6ec;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px}.roles i{font-style:normal;font-size:24px}.roles b{font-size:13px}.roles small{font-size:11.5px;color:var(--g);line-height:1.4}.roles a{font-size:11.5px;font-weight:700;color:#b3122f}
 .bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0;text-transform:uppercase}#mavenir h3,#mpassees .titre,.note-bilan option{text-transform:uppercase}
 .mois{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}.mois button{font-size:12px;padding:7px 2px;border-radius:12px;background:#fff;color:#6b707c}.mois button.plein{color:var(--n);font-weight:900}.mois button.on{background:var(--n);color:#fff;border-color:var(--n)}.mois small{display:inline-block;background:var(--j);color:var(--n);border-radius:8px;padding:0 5px;font-size:10px}
-.casesag{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0}.casesag label{width:auto;margin:0}.volets{margin:6px 0 10px}#cucontenu [hidden]{display:none!important}#cucontenu .surcarte{margin-top:12px}
+#cucontenu h2 .safe{float:none;display:inline-block;vertical-align:middle;margin-left:4px}.casesag{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0}.casesag label{width:auto;margin:0}.volets{margin:6px 0 10px}#cucontenu [hidden]{display:none!important}#cucontenu .surcarte{margin-top:12px}
 .note{display:block;width:100%;margin:6px 0 0;font-size:13px;font-weight:700;color:#12602c}.note.rate{color:#b3122f}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.bilan dl .arr{grid-column:1/-1}.humain{border:1px solid #f0d5da;background:#fff8f9;border-radius:14px;padding:10px 12px;margin:10px 0}.humain h4{margin:0 0 6px}.humain p{margin:4px 0}.humain .totaux{font-size:16px}.humain .graves span{display:inline-block;font-size:11px;font-weight:700;background:#fff;border:1px solid #e4c3ca;border-radius:20px;padding:3px 9px;margin:0 4px 4px 0}.humain ul{margin:4px 0;padding-left:18px;font-size:13px}.humain li small{display:block;color:var(--g)}
 .bilan dd small{display:block;font-weight:400;font-size:11.5px;color:var(--g);margin-bottom:4px}
 .trajet{list-style:none;margin:12px 0;padding:0}.trajet li{position:relative;padding:0 0 14px 30px}.trajet li::before{content:"";position:absolute;left:4px;top:3px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid #b3122f}.trajet li.depart::before{border-color:#0b5d2a}.trajet li:not(:last-child)::after{content:"";position:absolute;left:11px;top:21px;bottom:0;width:2px;background:#d9dbe3}.trajet li:last-child{padding-bottom:0}.trajet small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.trajet b{display:block;font-size:14px}.trajet span{display:inline-block;margin-top:4px;font-size:12px;background:#fdecef;color:#8a0f24;border-radius:10px;padding:3px 9px}
@@ -970,13 +970,15 @@ async function reduire(f,max=240){
 // la fiche du lieu en lecture : notes, témoignages, faits et suites (sans les formulaires)
 function ficheLecture(l){
  const d=fiche(l);
- d.querySelectorAll(".cu,.lieu,.modif,.fed,details,.x,.xm,.m,.genre,h3,.ville").forEach(x=>x.remove());
+ d.querySelectorAll(".cu,.lieu,.modif,.fed,details,.x,.xm,.m,.genre,h3,.ville,.safe").forEach(x=>x.remove());
  const b=document.createElement("button");b.type="button";b.className="go surcarte";b.textContent="📍 Voir sur la carte pour voter ou signaler";
  b.onclick=()=>{$("culture").close();$("agenda").close();l.m.addTo(map);aller(l)};d.append(b);
  return d;
 }
 function ongletsLieu(l){
  const c=$("cucontenu"), prog=document.createElement("div"), titre=c.querySelector("h2"), msg=$("um");
+ // le logo SAFE à côté du nom, quel que soit l’onglet
+ if(fiches[l.id]?.surete===5&&!fiches[l.id].faits?.length)titre.insertAdjacentHTML("beforeend",' <span class="safe">SAFE</span>');
  prog.append(...[...c.childNodes].filter(n=>n!==titre&&n!==msg));
  const t=document.createElement("div");t.className="onglets volets";
  t.innerHTML='<button type="button" class="on">📅 Programme</button><button type="button">📋 Notes, témoignages, faits</button>';
