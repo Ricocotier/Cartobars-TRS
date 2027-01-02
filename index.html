@@ -319,7 +319,8 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 .besoins span{display:inline-block;font-size:12px;background:#f1f2f5;border-radius:20px;padding:3px 9px;margin:3px 4px 0 0}
 .filtres{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.filtres button{border-radius:20px;padding:6px 12px}.filtres button.on{background:var(--n);color:#fff;border-color:var(--n)}
 .roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.roles>div{background:#fff;border:1px solid #e4e6ec;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px}.roles i{font-style:normal;font-size:24px}.roles b{font-size:13px}.roles small{font-size:11.5px;color:var(--g);line-height:1.4}.roles a{font-size:11.5px;font-weight:700;color:#b3122f}
-.bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.bilan dl .arr{grid-column:1/-1}.humain{border:1px solid #f0d5da;background:#fff8f9;border-radius:14px;padding:10px 12px;margin:10px 0}.humain h4{margin:0 0 6px}.humain p{margin:4px 0}.humain .totaux{font-size:16px}.humain .graves span{display:inline-block;font-size:11px;font-weight:700;background:#fff;border:1px solid #e4c3ca;border-radius:20px;padding:3px 9px;margin:0 4px 4px 0}.humain ul{margin:4px 0;padding-left:18px;font-size:13px}.humain li small{display:block;color:var(--g)}
+.bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0;text-transform:uppercase}#mavenir h3,#mpassees .titre,.note-bilan option{text-transform:uppercase}
+.note{display:block;width:100%;margin:6px 0 0;font-size:13px;font-weight:700;color:#12602c}.note.rate{color:#b3122f}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.bilan dl .arr{grid-column:1/-1}.humain{border:1px solid #f0d5da;background:#fff8f9;border-radius:14px;padding:10px 12px;margin:10px 0}.humain h4{margin:0 0 6px}.humain p{margin:4px 0}.humain .totaux{font-size:16px}.humain .graves span{display:inline-block;font-size:11px;font-weight:700;background:#fff;border:1px solid #e4c3ca;border-radius:20px;padding:3px 9px;margin:0 4px 4px 0}.humain ul{margin:4px 0;padding-left:18px;font-size:13px}.humain li small{display:block;color:var(--g)}
 .bilan dd small{display:block;font-weight:400;font-size:11.5px;color:var(--g);margin-bottom:4px}
 .trajet{list-style:none;margin:12px 0;padding:0}.trajet li{position:relative;padding:0 0 14px 30px}.trajet li::before{content:"";position:absolute;left:4px;top:3px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid #b3122f}.trajet li.depart::before{border-color:#0b5d2a}.trajet li:not(:last-child)::after{content:"";position:absolute;left:11px;top:21px;bottom:0;width:2px;background:#d9dbe3}.trajet li:last-child{padding-bottom:0}.trajet small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.trajet b{display:block;font-size:14px}.trajet span{display:inline-block;margin-top:4px;font-size:12px;background:#fdecef;color:#8a0f24;border-radius:10px;padding:3px 9px}
 .finbloc{margin-top:14px;background:#f6f7f9;border-radius:16px;padding:12px}.finbloc h4{margin:0}.finbloc p{margin:2px 0 8px}.fin{background:#fff;border:1px solid #e4e6ec;border-left:4px solid #b3122f;border-radius:12px;padding:10px;margin-bottom:8px}.fin header{display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:0;min-height:0;color:inherit;position:static}.fin header b{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#b3122f}.fin header button{width:30px;height:30px;border-radius:50%;padding:0;background:#f1f2f5;border:0;color:var(--n);font-weight:700}.fin header button[hidden]{display:none}.fin input{display:block;width:100%;box-sizing:border-box}#pfin{width:100%;border-style:dashed;background:#fff}
@@ -761,7 +762,7 @@ function suivi(){
   d.innerHTML=`<div class="compteur"><b>${age===null?"–":age}</b><small>${age===null?"jamais vérifié":age>1?"jours":"jour"}</small></div><div class="qui"><b>${esc(l.nom)}</b><small>${[ville(l.pos),nb+" à venir"].filter(Boolean).map(esc).join(" · ")}</small>${age===null?"":`<small>Vérifié le ${jour(i.verif)}</small>`}</div><div class="actions"></div>`;
   const bouton=(t,fn,cl="")=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.className=cl;b.onclick=fn;d.querySelector(".actions").append(b)};
   const sauver=async plus=>{
-   try{const vieux=fiches[l.id];await majPage(l.id,x=>({...x,...plus}));fiches[l.id]={...vieux,...fiches[l.id]};lister();majSuivi();suivi()}catch(e){alert("Échec : "+e)}
+   try{const vieux=fiches[l.id];await majPage(l.id,x=>({...x,...plus}));fiches[l.id]={...vieux,...fiches[l.id]};lister();majSuivi();suivi()}catch(e){note(dernierBouton,"Échec de l’enregistrement : "+e,false)}
   };
   if(exclu)bouton("↩ Réinclure",()=>sauver({suivi:true}),"ok");
   else{
@@ -845,7 +846,7 @@ function formulaire(k,prec={},{anciens,apres,signalement,affaires}={}){
     const avant=(anciens||[]).map(empreinte);
     await majListe(k,i=>({...i,liste:[...i.liste.filter(x=>!avant.includes(empreinte(x))),...nouvelles]}));
     if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
-    $("mini").close();rafraichirListes();apres?.();if(signalement)attente();alert("Publié dans la liste.");
+    rafraichirListes();apres?.();if(signalement)attente();$("am").textContent="✅ Sauvegardé dans la liste.";
    }else{
     await api("/rest/v1/signalements","POST",{lieu:"__liste",nom,type:a?"Liste artistes":"Liste boycott",recit:nouvelles.map(m=>`${a?m.statut+" : ":""}${m.type}. ${m.detail}`).join("\n").slice(0,1500),donnees:{liste:k,entrees:nouvelles}});
     $("am").textContent="Envoyé aux modérateurs, merci.";
@@ -985,7 +986,7 @@ function culture(l,scene,aModifier){
    for(const k in infos)if(empreinte(infos[k])!==empreinte(i[k]))neuf[k]=infos[k];
    await api("/rest/v1/fiches","POST",{lieu:l.id,infos:neuf},"resolution=merge-duplicates");
    fiches[l.id]={...f,...actuel,lieu:l.id,infos:neuf};lister();culture(l);return true;
-  }catch(e){dire("Échec : "+e);alert("Non enregistré : "+e+(String(e).startsWith("401")?"\nReconnectez-vous : votre saisie est conservée tant que la page reste ouverte.":""));return false}
+  }catch(e){const t="Échec de l’enregistrement : "+e+(String(e).startsWith("401")?" Reconnectez-vous : votre saisie est conservée tant que la page reste ouverte.":"");dire(t);note($("uadd")?.disabled?$("uadd"):dernierBouton,t,false);return false}
  };
  const envoyer=async(type,recit)=>{try{await api("/rest/v1/signalements","POST",{lieu:l.id,nom:l.nom,type,recit});dire("Envoyé aux modérateurs, merci.")}catch(e){dire("Envoi impossible : "+e)}$("um").scrollIntoView?.({block:"nearest"})};
  sur("[data-annul]",d=>sauver({...i,prog:tout.map(p=>p===prog[d.annul]?{...p,annule:!p.annule}:p)}));
@@ -1023,14 +1024,14 @@ function culture(l,scene,aModifier){
    let photo=modif?.photo||"";
    if($("up").files[0])try{photo=await reduire($("up").files[0])}catch(e){return dire("Image illisible : essayez un JPEG ou un PNG.")}
    let artistes;
-   try{artistes=await lireArtistes($("uart"))}catch(e){return alert("Non enregistré : "+e)}
+   try{artistes=await lireArtistes($("uart"))}catch(e){return note($("uadd"),"Échec de l’enregistrement : "+e,false)}
    const n={...modif,artistes,titre:$("ut").value.trim(),date:$("ud").value,dateFin:$("udf").value,heure:$("uh").value,fin:$("ufin").value,style:$("ust").value.trim(),scene:$("us").value.trim(),photo,expo:$("ux").value==="expo"};
    if(!n.titre||!n.date)return dire("Titre et date nécessaires.");
    if(n.dateFin&&n.dateFin<n.date)return dire("La date de fin précède la date de début.");
    brouillons[l.id]={n,modif};
    $("uadd").disabled=true;$("uadd").textContent="Enregistrement…";
    const ok=await sauver({...i,prog:modif?tout.map(p=>p===modif?n:p):[...tout,n]});
-   if(ok){delete brouillons[l.id];culture(l);const c_=[...$("cucontenu").querySelectorAll("article")].find(a=>a.querySelector("b")?.textContent===n.titre);c_?.scrollIntoView?.({block:"center"});alert("Programmation enregistrée.")}
+   if(ok){delete brouillons[l.id];culture(l);const c_=[...$("cucontenu").querySelectorAll("article")].find(a=>a.querySelector("b")?.textContent===n.titre);c_?.scrollIntoView?.({block:"center"});if($("uadd")){$("uf").open=true;note($("uadd"),"✅ Programmation sauvegardée.")}}
    else{$("uadd").disabled=false;$("uadd").textContent="Enregistrer"}
   };
   const repere=(cle,liste,defaut)=>{const nom=$("uz").value.trim()||defaut;placer("culture",([lat,lon])=>sauver({...i,[cle]:[...liste.filter(z=>cle!=="scenes"||z.nom!==nom),{nom,lat,lon}]}))};
@@ -1198,7 +1199,7 @@ function brancherEditeur(d,l,f,faits,hist){
    const maj={...f,...a,[cle]:liste}, br=brouillonsFiche[l.id];
    if(br)br.base=empreinte(maj);
    afficher(maj,"Retiré.");
-  }catch(e){alert("Échec de la suppression : "+e)}
+  }catch(e){note(dernierBouton,"Échec de la suppression : "+e,false)}
  }
  async function enregistrer(){
   const c=lire();
@@ -1364,7 +1365,7 @@ function listeFermes(){
     const retour=fermes.filter(y=>y.marque===id);fermes=fermes.filter(y=>y.marque!==id);
     retour.forEach(({m,marque,...y})=>creer(y));lieux.sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
     lister();listeFermes()}
-   catch(e){alert("Échec : "+e);b.disabled=false}
+   catch(e){note(b,"Échec : "+e,false);b.disabled=false}
   };
   d.append(b);$("fe").append(d);
  });
@@ -1530,7 +1531,7 @@ function montrer(){
  liste(vue).forEach(x=>{
   const l=lieux.find(l=>l.id===x.lieu), t=vue==="Témoignages", d=document.createElement("article");d.className="sigcarte";
   d.innerHTML=`<small>${jour(x.cree?.slice(0,10))}</small><h3>${esc(x.nom||l?.nom||x.lieu)}</h3><span class="tag rumeur">${esc(t?`Témoignage ${ressenti(x)} · ${x.note}/5`:x.type)}</span><p>${esc(t?x.temoignage:x.recit)}</p>${x.contact?`<p><b>Contact :</b> ${esc(x.contact)}</p>`:""}`;
-  const bouton=(nom,fn)=>{const b=document.createElement("button");b.textContent=nom;b.onclick=async()=>{try{await fn()}catch(e){alert("Échec : "+e)}};d.append(b," ")};
+  const bouton=(nom,fn)=>{const b=document.createElement("button");b.textContent=nom;b.onclick=async()=>{try{await fn()}catch(e){note(b,"Échec : "+e,false)}};d.append(b," ")};
   const maj=async(table,methode,corps)=>{await api(`/rest/v1/${table}?id=eq.${x.id}`,methode,corps);if(table==="votes")await chargerVotes();await attente()};
   const p=/Position : ([-\d.]+), ([-\d.]+)/.exec(x.recit);
   if(l||p)bouton("Voir le lieu",()=>{$("boite").close();if(l){l.m.addTo(map);aller(l)}else map.setView([+p[1],+p[2]],18)});
@@ -1578,7 +1579,7 @@ document.addEventListener("click",async e=>{
  try{
   if(d.suppr){const m=entrees(k)[d.suppr];if(!confirm("Retirer « "+m.nom+" : "+m.type+" » de la liste ?"))return;await majListe(k,i=>({...i,liste:sansUn(i.liste,m)}));rafraichirListes()}
   if(d.hom){if(!confirm("Ne plus afficher cette étiquette pour ce titre ?"))return;await majListe("artiste",i=>({...i,exclus:[...(i.exclus||[]),d.hom]}));b.closest(".mention").remove()}
- }catch(x){alert("Échec : "+x)}
+ }catch(x){note(dernierBouton,"Échec : "+x,false)}
 });
 document.addEventListener("change",e=>{
  const id=e.target.dataset?.mien;if(id===undefined)return;
@@ -1647,20 +1648,64 @@ function programmes(){
   $("evs").append(d);
  }));
 }
+// le bilan d’une manif de l’agenda : le lien choisi, sinon la même date (et le même nom s’il y a un doute)
+function bilanDe(e,ev){
+ const l=infosDe("__luttes").bilans||[], choisi=l.find(b=>b.evs?.includes(e.id));
+ if(choisi)return choisi;
+ const jour=l.filter(b=>b.date>=e.jour&&b.date<=finde(e).slice(0,10)&&!b.evs?.length), t=sansAccent(e.titre);
+ const memes=jour.filter(b=>{const n=sansAccent(b.nom);return n&&(t.includes(n)||n.includes(t))});
+ if(memes.length===1)return memes[0];
+ return jour.length===1&&ev.filter(x=>x.genre==="Manifestation"&&x.valide&&!x.annule&&x.jour===e.jour).length===1?jour[0]:null;
+}
+function lienBilan(d,e,ev){
+ const l=infosDe("__luttes").bilans||[], b=bilanDe(e,ev);
+ if(b){const v=document.createElement("button");v.type="button";v.className="vbilan";v.textContent="📊 Voir le bilan dans l’historique";v.onclick=()=>voirBilan(b);d.append(v)}
+ if(!jeton)return;
+ const s=document.createElement("label");s.className="note-bilan";
+ if(!l.length){s.textContent="Aucun bilan dans l’historique des manifs pour le moment.";d.append(s);return}
+ const tri=recents(l);
+ s.innerHTML=`${b?"Bilan relié à ce bouton":"Relier à un bilan de l’historique"}<select><option value="">Choisir une manif…</option>${tri.map(([x,k])=>`<option value="${k}" ${x===b?"selected":""}>${esc(x.nom)} · ${esc(dateLongue(x.date))}</option>`).join("")}</select>`;
+ s.querySelector("select").onchange=async ev_=>{
+  const sel=ev_.target;if(sel.value==="")return;const cible=empreinte(l[sel.value]);
+  try{
+   await majPage("__luttes",i=>({...i,bilans:(i.bilans||[]).map(x=>{const evs=(x.evs||[]).filter(n=>n!==e.id);if(empreinte(x)===cible)evs.push(e.id);const y={...x,evs};if(!evs.length)delete y.evs;return y})}));
+   await agenda();
+   const n=$("evs").querySelector(`article[data-cle="e|${e.id}"] .note-bilan`);if(n)note(n,"✅ Sauvegardé.");
+  }catch(x){note(sel,"Échec de l’enregistrement : "+x,false)}
+ };
+ d.append(s);
+}
+async function voirBilan(b){
+ const cible=empreinte(b);$("agenda").close();document.querySelector("aside").classList.remove("open");
+ history.replaceState(null,"","#mobilisations");await ouvrirPage();await chargerManifs();
+ const k=(infosDe("__luttes").bilans||[]).findIndex(x=>empreinte(x)===cible);
+ $("bilan-"+k)?.scrollIntoView({block:"start"});
+}
+// message sous le bouton, à la place des fenêtres d’alerte
+let dernierBouton=null;
+document.addEventListener("click",e=>{const b=e.target.closest?.("button");if(b)dernierBouton=b},true);
+function note(ref,texte,ok=true){
+ if(!ref?.isConnected)return;
+ let p=ref.nextElementSibling;
+ if(!p?.classList.contains("note")){p=document.createElement("p");p.setAttribute("role","status");ref.after(p)}
+ p.className="note"+(ok?"":" rate");p.textContent=texte;p.scrollIntoView?.({block:"nearest"});
+}
 async function agenda(){
  $("evs").textContent="Chargement…";
  try{
   const ev=await api("/rest/v1/evenements?select=*&order=jour.desc");
+  try{(await api("/rest/v1/fiches?select=*&lieu=in.(__luttes)")).forEach(f=>fiches[f.lieu]=f)}catch(e){}
   $("evs").innerHTML='<p id="vide">Rien d’annoncé pour l’instant.</p>';
   ev.forEach(e=>{
    const d=document.createElement("article");d.className="fait";d.dataset.g=e.genre;if(e.annule)d.dataset.annule=1;d.dataset.quand=e.jour+(e.heure||"");d.dataset.fin=finde(e);
    const v=e.lat?ville([e.lat,e.lon]):"", lieu=[e.adresse,v&&!String(e.adresse).includes(v)?v:""].filter(Boolean).join(", ");
    d.innerHTML=`<span class="etiq">${esc(e.genre)}${e.valide?"":" · à valider"}</span>${e.annule?'<span class="tag avere">ANNULÉ</span>':""}<b>${esc(e.titre)}</b><small>🕒 ${esc(e.heure||"Heure à préciser")}</small>${periode(e.jour,e.jour_fin)?`<small>📅 ${periode(e.jour,e.jour_fin)}</small>`:""}${e.style&&e.genre!=="Manifestation"?`<span class="tag style bas">${esc(e.style)}</span>`:""}<small>📍 ${esc(lieu||"Lieu à préciser")}</small>${e.details?`<p>${esc(e.details)}</p>`:""}${affiche(e.artistes,e.heure)}${jeton?`${e.valide?"":`<input type="date" value="${e.jour}"><input class="h" value="${esc(e.heure)}" placeholder="Heure"><input class="a" value="${esc(e.adresse)}" placeholder="Lieu"><button class="ok">Valider</button>`} <button class="non">Supprimer</button>`:""}`;
-   if(e.participants){const n=document.createElement("small");n.textContent="Participation : "+e.participants;d.append(n)}
-   if(jeton&&e.valide&&e.jour<=aujourdhui()){
+   if(e.participants&&e.genre!=="Manifestation"){const n=document.createElement("small");n.textContent="Participation : "+e.participants;d.append(n)}
+   if(jeton&&e.valide&&e.jour<=aujourdhui()&&e.genre!=="Manifestation"){
     const s=document.createElement("label");s.innerHTML=`Participants (chiffre et source)<input maxlength="200" value="${esc(e.participants)}"><button type="button">Enregistrer</button>`;
     s.querySelector("button").onclick=()=>agir("PATCH",{participants:s.querySelector("input").value.trim()});d.append(s);
    }
+   if(e.genre==="Manifestation"&&e.valide&&!e.annule&&finde(e)<aujourdhui())lienBilan(d,e,ev);
    if(jeton){const m=document.createElement("button");m.textContent="Modifier";m.onclick=()=>{
     const F=$("eform");["genre","titre","style","jour","jour_fin","heure","adresse","details"].forEach(k=>F.elements[k].value=e[k]||"");
     evModif=e.id;champsArtistes($("eart"),e.artistes);$("eart").hidden=e.genre==="Manifestation";posEv=e.lat?[e.lat,e.lon]:null;F.closest("details").open=true;F.scrollIntoView?.();
@@ -1703,7 +1748,7 @@ $("aedit").onclick=()=>{
 };
 $("asave").onclick=async()=>{
  const f={lieu:"__aide",infos:{texte:$("atxt").value}};
- try{await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches.__aide=f;afficherAide()}catch(e){alert("Échec : "+e)}
+ try{await api("/rest/v1/fiches","POST",f,"resolution=merge-duplicates");fiches.__aide=f;afficherAide();$("aform").hidden=false;$("atexte").hidden=true;$("aedit").hidden=true;note($("asave"),"✅ Sauvegardé.")}catch(e){note($("asave"),"Échec de l’enregistrement : "+e,false)}
 };
 ["culture","agenda","infos"].forEach(id=>$(id).addEventListener("mousedown",e=>{
  const r=$(id).getBoundingClientRect();
@@ -1799,7 +1844,7 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
    const rep_=id=>v(id)==="Je préfère ne pas répondre"?"":v(id), plainte=rep_("ppl"), oui=plainte==="Oui";
    e={date:v("pda"),lieu:v("pli"),texte:v("ptx"),agresseurs:v("pag_"),plainte,devenir:oui?rep_("pdv"):"",precisions:oui?v("pdp"):""};if(!e.texte)return stop("Écrivez votre témoignage.")}
   else if(sorte==="orga"){e={nom:v("pno"),date:v("pda"),lieu:v("pli"),texte:v("ptx"),roles:[...$("minic").querySelectorAll(".corps input:checked")].map(x=>x.value),sources};if(!e.nom||!e.texte)return stop("Donnez un nom et une description.")}
-  else if(sorte==="bilan"){const s_=id=>/^Non précisée?$/.test(v(id))?"":v(id);e={nom:v("pno"),date:v("pda"),affluences:[...$("minic").querySelectorAll(".aff")].map(d=>({nombre:d.querySelector(".an").value.trim(),source:d.querySelector(".as").value.trim()})).filter(a=>a.nombre||a.source),tmin:v("ptn"),tmax:v("ptm"),syndicats:s_("psy"),lesquels:v("pls"),meteo:[...$("minic").querySelectorAll(".met:checked")].map(c=>c.value),arrestations:v("pat"),depart:v("pdp"),fins:[...$("pfins").querySelectorAll(".fin")].map(d=>({lieu:d.querySelector(".fl").value.trim(),raison:d.querySelector(".fr").value.trim()})).filter(f=>f.lieu||f.raison),texte:v("ptx"),sources};if(!e.nom||!e.date)return stop("Le nom et la date sont obligatoires.");if($("pat").validity.badInput||!/^\d*$/.test(e.arrestations))return stop("Le nombre d’arrestations doit être un entier.");if(e.affluences.some(a=>!a.nombre))return stop("Indiquez le chiffre d’affluence.");if([...$("minic").querySelectorAll(".temps input")].some(c=>c.validity.badInput||c.validity.rangeUnderflow||c.validity.rangeOverflow))return stop("Température non reconnue.");if(e.tmin!==""&&e.tmax!==""&&+e.tmin>+e.tmax)return stop("La température minimale dépasse la maximale.");if(e.fins.some(f=>!f.lieu))return stop("Indiquez le lieu de chaque fin de manif.")}
+  else if(sorte==="bilan"){const s_=id=>/^Non précisée?$/.test(v(id))?"":v(id);e={nom:v("pno"),date:v("pda"),affluences:[...$("minic").querySelectorAll(".aff")].map(d=>({nombre:d.querySelector(".an").value.trim(),source:d.querySelector(".as").value.trim()})).filter(a=>a.nombre||a.source),tmin:v("ptn"),tmax:v("ptm"),syndicats:s_("psy"),lesquels:v("pls"),meteo:[...$("minic").querySelectorAll(".met:checked")].map(c=>c.value),arrestations:v("pat"),...(prec.evs?{evs:prec.evs}:{}),depart:v("pdp"),fins:[...$("pfins").querySelectorAll(".fin")].map(d=>({lieu:d.querySelector(".fl").value.trim(),raison:d.querySelector(".fr").value.trim()})).filter(f=>f.lieu||f.raison),texte:v("ptx"),sources};if(!e.nom||!e.date)return stop("Le nom et la date sont obligatoires.");if($("pat").validity.badInput||!/^\d*$/.test(e.arrestations))return stop("Le nombre d’arrestations doit être un entier.");if(e.affluences.some(a=>!a.nombre))return stop("Indiquez le chiffre d’affluence.");if([...$("minic").querySelectorAll(".temps input")].some(c=>c.validity.badInput||c.validity.rangeUnderflow||c.validity.rangeOverflow))return stop("Température non reconnue.");if(e.tmin!==""&&e.tmax!==""&&+e.tmin>+e.tmax)return stop("La température minimale dépasse la maximale.");if(e.fins.some(f=>!f.lieu))return stop("Indiquez le lieu de chaque fin de manif.")}
   else{e={id:prec.id||"l"+Date.now().toString(36),nom:v("pno"),resume:v("pre"),texte:v("ptx"),sources};if(!e.nom)return stop("Donnez un nom à la lutte.")}
   if(proposition&&!v("pmo")&&!differences(proposition,e).length)return stop("Vous n’avez rien modifié.");
   $("pok").disabled=true;
@@ -1814,7 +1859,7 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
      }
      k<0?l.push(e):l[k]=e;return {...i,[s.champ]:l}});
     if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
-    $("mini").close();dessinerPage();if(signalement)attente();alert("Publié.");
+    dessinerPage();if(signalement)attente();$("am").textContent="✅ Sauvegardé.";
    }else{
     await api("/rest/v1/signalements","POST",{lieu:"__page",nom:(e.nom||"Témoignage anonyme").slice(0,190),type:proposition?"Page : modification proposée":s.type,recit:((proposition?v("pmo")||"Modification proposée":e.texte)||e.nom).slice(0,1500),donnees:{page:sorte,entree:e,...(proposition?{avant:proposition}:{})}});
     $("am").textContent="Envoyé aux modérateurs, merci.";
@@ -1891,7 +1936,7 @@ const pageBase=id=>PAGES_BASE.find(x=>x.id===id);
 function pageLuttes(){
  const l=infosDe("__luttes").liste||[], carte=(href,titre,resume,outil="",cls="")=>`<div class="lutte ${cls}"><a href="${href}"><b>${esc(titre)}</b><span>${esc(resume)}</span></a>${outil}</div>`;
  const themes=PAGES_BASE.map(b=>{const x=l.find(y=>y.id===b.id)||b;return carte("#lutte/"+b.id,x.nom,x.resume)}).join("");
- return `<h1>Luttes</h1><p>Choisissez une lutte.</p><div class="luttes">${carte("#mobilisations","✊ Mobilisations en cours","Prochaines manifs, actions en préparation, trouver sa place, historique.","","une")}${carte("#feminisme","Féminisme","La parole des femmes et le décompte des féminicides.")}${carte("#violences","Violences policières & Antirep","Registre des victimes, témoignages, connaître ses droits face à la répression.")}${themes}${l.map((x,k)=>pageBase(x.id)?"":carte("#lutte/"+x.id,x.nom,x.resume,outils("lutte",k))).join("")}</div>${jeton?'<button type="button" class="go" data-ajout="lutte">＋ Ajouter une lutte</button>':""}`;
+ return `<h1>Luttes</h1><p>Choisissez une lutte.</p><div class="luttes">${carte("#mobilisations","✊ Mobilisations en cours","Prochaines manifs, trouver sa place, historique.","","une")}${carte("#feminisme","Féminisme","La parole des femmes et le décompte des féminicides.")}${carte("#violences","Violences policières & Antirep","Registre des victimes, témoignages, connaître ses droits face à la répression.")}${themes}${l.map((x,k)=>pageBase(x.id)?"":carte("#lutte/"+x.id,x.nom,x.resume,outils("lutte",k))).join("")}</div>${jeton?'<button type="button" class="go" data-ajout="lutte">＋ Ajouter une lutte</button>':""}`;
 }
 function pageLutte(id){
  const l=infosDe("__luttes").liste||[], k=l.findIndex(x=>x.id===id), x=l[k]||pageBase(id);
@@ -1954,25 +1999,22 @@ function humainManif(x,k){
 }
 function carteBilan(x,k){
  const {depart,fins}=trajet(x);
- return `<article class="bilan"><h3>${esc(x.nom)}</h3><p class="quand">${esc(x.date?dateLongue(x.date):"Date non précisée")}</p>
+ return `<article id="bilan-${k}" class="bilan"><h3>${esc(x.nom)}</h3><p class="quand">${esc(x.date?dateLongue(x.date):"Date non précisée")}</p>
  <dl><div class="arr"><dt>Arrestations</dt><dd>${esc((/^\d+$/.test(x.arrestations??"")?x.arrestations:interpellesRegistre(x))??"Non précisé")}</dd></div><div><dt>Affluence</dt>${affluences(x).map(a=>`<dd>${esc(a.nombre)}<small>${a.source?"selon "+esc(a.source.replace(/^(L’|La |Les |Le )/,m=>m.toLowerCase())):"source non précisée"}</small></dd>`).join("")||"<dd>Non précisée</dd>"}</div><div><dt>Météo</dt><dd>${esc([].concat(x.meteo||[]).join(" · ")||"Non précisée")}${temperature(x)?`<small>${esc(temperature(x))}</small>`:""}</dd></div></dl>
  <p><b>Syndicats :</b> ${esc([x.syndicats,x.lesquels].filter(Boolean).join(" · ")||"Non précisé")}</p>
  <ol class="trajet"><li class="depart"><small>Départ</small><b>${esc(depart||"Non précisé")}</b></li>${fins.length?fins.map((f,n)=>`<li><small>${fins.length>1?"Fin · cortège "+(n+1):"Fin de manif"}</small><b>${esc(f.lieu)}</b>${f.raison?`<span>${esc(f.raison)}</span>`:""}</li>`).join(""):'<li><small>Fin de manif</small><b>Non précisée</b></li>'}</ol>
  ${humainManif(x,k)}${x.texte?`<p>${esc(x.texte).replace(/\n/g,"<br>")}</p>`:""}${sourcesDe(x).length?listeSources(x):""}${outils("bilan",k)}</article>`;
 }
 function pageMobilisations(){
- const i=infosDe("__luttes"), orga=i.orga||[], bilans=recents(i.bilans||[]);
- const cherche=id=>orga.filter(o=>o.roles?.includes(id)).length;
+ const i=infosDe("__luttes"), bilans=recents(i.bilans||[]);
  return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Mobilisations en cours</h1><p>S’informer, s’organiser et trouver sa place. Il n’y a pas qu’une façon de militer : chaque coup de main compte, au rythme de chacun·e.</p></div></div>
  <div class="vcorps">
- <nav class="ad-nav" aria-label="Rubriques">${[["avenir","Prochaines manifs"],["orga","En préparation"],["place","Trouver sa place"],["pratique","Infos pratiques"],["histo","Historique"]].map(([a,b])=>`<button type="button" data-aller="mo-${a}">${b}</button>`).join("")}</nav>
+ <nav class="ad-nav" aria-label="Rubriques">${[["avenir","Prochaines manifs"],["place","Trouver sa place"],["pratique","Infos pratiques"],["histo","Historique"]].map(([a,b])=>`<button type="button" data-aller="mo-${a}">${b}</button>`).join("")}</nav>
  <h2 id="mo-avenir">📣 Prochaines manifs</h2><div id="mavenir"><p class="bloc vide">Chargement…</p></div>
  <button type="button" class="go" data-manif="annoncer">＋ Annoncer une manif datée</button>
- <h2 id="mo-orga">🛠️ En préparation</h2>${orga.map((o,k)=>`<article class="bloc"><h3>${esc(o.nom)}</h3><p class="quand">${[o.date||"Date à décider",o.lieu].filter(Boolean).map(esc).join(" · ")}</p>${o.texte?`<p>${esc(o.texte).replace(/\n/g,"<br>")}</p>`:""}${o.roles?.length?`<p class="besoins"><b>On cherche :</b> ${ROLES.filter(r=>o.roles.includes(r[0])).map(r=>`<span>${r[1]} ${r[2]}</span>`).join("")}</p>`:""}${sourcesDe(o).length?`<p><b>Rejoindre ou suivre :</b></p>${listeSources(o)}`:""}${outils("orga",k)}</article>`).join("")||'<p class="bloc vide">Rien en préparation pour le moment. Lancez une idée !</p>'}
- <button type="button" class="go" data-ajout="orga">＋ ${jeton?"Ajouter":"Proposer"} une action en préparation</button>
  <h2 id="mo-place">🤝 Trouver sa place</h2><p class="intro">Choisissez selon votre temps, votre énergie et vos envies. On peut changer de rôle, faire une pause et revenir.</p>
  <div class="filtres">${FILTRES_ROLES.map(([v,t])=>`<button type="button" data-role="${v}" class="${v===filtreRole?"on":""}">${t}</button>`).join("")}</div>
- <div class="roles">${ROLES.filter(r=>!filtreRole||r[4]===filtreRole).map(([id,e,n,d])=>`<div><i>${e}</i><b>${n}</b><small>${d}</small>${cherche(id)?`<a href="#mobilisations" data-aller="mo-orga">${compte2(cherche(id),"action")} en cherche${cherche(id)>1?"nt":""}</a>`:""}</div>`).join("")}</div>
+ <div class="roles">${ROLES.filter(r=>!filtreRole||r[4]===filtreRole).map(([id,e,n,d])=>`<div><i>${e}</i><b>${n}</b><small>${d}</small></div>`).join("")}</div>
  <h2 id="mo-pratique">🎒 Infos pratiques</h2><section class="bloc texte"><h4>Avant</h4><p>Lire l’appel et le parcours, prévenir un proche, convenir d’un binôme et d’un point de retrouvailles, charger son téléphone et le verrouiller par un code.</p><h4>Dans le sac</h4><p>Eau, encas, traitement médical avec ordonnance, sérum physiologique, vêtements couvrants, chaussures où l’on peut marcher vite, numéro d’un·e avocat·e écrit sur la peau.</p><h4>Pendant</h4><p>Rester avec son binôme, repérer les rues de sortie, ne filmer les visages qu’avec accord.</p><h4>Après</h4><p>Vérifier que tout le monde est rentré, se reposer, en parler.</p>
  <button type="button" class="aidemanif large" data-aide="">🛟 En cas de problème : avocats et conseils</button><p><a href="#violences">Connaître ses droits face à la répression →</a></p></section>
  <h2 id="mo-histo">🗂️ Historique des manifs</h2><div id="mpassees"></div>
@@ -1984,9 +2026,9 @@ function ecrireManifs(){
  const auj=aujourdhui(), fin=e=>e.jour_fin>e.jour?e.jour_fin:e.jour;
  const futures=manifs.filter(e=>fin(e)>=auj).sort((x,y)=>x.jour.localeCompare(y.jour));
  a.innerHTML=futures.map(e=>`<article class="bloc"><h3>${esc(e.titre)}${e.annule?' <span class="annulee">Annulée</span>':""}</h3><p class="quand">${[dateLongue(e.jour),e.heure,e.adresse].filter(Boolean).map(esc).join(" · ")}</p>${e.details?`<p>${esc(e.details).replace(/\n/g,"<br>")}</p>`:""}</article>`).join("")||'<p class="bloc vide">Aucune manif annoncée pour le moment.</p>';
- const faits=infosDe("__luttes").bilans||[], sans=manifs.filter(e=>fin(e)<auj&&!e.annule&&!faits.some(b=>b.date===e.jour)).sort((x,y)=>y.jour.localeCompare(x.jour)).slice(0,5);
- $("mpassees").innerHTML=sans.length?`<section class="bloc"><h4 class="rubrique">Vous y étiez ? Racontez</h4>${sans.map((e,k)=>`<p>${esc(dateLongue(e.jour))} · ${esc(e.titre)} <button type="button" data-raconter="${k}">Faire le bilan</button></p>`).join("")}</section>`:"";
- $("mpassees").querySelectorAll("[data-raconter]").forEach(b=>b.onclick=()=>{const e=sans[b.dataset.raconter];saisir("bilan",{nom:e.titre,date:e.jour,depart:e.adresse||""})});
+ const faits=infosDe("__luttes").bilans||[], sans=manifs.filter(e=>fin(e)<auj&&!e.annule&&!faits.some(b=>b.date===e.jour||b.evs?.includes(e.id))).sort((x,y)=>y.jour.localeCompare(x.jour)).slice(0,5);
+ $("mpassees").innerHTML=sans.length?`<section class="bloc"><h4 class="rubrique">Vous y étiez ? Racontez</h4>${sans.map((e,k)=>`<p>${esc(dateLongue(e.jour))} · <span class="titre">${esc(e.titre)}</span> <button type="button" data-raconter="${k}">Faire le bilan</button></p>`).join("")}</section>`:"";
+ $("mpassees").querySelectorAll("[data-raconter]").forEach(b=>b.onclick=()=>{const e=sans[b.dataset.raconter];saisir("bilan",{nom:e.titre,date:e.jour,depart:e.adresse||"",evs:[e.id]})});
 }
 async function chargerManifs(){
  ecrireManifs();
@@ -2219,11 +2261,11 @@ async function voirHommages(v){
  boite.innerHTML=l.length?l.map((x,k)=>`<article>${carteMessage(x.infos)}<div>${jeton?`<button type="button" data-hmm="${k}">Modifier</button> <button type="button" data-hmr="${k}">Retirer</button>`:`<button type="button" class="lienbtn" data-hms="${k}">Signaler ce message</button>`}</div></article>`).join(""):"<p><small>Aucun message pour le moment.</small></p>";
  boite.querySelectorAll("[data-hmm]").forEach(b=>b.onclick=()=>formHommage(v,l[b.dataset.hmm].infos,{lieu:l[b.dataset.hmm].lieu}));
  boite.querySelectorAll("[data-hms]").forEach(b=>b.onclick=()=>signalerHommage(v,l[b.dataset.hms]));
- boite.querySelectorAll("[data-hmr]").forEach(b=>b.onclick=async()=>{if(!confirm("Retirer ce message ?"))return;try{await retirerHommage(l[b.dataset.hmr].lieu);voirHommages(v)}catch(e){alert("Échec : "+e)}});
+ boite.querySelectorAll("[data-hmr]").forEach(b=>b.onclick=async()=>{if(!confirm("Retirer ce message ?"))return;try{await retirerHommage(l[b.dataset.hmr].lieu);voirHommages(v)}catch(e){note(dernierBouton,"Échec : "+e,false)}});
 }
 const retirerHommage=async lieu=>{await api("/rest/v1/fiches","POST",{lieu,infos:{}},"resolution=merge-duplicates");majComptes()};
 function gererLiens(){
- const boite=$("hmpuces"), changer=async f=>{try{await majPage("__feminisme",i=>({...i,liens:f(i.liens||[])}));gererLiens()}catch(e){alert("Échec : "+e)}};
+ const boite=$("hmpuces"), changer=async f=>{try{await majPage("__feminisme",i=>({...i,liens:f(i.liens||[])}));gererLiens()}catch(e){note(dernierBouton,"Échec : "+e,false)}};
  boite.innerHTML=liensConnus().map((t,k)=>`<button type="button" data-l="${k}" aria-label="Retirer ${esc(t)} de la liste">${esc(t)} ✕</button>`).join("")||"<small>La liste est vide. Elle se remplit à mesure que vous publiez des messages.</small>";
  boite.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const t=liensConnus()[b.dataset.l];if(confirm(`Retirer « ${t} » de la liste proposée ?`))changer(l=>l.filter(x=>x!==t))});
  $("hmajout").onclick=()=>{const t=$("hmnouveau").value.trim();if(!t)return;$("hmnouveau").value="";changer(l=>l.some(x=>sansAccent(x)===sansAccent(t))?l:[...l,t])};
@@ -2352,7 +2394,7 @@ page().addEventListener("click",async e=>{
   const x=hj?.[d.k];if(!x)return;
   if(d.hj==="voir")return mini(`<img class="grande" src="${x.infos.photo}" alt="">${[x.infos.ville?.nom,x.infos.legende].filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}`);
   if(!confirm("Retirer cette photo ?"))return;
-  try{await api("/rest/v1/fiches","POST",{lieu:x.lieu,infos:{}},"resolution=merge-duplicates");hj.splice(d.k,1);ecrireHommage();hjLieux=null;$("hjville").innerHTML="";carteHommage()}catch(err){alert("Échec : "+err)}
+  try{await api("/rest/v1/fiches","POST",{lieu:x.lieu,infos:{}},"resolution=merge-duplicates");hj.splice(d.k,1);ecrireHommage();hjLieux=null;$("hjville").innerHTML="";carteHommage()}catch(err){note(dernierBouton,"Échec : "+err,false)}
   return;
  }
  if(d.aller){e.preventDefault();$(d.aller)?.scrollIntoView({behavior:"smooth",block:"start"});return}
@@ -2370,7 +2412,7 @@ page().addEventListener("click",async e=>{
  const s=SAISIES[sorte], x=(infosDe(s.cle)[s.champ]||[])[d.k];if(!x)return;
  if(d.ed)return saisir(sorte,x,{ancien:x});
  if(!confirm("Retirer définitivement de la page ?"))return;
- try{await majPage(s.cle,i=>({...i,[s.champ]:sansUn(i[s.champ]||[],x)}));dessinerPage()}catch(err){alert("Échec : "+err)}
+ try{await majPage(s.cle,i=>({...i,[s.champ]:sansUn(i[s.champ]||[],x)}));dessinerPage()}catch(err){note(dernierBouton,"Échec : "+err,false)}
 });
 ouvrirPage();
 
