@@ -324,6 +324,7 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 #cucontenu h2 .safe{float:none;display:inline-block;vertical-align:middle;margin-left:4px}.noms{list-style:none;margin:4px 0 8px;padding:0 0 4px;display:flex;align-items:flex-start;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;touch-action:pan-x pan-y}.noms li{flex:none;max-width:85%;scroll-snap-align:start;border:0!important;margin:0;padding:0!important}.noms li button i{width:34px;height:34px;font-size:14px;margin:0;border-radius:50%}.noms li button img{width:34px;height:34px;border-radius:50%;margin:0}#cucontenu .noms button,.noms button{display:flex;align-items:center;gap:7px;width:auto;max-width:100%;margin:0;padding:3px 9px 3px 3px;background:#fff;border:1px solid #e0e3ea;border-radius:24px;text-align:left;color:var(--n);font-size:12.5px;font-weight:700}.noms img,.noms i{width:34px;height:34px;flex:none;border-radius:50%;object-fit:cover}.noms i{display:flex;align-items:center;justify-content:center;background:#ece8f8;color:#4b2a8a;font-style:normal;font-weight:900}.noms span{min-width:0;overflow-wrap:anywhere;line-height:1.2}#evs .noms small,.noms small{display:block;font-size:10.5px;font-weight:500;color:#6b707c;margin:0}.noms em{font-style:normal;color:#9aa0ad}.autres summary{font-size:12px;font-weight:700}.connu{display:block;color:#12602c;font-weight:700}.fartiste{display:flex;align-items:center;gap:12px}.fartiste img,.fartiste i{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#f0f1f4;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:28px}.fartiste h2{margin:0;text-transform:uppercase}.passage{border:1px solid #e4e6ec;border-radius:14px;padding:10px 12px;margin-bottom:8px}.passage b{display:block;text-transform:uppercase}.passage small{display:block;color:#4a4f5c}.passage button{margin-top:6px;font-size:12px}.passage.vieux{opacity:.6}
 #imp{border:1px solid #e0e3ea;border-radius:14px;padding:8px 12px;margin:8px 0}#imp summary{font-weight:900;cursor:pointer}.impl{border:1px solid #e4e6ec;border-radius:12px;padding:8px 10px;margin:6px 0}.impl label{display:flex;gap:8px;align-items:center;margin:0}.impl input[type=checkbox]{width:auto;flex:none}.impl small{display:block;color:#4a4f5c}.impl em{display:block;font-style:normal;font-size:12px;font-weight:700;color:#12602c}.impl.ko{border-color:#e9c46a;background:#fffaf0}.impl.ko em{color:#8a5a00}.impl.fait_{opacity:.6}.impl small.manque{color:#8a5a00;font-weight:700}
 #agq{width:100%;box-sizing:border-box;margin:6px 0;border-radius:24px;padding:10px 14px;font-size:16px}#une.cherche{display:none}
+.entree .adr{display:block;color:#4a4f5c;margin:2px 0}.entree .adr .lienbtn{width:auto;margin:0 0 0 6px}
 .casesag{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0}.casesag label{width:auto;margin:0}.volets{margin:6px 0 10px}#cucontenu [hidden]{display:none!important}#cucontenu .surcarte{margin-top:12px}
 .note{display:block;width:100%;margin:6px 0 0;font-size:13px;font-weight:700;color:#12602c}.note.rate{color:#b3122f}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.bilan dl .arr{grid-column:1/-1}.humain{border:1px solid #f0d5da;background:#fff8f9;border-radius:14px;padding:10px 12px;margin:10px 0}.humain h4{margin:0 0 6px}.humain p{margin:4px 0}.humain .totaux{font-size:16px}.humain .graves span{display:inline-block;font-size:11px;font-weight:700;background:#fff;border:1px solid #e4c3ca;border-radius:20px;padding:3px 9px;margin:0 4px 4px 0}.humain ul{margin:4px 0;padding-left:18px;font-size:13px}.humain li small{display:block;color:var(--g)}
 .bilan dd small{display:block;font-weight:400;font-size:11.5px;color:var(--g);margin-bottom:4px}
@@ -683,7 +684,8 @@ const REPROCHES=["Agression sexuelle","Viol","Violences sexistes ou conjugales",
 const mots=s=>" "+String(s).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()+" ";
 const LISTES={
  artiste:{cle:"__artistes",onglet:"Artistes",cat:"metier",catNom:"Art / métier",cats:["Chanteur·euse","Rappeur·euse","DJ / producteur·ice","Musicien·ne","Groupe","Acteur·ice","Humoriste","Réalisateur·ice","Écrivain·e","Danseur·euse","Plasticien·ne","Photographe","Influenceur·euse"],motifs:REPROCHES},
- boycott:{cle:"__boycott",onglet:"Marques à boycotter",cat:"secteur",catNom:"Secteur",cats:["Alimentation","Boissons","Habillement","Cosmétiques","Grande distribution","Médias et édition","Numérique","Énergie","Transports","Banque et assurance","Loisirs et culture"],motifs:["Soutien moral et/ou économique au génocide en Palestine","Groupe Bolloré","Groupe Pinault","Financement de l’extrême-droite","Conditions de travail","Violences sexistes ou sexuelles","Discriminations","Atteintes à l’environnement","Autre"]}};
+ boycott:{cle:"__boycott",onglet:"Marques à boycotter",cat:"secteur",catNom:"Secteur",cats:["Alimentation","Boissons","Habillement","Cosmétiques","Grande distribution","Médias et édition","Numérique","Énergie","Transports","Banque et assurance","Loisirs et culture"],motifs:["Soutien moral et/ou économique au génocide en Palestine","Groupe Bolloré","Groupe Pinault","Financement de l’extrême-droite","Conditions de travail","Violences sexistes ou sexuelles","Discriminations","Atteintes à l’environnement","Autre"]},
+ lieux:{cle:"__boycott_lieux",onglet:"Lieux à boycotter",cat:"categorie",catNom:"Type de lieu",cats:["Bar","Café","Restaurant","Guinguette","Boîte de nuit","Commerce","Salle ou lieu culturel","Librairie","Salle de sport","Festival"],motifs:["Soutien moral et/ou économique au génocide en Palestine","Groupe Bolloré","Groupe Pinault","Financement de l’extrême-droite","Violences sexistes ou sexuelles","Discriminations","Conditions de travail","Opposition aux manifestations","Programmation d’artiste(s) problématique(s)","Autre"]}};
 const entrees=k=>fiches[LISTES[k].cle]?.infos?.liste||[];
 const identite=(k,m)=>mots(m.nom)+"|"+(m[LISTES[k].cat]||"");
 const nomsDe=m=>[m.nom,...(m.alias||"").split(",")].map(n=>n.trim()).filter(Boolean);
@@ -824,9 +826,10 @@ function blocAffaire(k,m={}){
 }
 function formulaire(k,prec={},{anciens,apres,signalement,affaires}={}){
  const c=LISTES[k], a=k==="artiste", opt=l=>[...new Set(l.filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("");
- mini(`<h2>${anciens?"Modifier":jeton?"Ajouter":"Proposer"} ${a?"un artiste":"une marque ou une entreprise"}</h2>
+ mini(`<h2>${anciens?"Modifier":jeton?"Ajouter":"Proposer"} ${a?"un artiste":k==="lieux"?"un lieu":"une marque ou une entreprise"}</h2>
  ${jeton?"":"<p><small>Les modérateurs vérifient les sources avant toute publication.</small></p>"}
- <label>${a?"Nom exact de l’artiste":"Marque ou entreprise"}<input id="ln" maxlength="100" list="lnoms" value="${esc(prec.nom)}"></label><datalist id="lnoms">${opt(entrees(k).map(m=>m.nom))}</datalist>
+ <label>${a?"Nom exact de l’artiste":k==="lieux"?"Nom du lieu":"Marque ou entreprise"}<input id="ln" maxlength="100" list="lnoms" value="${esc(prec.nom)}"></label><datalist id="lnoms">${opt([...entrees(k).map(m=>m.nom),...(k==="lieux"?lieux.map(l=>l.nom):[])])}</datalist>
+ ${k==="lieux"?`<label id="lsur" hidden>Lieu sur la carte<select id="lid"></select></label><label>Adresse ou commune (facultatif)<input id="lad" maxlength="150" value="${esc(prec.adresse)}"></label>`:""}
  <label>${c.catNom}<input id="lc" maxlength="50" list="lcats" value="${esc(prec[c.cat])}" placeholder="Choisir ou écrire"></label><datalist id="lcats">${opt([...c.cats,...entrees(k).map(m=>m[c.cat])])}</datalist>
  ${a?`<label>Autres noms ou orthographes (séparés par des virgules)<input id="la" maxlength="200" value="${esc(prec.alias)}"></label>`:""}
  <datalist id="lmot">${opt([...c.motifs,...entrees(k).map(m=>m.type)])}</datalist>
@@ -836,7 +839,17 @@ function formulaire(k,prec={},{anciens,apres,signalement,affaires}={}){
  (affaires?.length?affaires:[{}]).forEach(m=>blocAffaire(k,m));
  $("lautre").onclick=()=>blocAffaire(k).scrollIntoView({block:"start"});
  // un nom déjà connu reprend sa catégorie, pour ne pas créer de doublon
- $("ln").onchange=()=>{const m=entrees(k).find(m=>mots(m.nom)===mots($("ln").value));if(m){if(!$("lc").value)$("lc").value=m[c.cat]||"";if($("la")&&!$("la").value)$("la").value=m.alias||""}};
+ $("ln").onchange=()=>{const m=entrees(k).find(m=>mots(m.nom)===mots($("ln").value));if(m){if(!$("lc").value)$("lc").value=m[c.cat]||"";if($("la")&&!$("la").value)$("la").value=m.alias||""}surCarte()};
+ // un lieu de la carte au même nom : on le relie, pour proposer « Voir sur la carte »
+ const surCarte=()=>{
+  if(k!=="lieux")return;
+  const nom=mots($("ln").value), trouves_=lieux.filter(l=>mots(l.nom)===nom), choisi=$("lid").value||prec.lieu;
+  $("lsur").hidden=!trouves_.length;
+  $("lid").innerHTML=trouves_.map(l=>`<option value="${esc(l.id)}" ${l.id===choisi?"selected":""}>${esc([l.nom,ville(l.pos)].filter(Boolean).join(", "))}</option>`).join("")+(trouves_.length?'<option value="">Ne pas relier à la carte</option>':"");
+  const l=trouves_.find(l=>l.id===$("lid").value);
+  if(l){if(!$("lad").value)$("lad").value=ville(l.pos)||"";if(!$("lc").value)$("lc").value=GENRES[l.cat]?.[0]||""}
+ };
+ surCarte();
  $("lok").onclick=async()=>{
   const nom=$("ln").value.trim(), cat=$("lc").value.trim(), alias=$("la")?.value.trim()||"", stop=t=>{$("am").textContent=t};
   if(!nom)return stop("Le nom est obligatoire.");
@@ -852,6 +865,7 @@ function formulaire(k,prec={},{anciens,apres,signalement,affaires}={}){
    }
    const m={nom,[c.cat]:cat,type:v(".lt_"),detail:v(".ld_"),sources};
    if(a)Object.assign(m,{alias,statut:v(".ls_"),plainte:v(".lpl_"),maj:v(".lm_")||new Date().toLocaleDateString("sv"),peine:v(".ls_")==="Condamné"?v(".lp_"):""});else m.alternatives=v(".lp_");
+   if(k==="lieux")Object.assign(m,{lieu:$("lsur").hidden?prec.lieu||"":$("lid").value,adresse:$("lad").value.trim()});
    if(!m.type||!sources.length)return stop(`${a?"Affaire":"Motif"} n° ${n+1} : ${a?"la nature des faits":"le motif"} et au moins une source sont obligatoires.`);
    nouvelles.push(m);
   }
@@ -877,7 +891,7 @@ function rafraichirListes(){
  const choix=(id,titre,valeurs)=>{const e=$(id), v=e.value;e.innerHTML=`<option value="">${titre}</option>`+[...new Set(valeurs.filter(Boolean))].sort((x,y)=>x.localeCompare(y,"fr")).map(x=>`<option>${esc(x)}</option>`).join("");e.value=v;if(e.selectedIndex<0)e.value=""};
  choix("fcat",a?"Tous les arts":"Secteurs",tout.map(m=>m[c.cat]));
  choix("ftype",a?"Tous les faits":"Tous les motifs",tout.map(m=>m.type));
- $("fstat").hidden=$("fpl").hidden=!a;$("lpresume").hidden=!a;$("lmienne").hidden=a;$("lajout").textContent=(jeton?"＋ Ajouter ":"＋ Proposer ")+(a?"un artiste":"une marque");
+ $("fstat").hidden=$("fpl").hidden=!a;$("lpresume").hidden=!a;$("lmienne").hidden=a;$("lajout").textContent=(jeton?"＋ Ajouter ":"＋ Proposer ")+(a?"un artiste":k==="lieux"?"un lieu":"une marque");
  const q=mots($("lq").value).trim(), groupes=new Map();
  tout.forEach(m=>{const id=identite(k,m);groupes.has(id)?groupes.get(id).push(m):groupes.set(id,[m])});
  const vus=[...groupes].filter(([id,g])=>(!q||g.some(m=>nomsDe(m).some(n=>mots(n).includes(q))))
@@ -888,9 +902,10 @@ function rafraichirListes(){
  $("lres").innerHTML=vus.map(([id,g])=>{
   const l=mots(g[0].nom).trim().charAt(0).toUpperCase(), tete=l!==lettre?`<h4 class="lettre">${esc(lettre=l)}</h4>`:"";
   return `${tete}<article class="entree"><header><b>${esc(g[0].nom)}</b>${g[0][c.cat]?`<span class="metier">${esc(g[0][c.cat])}</span>`:""}</header>
+  ${g[0].adresse||g[0].lieu?`<small class="adr">📍 ${esc(g[0].adresse||"")} ${lieux.some(l=>l.id===g[0].lieu)?`<button type="button" class="lienbtn" data-carte="${esc(g[0].lieu)}">Voir sur la carte</button>`:""}</small>`:""}
   ${a&&g.length>1?`<small class="nbaff">${g.length} affaires</small>`:""}${g.map(m=>`<div class="motif">${a?`<span class="jud ${classeStatut(m.statut)}">${esc(m.statut)}</span> `:""}<strong>${esc(m.type)}</strong>${a?suiteAffaire(m):""}${m.detail?`<p>${esc(m.detail)}</p>`:""}${m.alternatives?`<small>Alternatives : ${esc(m.alternatives)}</small>`:""}${listeSources(m)}${jeton?`<button type="button" data-suppr="${tout.indexOf(m)}">Retirer</button>`:""}</div>`).join("")}
   ${jeton?`<button type="button" data-mod="${tout.indexOf(g[0])}">Modifier</button> `:""}<button type="button" class="lienbtn" data-plus="${tout.indexOf(g[0])}">${jeton?"Ajouter":"Proposer"} ${a?"une mise en cause ou une condamnation":"un autre motif"}</button>
-  ${a?"":`<label class="ligne"><input type="checkbox" data-mien="${esc(id)}" ${mesBoycotts.has(id)?"checked":""}> Je la boycotte</label>`}</article>`;
+  ${a?"":`<label class="ligne"><input type="checkbox" data-mien="${esc(id)}" ${mesBoycotts.has(id)?"checked":""}> Je ${k==="lieux"?"le":"la"} boycotte</label>`}</article>`;
  }).join("")||`<p>${tout.length?"Aucun résultat.":"La liste est vide pour le moment."}</p>`;
 }
 const boutonAide=id=>`<button type="button" class="aidemanif" data-aide="${id}">🛟 En cas de problème</button>`;
@@ -1669,11 +1684,12 @@ $("blistes").onclick=()=>{rafraichirListes();$("listes").showModal()};
 ["lq","fcat","ftype","fstat","fpl","fmienne"].forEach(id=>$(id).addEventListener(id==="lq"?"input":"change",rafraichirListes));
 $("lajout").onclick=()=>formulaire(onglet);
 document.addEventListener("click",async e=>{
- const b=e.target.closest("[data-onglet],[data-mod],[data-suppr],[data-plus],[data-hom],[data-erreur]");if(!b)return;
+ const b=e.target.closest("[data-onglet],[data-mod],[data-suppr],[data-plus],[data-hom],[data-erreur],[data-carte]");if(!b)return;
  const d=b.dataset, k=onglet;
+ if(d.carte){const l=lieux.find(l=>l.id===d.carte);if(l){$("listes").close();document.querySelector("aside").classList.remove("open");l.m.addTo(map);aller(l)}return}
  if(d.onglet){onglet=d.onglet;["lq","fcat","ftype","fstat","fpl"].forEach(id=>$(id).value="");return rafraichirListes()}
  if(d.mod){const m=entrees(k)[d.mod], g=entrees(k).filter(x=>identite(k,x)===identite(k,m));return formulaire(k,m,{anciens:g,affaires:g})}
- if(d.plus){const m=entrees(k)[d.plus];return formulaire(k,{nom:m.nom,[LISTES[k].cat]:m[LISTES[k].cat],alias:m.alias})}
+ if(d.plus){const m=entrees(k)[d.plus];return formulaire(k,{nom:m.nom,[LISTES[k].cat]:m[LISTES[k].cat],alias:m.alias,lieu:m.lieu,adresse:m.adresse})}
  if(d.erreur){
   mini(`<h2>Signaler une erreur</h2><p>${esc(d.erreur)}</p><label>Qu’est-ce qui est faux (homonyme, information dépassée…) ?<textarea id="at" rows="4" maxlength="1200"></textarea></label><button id="ago" class="go">Envoyer aux modérateurs</button><p id="am" role="status"></p>`);
   return $("ago").onclick=async()=>{const t=$("at").value.trim();if(!t)return;try{await api("/rest/v1/signalements","POST",{lieu:"__liste",nom:d.erreur,type:"Liste : erreur signalée",recit:t});$("am").textContent="Envoyé, merci.";$("ago").disabled=true}catch(x){$("am").textContent="Envoi impossible : "+x}};
