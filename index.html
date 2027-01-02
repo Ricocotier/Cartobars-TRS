@@ -320,6 +320,7 @@ dialog.pleine{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;bor
 .filtres{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.filtres button{border-radius:20px;padding:6px 12px}.filtres button.on{background:var(--n);color:#fff;border-color:var(--n)}
 .roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.roles>div{background:#fff;border:1px solid #e4e6ec;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px}.roles i{font-style:normal;font-size:24px}.roles b{font-size:13px}.roles small{font-size:11.5px;color:var(--g);line-height:1.4}.roles a{font-size:11.5px;font-weight:700;color:#b3122f}
 .bilan{background:#fff;border:1px solid #e4e6ec;border-radius:16px;padding:14px;margin-bottom:10px}.bilan h3{margin:0;text-transform:uppercase}#mavenir h3,#mpassees .titre,.note-bilan option{text-transform:uppercase}
+.mois{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}.mois button{font-size:12px;padding:7px 2px;border-radius:12px;background:#fff;color:#6b707c}.mois button.plein{color:var(--n);font-weight:900}.mois button.on{background:var(--n);color:#fff;border-color:var(--n)}.mois small{display:inline-block;background:var(--j);color:var(--n);border-radius:8px;padding:0 5px;font-size:10px}
 .note{display:block;width:100%;margin:6px 0 0;font-size:13px;font-weight:700;color:#12602c}.note.rate{color:#b3122f}.bilan dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bilan dl div{background:#f6f7f9;border-radius:10px;padding:8px}.bilan dt{font-size:10px;text-transform:uppercase;color:var(--g)}.bilan dd{margin:0;font-weight:700;font-size:13px}.bilan dl .arr{grid-column:1/-1}.humain{border:1px solid #f0d5da;background:#fff8f9;border-radius:14px;padding:10px 12px;margin:10px 0}.humain h4{margin:0 0 6px}.humain p{margin:4px 0}.humain .totaux{font-size:16px}.humain .graves span{display:inline-block;font-size:11px;font-weight:700;background:#fff;border:1px solid #e4c3ca;border-radius:20px;padding:3px 9px;margin:0 4px 4px 0}.humain ul{margin:4px 0;padding-left:18px;font-size:13px}.humain li small{display:block;color:var(--g)}
 .bilan dd small{display:block;font-weight:400;font-size:11.5px;color:var(--g);margin-bottom:4px}
 .trajet{list-style:none;margin:12px 0;padding:0}.trajet li{position:relative;padding:0 0 14px 30px}.trajet li::before{content:"";position:absolute;left:4px;top:3px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid #b3122f}.trajet li.depart::before{border-color:#0b5d2a}.trajet li:not(:last-child)::after{content:"";position:absolute;left:11px;top:21px;bottom:0;width:2px;background:#d9dbe3}.trajet li:last-child{padding-bottom:0}.trajet small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--g)}.trajet b{display:block;font-size:14px}.trajet span{display:inline-block;margin-top:4px;font-size:12px;background:#fdecef;color:#8a0f24;border-radius:10px;padding:3px 9px}
@@ -1677,6 +1678,7 @@ function lienBilan(d,e,ev){
 }
 async function voirBilan(b){
  const cible=empreinte(b);$("agenda").close();document.querySelector("aside").classList.remove("open");
+ histoAn=+b.date.slice(0,4);histoMois=+b.date.slice(5,7);
  history.replaceState(null,"","#mobilisations");await ouvrirPage();await chargerManifs();
  const k=(infosDe("__luttes").bilans||[]).findIndex(x=>empreinte(x)===cible);
  $("bilan-"+k)?.scrollIntoView({block:"start"});
@@ -1859,6 +1861,7 @@ function saisir(sorte,prec={},{ancien,signalement,proposition}={}){
      }
      k<0?l.push(e):l[k]=e;return {...i,[s.champ]:l}});
     if(signalement)await api("/rest/v1/signalements?id=eq."+signalement,"PATCH",{statut:"Traité"});
+    if(sorte==="bilan"){histoAn=+e.date.slice(0,4);histoMois=+e.date.slice(5,7)}
     dessinerPage();if(signalement)attente();$("am").textContent="✅ Sauvegardé.";
    }else{
     await api("/rest/v1/signalements","POST",{lieu:"__page",nom:(e.nom||"Témoignage anonyme").slice(0,190),type:proposition?"Page : modification proposée":s.type,recit:((proposition?v("pmo")||"Modification proposée":e.texte)||e.nom).slice(0,1500),donnees:{page:sorte,entree:e,...(proposition?{avant:proposition}:{})}});
@@ -2005,6 +2008,16 @@ function carteBilan(x,k){
  <ol class="trajet"><li class="depart"><small>Départ</small><b>${esc(depart||"Non précisé")}</b></li>${fins.length?fins.map((f,n)=>`<li><small>${fins.length>1?"Fin · cortège "+(n+1):"Fin de manif"}</small><b>${esc(f.lieu)}</b>${f.raison?`<span>${esc(f.raison)}</span>`:""}</li>`).join(""):'<li><small>Fin de manif</small><b>Non précisée</b></li>'}</ol>
  ${humainManif(x,k)}${x.texte?`<p>${esc(x.texte).replace(/\n/g,"<br>")}</p>`:""}${sourcesDe(x).length?listeSources(x):""}${outils("bilan",k)}</article>`;
 }
+const MOIS=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+let histoAn=+aujourdhui().slice(0,4), histoMois=+aujourdhui().slice(5,7);
+function historique(bilans){
+ const ans=[...new Set([+aujourdhui().slice(0,4),histoAn,...bilans.map(([x])=>+String(x.date).slice(0,4)).filter(Boolean)])].sort((a,b)=>b-a);
+ const prefixe=(a,m)=>a+"-"+String(m).padStart(2,"0"), nb=p=>bilans.filter(([x])=>String(x.date).startsWith(p)).length;
+ const liste=bilans.filter(([x])=>String(x.date).startsWith(prefixe(histoAn,histoMois)));
+ return `<div class="filtres annees" role="group" aria-label="Année">${ans.map(a=>`<button type="button" data-han="${a}" class="${a===histoAn?"on":""}" aria-pressed="${a===histoAn}">${a}</button>`).join("")}</div>
+ <div class="mois" role="group" aria-label="Mois">${MOIS.map((m,k)=>{const n=nb(prefixe(histoAn,k+1));return `<button type="button" data-hmois="${k+1}" class="${k+1===histoMois?"on":""}${n?" plein":""}" aria-pressed="${k+1===histoMois}">${m}${n?` <small>${n}</small>`:""}</button>`}).join("")}</div>
+ ${liste.map(([x,k])=>carteBilan(x,k)).join("")||`<p class="bloc vide">Aucune manifestation en ${MOIS[histoMois-1].toLowerCase()} ${histoAn} pour le moment.</p>`}`;
+}
 function pageMobilisations(){
  const i=infosDe("__luttes"), bilans=recents(i.bilans||[]);
  return `<div class="vtete"><div><a href="#luttes">‹ Toutes les luttes</a><h1>Mobilisations en cours</h1><p>S’informer, s’organiser et trouver sa place. Il n’y a pas qu’une façon de militer : chaque coup de main compte, au rythme de chacun·e.</p></div></div>
@@ -2018,7 +2031,7 @@ function pageMobilisations(){
  <h2 id="mo-pratique">🎒 Infos pratiques</h2><section class="bloc texte"><h4>Avant</h4><p>Lire l’appel et le parcours, prévenir un proche, convenir d’un binôme et d’un point de retrouvailles, charger son téléphone et le verrouiller par un code.</p><h4>Dans le sac</h4><p>Eau, encas, traitement médical avec ordonnance, sérum physiologique, vêtements couvrants, chaussures où l’on peut marcher vite, numéro d’un·e avocat·e écrit sur la peau.</p><h4>Pendant</h4><p>Rester avec son binôme, repérer les rues de sortie, ne filmer les visages qu’avec accord.</p><h4>Après</h4><p>Vérifier que tout le monde est rentré, se reposer, en parler.</p>
  <button type="button" class="aidemanif large" data-aide="">🛟 En cas de problème : avocats et conseils</button><p><a href="#violences">Connaître ses droits face à la répression →</a></p></section>
  <h2 id="mo-histo">🗂️ Historique des manifs</h2><div id="mpassees"></div>
- ${bilans.map(([x,k])=>carteBilan(x,k)).join("")||'<p class="bloc vide">Aucun bilan pour le moment.</p>'}
+ ${historique(bilans)}
  <button type="button" class="go" data-ajout="bilan">＋ ${jeton?"Ajouter":"Proposer"} le bilan d’une manif</button></div>`;
 }
 function ecrireManifs(){
@@ -2402,6 +2415,7 @@ page().addEventListener("click",async e=>{
  if(d.base){const l=(infosDe("__luttes").liste||[]).find(x=>x.id===d.base)||pageBase(d.base);return saisir("lutte",l,{ancien:l})}
  if(d.blesse!==undefined){const m=infosDe("__luttes").bilans[d.blesse];return saisir("victime",{date:m.date,lieu:m.nom,manif:m.nom})}
  if(d.manif){page().close();location.hash="";$("bprop").click();const g=$("eform").elements.genre;g.value="Manifestation";g.dispatchEvent(new Event("change",{bubbles:true}));return}
+ if(d.han||d.hmois){if(d.han)histoAn=+d.han;else histoMois=+d.hmois;const y=page().scrollTop;dessinerPage();page().scrollTop=y;return}
  if(d.an){annee=+d.an;const y=page().scrollTop;dessinerPage();page().scrollTop=y;return}
  if(d.ajout)return saisir(d.ajout);
  if(b.id==="ptot"){
